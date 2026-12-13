@@ -24,7 +24,8 @@ namespace vke_render
         for (int i = 1; i < TASK_TYPE_CNT - 1; i++)
             if (RenderEnvironment::HasQueue(QueueType(i)))
                 for (int j = 0; j < framesInFlight; j++)
-                    vkCreateFence(globalLogicalDevice, &fenceInfo, nullptr, &fences[i - 1][j]);
+                    VKE_VK_CHECK(vkCreateFence(globalLogicalDevice, &fenceInfo, nullptr, &fences[i - 1][j]),
+                                 "Cannot create fence")
 
         for (int i = 0; i < TASK_TYPE_CNT - 1; i++)
             if (RenderEnvironment::HasQueue(QueueType(i)))
@@ -643,10 +644,11 @@ namespace vke_render
     void FrameGraph::Sync(const uint32_t currentFrame)
     {
         for (int i = 1; i < TASK_TYPE_CNT - 1; ++i)
-            if (RenderEnvironment::HasQueue(QueueType(i)) && vkGetFenceStatus(globalLogicalDevice, fences[i - 1][currentFrame]) == VK_NOT_READY)
+            if (RenderEnvironment::HasQueue(QueueType(i)))
             {
                 VKE_LOG_DEBUG("WAIT FOR FENCE0 {} {}", i, (void *)(fences[i - 1][currentFrame]))
-                vkWaitForFences(globalLogicalDevice, 1, &(fences[i - 1][currentFrame]), VK_TRUE, UINT64_MAX);
+                VKE_VK_CHECK(vkWaitForFences(globalLogicalDevice, 1, &(fences[i - 1][currentFrame]), VK_TRUE, UINT64_MAX),
+                             "Cannot wait for fence")
                 VKE_LOG_DEBUG("WAIT FOR FENCE1 {} {}", i, (void *)(fences[i - 1][currentFrame]))
             }
 
@@ -896,7 +898,8 @@ namespace vke_render
             if (needQueueSubmit)
             {
                 if (actualTaskType != CPU_TASK)
-                    vkEndCommandBuffer(commandBuffer);
+                    VKE_VK_CHECK(vkEndCommandBuffer(commandBuffer),
+                                 "Cannot end command buffer")
 
                 commandBufferSubmitInfo.commandBuffer = commandBuffer;
 
@@ -936,7 +939,8 @@ namespace vke_render
                     {
                         fence = fences[actualTaskType - 1][currentFrame];
                         VKE_LOG_DEBUG("RESET FENCE {} {}", (uint32_t)actualTaskType, (void *)fence)
-                        vkResetFences(globalLogicalDevice, 1, &fence);
+                        VKE_VK_CHECK(vkResetFences(globalLogicalDevice, 1, &fence),
+                                     "Cannot reset fence")
                         VKE_LOG_DEBUG("RESET FENCE {} {}", (uint32_t)actualTaskType, (void *)fence)
                     }
                     queue->Submit(1, &submitInfo, fence);

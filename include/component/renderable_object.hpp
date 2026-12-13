@@ -90,14 +90,14 @@ namespace vke_component
             {
                 auto loaded = AssetManager::LoadMaterial(material.Handle());
                 if (!loaded)
-                    return std::unexpected(loaded.error());
+                    return std::unexpected("material: " + loaded.error());
                 material.Resolve(std::move(*loaded));
             }
             if (!mesh.Get())
             {
                 auto loaded = AssetManager::LoadMesh(mesh.Handle());
                 if (!loaded)
-                    return std::unexpected(loaded.error());
+                    return std::unexpected("mesh: " + loaded.error());
                 mesh.Resolve(std::move(*loaded));
             }
             return {};
@@ -200,14 +200,16 @@ namespace vke_component
             unloadFromEngine(material, castsShadow);
         }
 
-        void SetMaterial(std::shared_ptr<vke_render::Material> &mat)
+        vke_common::Result<void> SetMaterial(const std::shared_ptr<vke_render::Material> &mat)
         {
-            if (mat == nullptr || mat == material)
-                return;
-
+            if (!mat)
+                return std::unexpected("RenderableObject requires a material");
+            if (mat == material)
+                return {};
             unloadFromEngine(material, castsShadow);
             material = mat;
             registerRenderUnits();
+            return {};
         }
 
         void SetCastShadow(bool castShadow)
@@ -232,19 +234,16 @@ namespace vke_component
             }
         }
 
-        void SetMesh(std::shared_ptr<const vke_render::Mesh> &mesh)
+        vke_common::Result<void> SetMesh(const std::shared_ptr<const vke_render::Mesh> &mesh)
         {
-            if (renderUnit != nullptr)
-            {
-                renderUnit->mesh = mesh;
-                renderUnit->selectedLod = 0;
-                renderUnit->motionHistoryValid = false;
-            }
-            if (shadowRenderUnit != nullptr)
-            {
-                shadowRenderUnit->mesh = mesh;
-                shadowRenderUnit->selectedLod = 0;
-            }
+            if (!mesh)
+                return std::unexpected("RenderableObject requires a mesh");
+            renderUnit->mesh = mesh;
+            renderUnit->selectedLod = 0;
+            renderUnit->motionHistoryValid = false;
+            shadowRenderUnit->mesh = mesh;
+            shadowRenderUnit->selectedLod = 0;
+            return {};
         }
 
     private:
@@ -255,7 +254,11 @@ namespace vke_component
         {
             vke_render::Renderer *renderer = vke_render::Renderer::GetInstance();
             if (material->renderMode == vke_render::MaterialRenderMode::BLEND_MODE)
-                renderID = renderer->GetTransparentPass()->AddUnit(material, renderUnit.get());
+            {
+                auto *pass = renderer->GetTransparentPass();
+                VKE_FATAL_IF(!pass, "Blend material {} requires the transparent pass", material->handle)
+                renderID = pass->AddUnit(material, renderUnit.get());
+            }
             else
                 renderID = renderer->GetGBufferPass()->AddUnit(material, renderUnit.get());
             if (castsShadow && material->renderMode != vke_render::MaterialRenderMode::BLEND_MODE)

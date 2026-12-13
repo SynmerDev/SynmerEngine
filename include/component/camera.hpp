@@ -34,6 +34,9 @@ namespace vke_component
             auto result = Object(json).Require({"fov", "width", "height", "near", "far"}).Numbers({"fov", "width", "height", "near", "far"}).Result();
             if (!result)
                 return result;
+            const float fov = json["fov"].get<float>();
+            if (fov <= 0.0f || fov >= 180.0f)
+                return std::unexpected("camera fov must be between 0 and 180 degrees (exclusive)");
             if (json["height"].get<float>() <= 0 || json["width"].get<float>() <= 0 ||
                 json["near"].get<float>() <= 0 || json["far"].get<float>() <= json["near"].get<float>())
                 return std::unexpected("invalid camera dimensions or clipping planes");

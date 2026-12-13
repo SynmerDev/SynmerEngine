@@ -138,10 +138,10 @@ namespace vke_editor
                     if (ImGui::Selectable(materialLabel.c_str(), selected))
                     {
                         auto material = vke_common::AssetManager::LoadMaterial(assetHandle);
-                        if (material)
-                            renderable.SetMaterial(*material);
-                        else
+                        if (!material)
                             VKE_LOG_ERROR("Cannot set material: {}", material.error())
+                        else if (auto result = renderable.SetMaterial(*material); !result)
+                            VKE_LOG_ERROR("Cannot set material: {}", result.error())
                     }
                     if (selected)
                         ImGui::SetItemDefaultFocus(); }));
@@ -166,13 +166,10 @@ namespace vke_editor
                     if (ImGui::Selectable(meshLabel.c_str(), selected))
                     {
                         auto loaded = vke_common::AssetManager::LoadMesh(assetHandle);
-                        if (loaded)
-                        {
-                            std::shared_ptr<const vke_render::Mesh> mesh = std::move(*loaded);
-                            renderable.SetMesh(mesh);
-                        }
-                        else
+                        if (!loaded)
                             VKE_LOG_ERROR("Cannot set mesh: {}", loaded.error())
+                        else if (auto result = renderable.SetMesh(*loaded); !result)
+                            VKE_LOG_ERROR("Cannot set mesh: {}", result.error())
                     }
                     if (selected)
                         ImGui::SetItemDefaultFocus(); }));

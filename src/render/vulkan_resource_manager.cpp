@@ -126,8 +126,9 @@ namespace vke_render
         allocationCreateInfo.flags = vmaFlags;
         allocationCreateInfo.usage = vmaUsage;
 
-        vmaCreateBuffer(environment->vmaAllocator, &bufferInfo, &allocationCreateInfo,
-                        buffer, vmaAllocation, vmaAllocationInfo);
+        VKE_VK_CHECK(vmaCreateBuffer(environment->vmaAllocator, &bufferInfo, &allocationCreateInfo,
+                                     buffer, vmaAllocation, vmaAllocationInfo),
+                     "Cannot allocate buffer of {} bytes", bufferInfo.size)
     }
 
     void VulkanResourceManager::CopyBuffer(VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size, VkDeviceSize srcOffset, VkDeviceSize dstOffset)
@@ -168,7 +169,8 @@ namespace vke_render
         VmaAllocationCreateInfo alloationCreateInfo = {};
         alloationCreateInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
         alloationCreateInfo.preferredFlags = properties;
-        vmaCreateImage(environment->vmaAllocator, &imageInfo, &alloationCreateInfo, image, vmaAllocation, vmaAllocationInfo);
+        VKE_VK_CHECK(vmaCreateImage(environment->vmaAllocator, &imageInfo, &alloationCreateInfo, image, vmaAllocation, vmaAllocationInfo),
+                     "Cannot allocate {}x{} image", width, height)
     }
 
     VkImageView VulkanResourceManager::CreateImageView(VkImage image, VkFormat format, VkImageAspectFlags aspectFlags,

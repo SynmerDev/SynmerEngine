@@ -88,6 +88,8 @@ namespace vke_render
                 {
                 case CUSTOM_RENDERER:
                 {
+                    VKE_FATAL_IF(customPassID >= customPasses.size() || !customPasses[customPassID],
+                                 "Missing custom renderer for pass {}", i)
                     std::unique_ptr<RenderPassBase> &customPass = customPasses[customPassID++];
                     customPass->Init(i, *(instance->frameGraph), instance->blackboard, instance->currentResourceNodeID);
                     instance->subPasses.push_back(std::move(customPass));
@@ -219,7 +221,7 @@ namespace vke_render
                 }
 
                 default:
-                    break;
+                    VKE_FATAL("Invalid render pass {} at index {}", static_cast<int>(pass), i)
                 }
             }
             instance->frameGraph->Compile();
@@ -322,12 +324,16 @@ namespace vke_render
 
         static DecalPass *GetDecalPass()
         {
-            return static_cast<DecalPass *>(instance->subPasses[instance->subPassMap.at(DECAL_PASS)].get());
+            auto it = instance->subPassMap.find(DECAL_PASS);
+            VKE_FATAL_IF(it == instance->subPassMap.end(), "Decal requires the decal pass")
+            return static_cast<DecalPass *>(instance->subPasses[it->second].get());
         }
 
         static GBufferPass *GetGBufferPass()
         {
-            return static_cast<GBufferPass *>(instance->subPasses[instance->subPassMap[GBUFFER_PASS]].get());
+            auto it = instance->subPassMap.find(GBUFFER_PASS);
+            VKE_FATAL_IF(it == instance->subPassMap.end(), "Opaque mesh rendering requires the GBuffer pass")
+            return static_cast<GBufferPass *>(instance->subPasses[it->second].get());
         }
 
         static ShadowPass *GetShadowPass()
@@ -349,8 +355,7 @@ namespace vke_render
         static Layered2DRenderer *GetLayered2DRenderer()
         {
             auto it = instance->subPassMap.find(LAYERED_2D_RENDERER);
-            if (it == instance->subPassMap.end())
-                return nullptr;
+            VKE_FATAL_IF(it == instance->subPassMap.end(), "UI rendering requires the layered 2D renderer")
             return static_cast<Layered2DRenderer *>(instance->subPasses[it->second].get());
         }
 

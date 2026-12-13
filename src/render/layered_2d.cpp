@@ -145,11 +145,10 @@ namespace vke_render
 
         auto state = std::make_unique<Layered2DMaterialState>();
         state->material = material;
-        if (!material->textures.empty())
+        if (!material->textures.empty() && material->shader->descriptorSetInfoMap.contains(1))
         {
             state->commonDescriptorSet = material->shader->CreateDescriptorSet(1);
-            if (state->commonDescriptorSet != VK_NULL_HANDLE)
-                material->UpdateDescriptorSet(state->commonDescriptorSet);
+            material->UpdateDescriptorSet(state->commonDescriptorSet);
         }
         createGraphicsPipeline(*state);
         return *materialStates.emplace(material.get(), std::move(state)).first->second;
@@ -329,7 +328,8 @@ namespace vke_render
     Layered2DRenderer::FontState &Layered2DRenderer::getOrCreateFontState(const std::shared_ptr<vke_common::Font> &font)
     {
         auto it = fontStates.find(font.get());
-        if (it != fontStates.end()) return *it->second;
+        if (it != fontStates.end())
+            return *it->second;
         auto state = std::make_unique<FontState>();
         state->font = font;
         for (uint32_t frame = 0; frame < MAX_FRAMES_IN_FLIGHT; ++frame)
@@ -368,7 +368,8 @@ namespace vke_render
     void Layered2DRenderer::UpdateUnitFont(vke_ds::id32_t unitID, const std::shared_ptr<vke_common::Font> &font)
     {
         auto it = units.find(unitID);
-        if (it != units.end()) it->second.fontState = &getOrCreateFontState(font);
+        if (it != units.end())
+            it->second.fontState = &getOrCreateFontState(font);
     }
 
     vke_ds::id32_t Layered2DRenderer::AllocateUnit(const std::shared_ptr<Material> &material,
@@ -495,7 +496,8 @@ namespace vke_render
                 boundRendererSet = VK_NULL_HANDLE;
             }
             const VkDescriptorSet rendererSet = draw->fontState
-                ? draw->fontState->descriptorSets[currentFrame] : imageDescriptorSets[currentFrame];
+                                                    ? draw->fontState->descriptorSets[currentFrame]
+                                                    : imageDescriptorSets[currentFrame];
             if (boundRendererSet != rendererSet)
             {
                 vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -503,7 +505,8 @@ namespace vke_render
                 boundRendererSet = rendererSet;
             }
             const glm::vec2 atlasSize = draw->fontState
-                ? glm::vec2(draw->fontState->font->atlasWidth, draw->fontState->font->atlasHeight) : glm::vec2(1.0f);
+                                            ? glm::vec2(draw->fontState->font->atlasWidth, draw->fontState->font->atlasHeight)
+                                            : glm::vec2(1.0f);
             draw->unit->Render(commandBuffer, pipelineLayout, viewportSize, atlasSize, currentFrame);
         }
         vkCmdEndRendering(commandBuffer);
@@ -534,8 +537,8 @@ namespace vke_render
         vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
                              0, 0, nullptr, 0, nullptr, 1, &barrier);
         VulkanResourceManager::CopyBufferToImage(commandBuffer, state.stagingBuffers[currentFrame]->buffer,
-                                             state.textures[currentFrame]->textureImage,
-                                             vke_common::Font::ATLAS_SIZE, vke_common::Font::ATLAS_SIZE);
+                                                 state.textures[currentFrame]->textureImage,
+                                                 vke_common::Font::ATLAS_SIZE, vke_common::Font::ATLAS_SIZE);
         barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
         barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
         barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;

@@ -129,7 +129,7 @@ namespace vke_render
         pipelineLayoutInfo.pushConstantRangeCount = pushConstantRanges.size();
         pipelineLayoutInfo.pPushConstantRanges = pushConstantRanges.data();
 
-        VKE_VK_CHECK(vkCreatePipelineLayout(globalLogicalDevice, &pipelineLayoutInfo, nullptr, &(pipelineLayout)), "Failed to create compute pipeline layout!")
+        VKE_VK_CHECK(vkCreatePipelineLayout(globalLogicalDevice, &pipelineLayoutInfo, nullptr, &(pipelineLayout)), "Failed to create graphics pipeline layout!")
         /////////////////////////////////////////////////////////////////////////////
 
         pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;

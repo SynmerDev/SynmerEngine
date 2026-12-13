@@ -16,13 +16,29 @@ namespace vke_render
     const std::vector<const char *> validationLayers = {
         "VK_LAYER_KHRONOS_validation"};
 
+    template <typename T, typename Query, typename... Args>
+    static std::vector<T> enumerate(const char *name, Query query, Args... args)
+    {
+        std::vector<T> entries;
+        for (;;)
+        {
+            uint32_t count = 0;
+            VKE_VK_CHECK(query(args..., &count, nullptr), "Cannot count {}", name)
+            if (!count)
+                return {};
+            entries.resize(count);
+            const VkResult result = query(args..., &count, entries.data());
+            if (result == VK_INCOMPLETE)
+                continue;
+            VKE_VK_CHECK(result, "Cannot enumerate {}", name)
+            entries.resize(count);
+            return entries;
+        }
+    }
+
     static bool checkValidationLayerSupport()
     {
-        uint32_t layerCount;
-        vkEnumerateInstanceLayerProperties(&layerCount, nullptr);
-
-        std::vector<VkLayerProperties> availableLayers(layerCount);
-        vkEnumerateInstanceLayerProperties(&layerCount, availableLayers.data());
+        const auto availableLayers = enumerate<VkLayerProperties>("Vulkan instance layers", vkEnumerateInstanceLayerProperties);
 
         for (const char *layerName : validationLayers)
         {
@@ -65,6 +81,7 @@ namespace vke_render
         uint32_t glfwExtensionCount = 0;
         const char **glfwExtensions;
         glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
+        VKE_FATAL_IF(!glfwExtensions, "GLFW cannot provide the required Vulkan instance extensions")
         VKE_LOG_INFO("{} glfw extensions supported", glfwExtensionCount)
 
         createInfo.enabledExtensionCount = glfwExtensionCount;
@@ -88,37 +105,12 @@ namespace vke_render
         VKE_VK_CHECK(vkCreateInstance(&createInfo, nullptr, &vkinstance), "Failed to create Vulkan instance!")
     }
 
-    void RenderEnvironment::createSurface()
+    void RenderEnvironment::createSurface(){
+        VKE_VK_CHECK(glfwCreateWindowSurface(vkinstance, window, nullptr, &surface), "Failed to create window surface!")}
+
+    QueueFamilyIndices RenderEnvironment::findQueueFamilies(VkPhysicalDevice pdevice)
     {
-        VKE_VK_CHECK(glfwCreateWindowSurface(vkinstance, window, nullptr, &surface), "Failed to create window surface!")
-    }
-
-    static bool checkQueueFamily(VkPhysicalDevice pdevice)
-    {
-        uint32_t queueFamilyCount = 0;
-        vkGetPhysicalDeviceQueueFamilyProperties(pdevice, &queueFamilyCount, nullptr);
-        std::vector<VkQueueFamilyProperties> queueFamilyProperties;
-        queueFamilyProperties.resize(queueFamilyCount);
-        vkGetPhysicalDeviceQueueFamilyProperties(pdevice, &queueFamilyCount, queueFamilyProperties.data());
-
-        VKE_LOG_INFO("Queue Family Cnt {}", queueFamilyCount);
-
-        bool hasGraphicsQueue = false, hasComputeQueue = false, hasTransferQueue = false, hasPresentQueue = false;
-        for (const auto &queueFamily : queueFamilyProperties)
-        {
-            VKE_LOG_INFO("Queue Family Flags {} Cnt {}", queueFamily.queueFlags, queueFamily.queueCount);
-            hasGraphicsQueue |= queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT;
-            hasComputeQueue |= queueFamily.queueFlags & VK_QUEUE_COMPUTE_BIT;
-            hasTransferQueue |= queueFamily.queueFlags & VK_QUEUE_TRANSFER_BIT;
-            hasPresentQueue |= queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT;
-        }
-        if (hasGraphicsQueue && hasComputeQueue && hasTransferQueue && hasPresentQueue)
-            return true;
-        return false;
-    }
-
-    void RenderEnvironment::setQueueFamilies(VkPhysicalDevice pdevice)
-    {
+        QueueFamilyIndices families;
         std::vector<VkQueueFamilyProperties> queueFamilyProperties;
         uint32_t queueFamilyCount = 0;
         vkGetPhysicalDeviceQueueFamilyProperties(pdevice, &queueFamilyCount, nullptr);
@@ -128,27 +120,28 @@ namespace vke_render
         int i = 0;
         for (const auto &queueFamily : queueFamilyProperties)
         {
-            if (!queueFamilyIndices.graphicsAndComputeFamily.has_value() &&
+            if (!families.graphicsAndComputeFamily.has_value() &&
                 (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT) &&
                 (queueFamily.queueFlags & VK_QUEUE_COMPUTE_BIT))
-                queueFamilyIndices.graphicsAndComputeFamily = i;
-            else if (!queueFamilyIndices.computeOnlyFamily.has_value() &&
+                families.graphicsAndComputeFamily = i;
+            else if (!families.computeOnlyFamily.has_value() &&
                      (queueFamily.queueFlags & VK_QUEUE_COMPUTE_BIT))
-                queueFamilyIndices.computeOnlyFamily = i;
-            else if (!queueFamilyIndices.transferOnlyFamily.has_value() &&
+                families.computeOnlyFamily = i;
+            else if (!families.transferOnlyFamily.has_value() &&
                      (queueFamily.queueFlags & VK_QUEUE_TRANSFER_BIT))
-                queueFamilyIndices.transferOnlyFamily = i;
+                families.transferOnlyFamily = i;
 
-            if (!queueFamilyIndices.presentFamily.has_value() && (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT))
+            if (!families.presentFamily.has_value() && (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT))
             {
                 VkBool32 presentSupport = false;
-                vkGetPhysicalDeviceSurfaceSupportKHR(pdevice, i, instance->surface, &presentSupport);
+                VKE_VK_CHECK(vkGetPhysicalDeviceSurfaceSupportKHR(pdevice, i, instance->surface, &presentSupport),
+                             "Cannot query queue surface support")
                 if (presentSupport)
-                    queueFamilyIndices.presentFamily = i;
+                    families.presentFamily = i;
             }
             i++;
         }
-        queueFamilyIndices.getUniqueQueueFamilies();
+        return families;
     }
 
     const std::vector<const char *> deviceExtensions =
@@ -159,12 +152,8 @@ namespace vke_render
 
     static bool checkDeviceExtensionSupport(VkPhysicalDevice pdevice)
     {
-        uint32_t extensionCount;
-        vkEnumerateDeviceExtensionProperties(pdevice, nullptr, &extensionCount, nullptr);
-
-        std::vector<VkExtensionProperties> availableExtensions(extensionCount);
-        vkEnumerateDeviceExtensionProperties(pdevice, nullptr, &extensionCount, availableExtensions.data());
-
+        const auto availableExtensions = enumerate<VkExtensionProperties>("device extensions",
+                                                                          vkEnumerateDeviceExtensionProperties, pdevice, nullptr);
         std::set<std::string> requiredExtensions(deviceExtensions.begin(), deviceExtensions.end());
 
         for (const auto &extension : availableExtensions)
@@ -173,6 +162,17 @@ namespace vke_render
         }
 
         return requiredExtensions.empty();
+    }
+
+    SwapChainSupportDetails RenderEnvironment::QuerySwapChainSupport(VkPhysicalDevice pdevice)
+    {
+        SwapChainSupportDetails details;
+        VkSurfaceKHR surface = instance->surface;
+        VKE_VK_CHECK(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(pdevice, surface, &details.capabilities),
+                     "Cannot query surface capabilities")
+        details.formats = enumerate<VkSurfaceFormatKHR>("surface formats", vkGetPhysicalDeviceSurfaceFormatsKHR, pdevice, surface);
+        details.presentModes = enumerate<VkPresentModeKHR>("presentation modes", vkGetPhysicalDeviceSurfacePresentModesKHR, pdevice, surface);
+        return details;
     }
 
     bool RenderEnvironment::isDeviceSuitable(VkPhysicalDevice pdevice)
@@ -200,8 +200,7 @@ namespace vke_render
         vkGetPhysicalDeviceFeatures2(pdevice, &supportedFeatures2);
         VkPhysicalDeviceFeatures &supportedFeatures = supportedFeatures2.features;
 
-        return checkQueueFamily(pdevice) &&
-               extensionsSupported &&
+        return extensionsSupported &&
                swapChainAdequate &&
                supportedFeatures.samplerAnisotropy &&
                supportedFeatures.imageCubeArray &&
@@ -246,23 +245,16 @@ namespace vke_render
     void RenderEnvironment::pickPhysicalDevice()
     {
         physicalDevice = VK_NULL_HANDLE;
-        uint32_t deviceCount = 0;
-        vkEnumeratePhysicalDevices(vkinstance, &deviceCount, nullptr);
-        VKE_LOG_INFO("{} devcies", deviceCount);
-
-        std::vector<VkPhysicalDevice> devices(deviceCount);
-        std::vector<VkPhysicalDevice> candidates;
-        vkEnumeratePhysicalDevices(vkinstance, &deviceCount, devices.data());
-
-        for (const auto &device : devices)
-            if (isDeviceSuitable(device))
-                candidates.push_back(device);
-
+        const auto devices = enumerate<VkPhysicalDevice>("Vulkan devices", vkEnumeratePhysicalDevices, vkinstance);
         uint64_t maxTotMemory = 0, maxLocalMemory = 0;
-        VkPhysicalDevice bestDevice;
-
-        for (auto device : candidates)
+        for (auto device : devices)
         {
+            if (!isDeviceSuitable(device))
+                continue;
+            auto families = findQueueFamilies(device);
+            if (!families.isComplete())
+                continue;
+
             VkPhysicalDeviceMemoryProperties memoryProperties;
             vkGetPhysicalDeviceMemoryProperties(device, &memoryProperties);
 
@@ -277,31 +269,20 @@ namespace vke_render
             }
             VKE_LOG_INFO("TOT MEMORY SIZE {} LOCAL MEMORY  {}", totMemory * 1.0f / (1024.0 * 1024.0 * 1024.0), localMemory);
 
-            if (localMemory > maxLocalMemory)
+            if (!physicalDevice || localMemory > maxLocalMemory ||
+                (localMemory == maxLocalMemory && totMemory > maxTotMemory))
             {
                 maxLocalMemory = localMemory;
                 maxTotMemory = totMemory;
-                bestDevice = device;
-            }
-            else if (localMemory == maxLocalMemory && totMemory > maxTotMemory)
-            {
-                maxLocalMemory = localMemory;
-                maxTotMemory = totMemory;
-                bestDevice = device;
+                physicalDevice = device;
+                queueFamilyIndices = std::move(families);
             }
         }
 
-        if (candidates.size())
-        {
-            VKE_LOG_INFO("FIND {} DEVICES", candidates.size());
-            physicalDevice = bestDevice;
-            setQueueFamilies(physicalDevice);
-            vkGetPhysicalDeviceProperties(physicalDevice, &physicalDeviceProperties);
-            VKE_LOG_INFO(std::string(physicalDeviceProperties.deviceName));
-            // exit(0);
-        }
-        else
-            VKE_FATAL("Failed to find a suitable GPU!")
+        VKE_FATAL_IF(!physicalDevice, "Failed to find a suitable GPU!")
+        queueFamilyIndices.getUniqueQueueFamilies();
+        vkGetPhysicalDeviceProperties(physicalDevice, &physicalDeviceProperties);
+        VKE_LOG_INFO("Selected GPU {}", physicalDeviceProperties.deviceName)
     }
 
     void RenderEnvironment::createLogicalDevice()
@@ -439,12 +420,14 @@ namespace vke_render
         poolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
         poolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
         poolInfo.queueFamilyIndex = queueFamilyIndices.graphicsAndComputeFamily.value();
-        vkCreateCommandPool(globalLogicalDevice, &poolInfo, nullptr, &commandPool);
+        VKE_VK_CHECK(vkCreateCommandPool(globalLogicalDevice, &poolInfo, nullptr, &commandPool),
+                     "Cannot create command pool")
 
         if (queueFamilyIndices.computeOnlyFamily.has_value())
         {
             poolInfo.queueFamilyIndex = queueFamilyIndices.computeOnlyFamily.value();
-            vkCreateCommandPool(globalLogicalDevice, &poolInfo, nullptr, &computeCommandPool);
+            VKE_VK_CHECK(vkCreateCommandPool(globalLogicalDevice, &poolInfo, nullptr, &computeCommandPool),
+                         "Cannot create command pool")
         }
         else
         {
@@ -454,7 +437,8 @@ namespace vke_render
         if (queueFamilyIndices.transferOnlyFamily.has_value())
         {
             poolInfo.queueFamilyIndex = queueFamilyIndices.transferOnlyFamily.value();
-            vkCreateCommandPool(globalLogicalDevice, &poolInfo, nullptr, &transferCommandPool);
+            VKE_VK_CHECK(vkCreateCommandPool(globalLogicalDevice, &poolInfo, nullptr, &transferCommandPool),
+                         "Cannot create command pool")
         }
         else
         {
@@ -540,6 +524,8 @@ namespace vke_render
     void RenderEnvironment::createSwapChain()
     {
         SwapChainSupportDetails swapChainSupport = QuerySwapChainSupport(physicalDevice);
+        VKE_FATAL_IF(swapChainSupport.formats.empty() || swapChainSupport.presentModes.empty(),
+                     "Surface has no usable swap chain formats or presentation modes")
         VkSurfaceFormatKHR surfaceFormat = chooseSwapSurfaceFormat(swapChainSupport.formats);
         VkPresentModeKHR presentMode = chooseSwapPresentMode(swapChainSupport.presentModes);
         VkExtent2D extent = chooseSwapExtent(swapChainSupport.capabilities);
@@ -583,11 +569,14 @@ namespace vke_render
 
         VKE_VK_CHECK(vkCreateSwapchainKHR(globalLogicalDevice, &createInfo, nullptr, &swapChain), "Failed to create swap chain!")
 
-        vkGetSwapchainImagesKHR(globalLogicalDevice, swapChain, &imageCnt, nullptr);
-        swapChainImages.resize(imageCnt);
-        vkGetSwapchainImagesKHR(globalLogicalDevice, swapChain, &imageCnt, swapChainImages.data());
-
-        VKE_LOG_INFO("IMAGE COUNT {}", imageCnt);
+        swapChainImages = enumerate<VkImage>("swap chain images", vkGetSwapchainImagesKHR, globalLogicalDevice, swapChain);
+        imageCnt = static_cast<uint32_t>(swapChainImages.size());
+        renderFinishedSemaphores.resize(imageCnt);
+        VkSemaphoreCreateInfo semaphoreInfo{};
+        semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+        for (auto &semaphore : renderFinishedSemaphores)
+            VKE_VK_CHECK(vkCreateSemaphore(globalLogicalDevice, &semaphoreInfo, nullptr, &semaphore),
+                         "Cannot create presentation semaphore")
 
         swapChainImageFormat = surfaceFormat.format;
         swapChainExtent = extent;
@@ -610,7 +599,6 @@ namespace vke_render
     void RenderEnvironment::createSyncObjects()
     {
         imageAvailableSemaphores.resize(MAX_FRAMES_IN_FLIGHT);
-        renderFinishedSemaphores.resize(imageCnt);
         inFlightFences.resize(MAX_FRAMES_IN_FLIGHT);
 
         VkSemaphoreCreateInfo semaphoreInfo{};
@@ -622,26 +610,17 @@ namespace vke_render
 
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
         {
-            VKE_FATAL_IF(vkCreateSemaphore(globalLogicalDevice, &semaphoreInfo, nullptr, &imageAvailableSemaphores[i]) != VK_SUCCESS ||
-                             vkCreateFence(globalLogicalDevice, &fenceInfo, nullptr, &inFlightFences[i]) != VK_SUCCESS,
-                         "Failed to create synchronization objects for a frame!")
+            VKE_VK_CHECK(vkCreateSemaphore(globalLogicalDevice, &semaphoreInfo, nullptr, &imageAvailableSemaphores[i]),
+                         "Cannot create image acquisition semaphore")
+            VKE_VK_CHECK(vkCreateFence(globalLogicalDevice, &fenceInfo, nullptr, &inFlightFences[i]),
+                         "Cannot create frame fence")
         }
-
-        for (int i = 0; i < imageCnt; i++)
-        {
-            VKE_FATAL_IF(vkCreateSemaphore(globalLogicalDevice, &semaphoreInfo, nullptr, &renderFinishedSemaphores[i]) != VK_SUCCESS,
-                         "Failed to create synchronization objects for a frame!")
-        }
-
-        VkSemaphoreTypeCreateInfo timelineInfo{};
-        timelineInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO;
-        timelineInfo.semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE;
-        timelineInfo.initialValue = 0;
-        semaphoreInfo.pNext = &timelineInfo;
     }
 
     void RenderEnvironment::cleanupSwapChain()
     {
+        for (VkSemaphore semaphore : renderFinishedSemaphores)
+            vkDestroySemaphore(globalLogicalDevice, semaphore, nullptr);
         for (auto imageView : instance->swapChainImageViews)
             vkDestroyImageView(globalLogicalDevice, imageView, nullptr);
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
@@ -655,6 +634,14 @@ namespace vke_render
 
     void RenderEnvironment::recreateSwapChain()
     {
+        int width, height;
+        glfwGetFramebufferSize(window, &width, &height);
+        while (width == 0 || height == 0)
+        {
+            glfwWaitEvents();
+            glfwGetFramebufferSize(window, &width, &height);
+        }
+        windowResized = false;
         RenderEnvironment::WaitIdle();
         ((CPUCommandQueue *)commandQueues[CPU_QUEUE].get())->WaitIdle();
         cleanupSwapChain();

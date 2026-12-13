@@ -81,7 +81,8 @@ namespace vke_render
                 uint32_t prevSize = semaphores.size();
                 semaphores.resize(cnt + allocatedCnt);
                 for (int i = prevSize; i < semaphores.size(); i++)
-                    vkCreateSemaphore(globalLogicalDevice, &semaphoreCreateInfo, nullptr, &semaphores[i].semaphore);
+                    VKE_VK_CHECK(vkCreateSemaphore(globalLogicalDevice, &semaphoreCreateInfo, nullptr, &semaphores[i].semaphore),
+                                 "Cannot create timeline semaphore")
             }
         }
 

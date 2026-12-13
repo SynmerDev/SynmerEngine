@@ -128,14 +128,15 @@ namespace vke_render
 
         static VkDescriptorSet AllocateDescriptorSet(DescriptorSetInfo &info)
         {
-            for (auto &pool : instance->descriptorSetPools)
+            for (auto &[pool, poolInfo] : instance->descriptorSetPools)
             {
-                DescriptorSetPoolInfo &poolInfo = pool.second;
-                if (poolInfo.SuitableToAllocate(info))
-                {
-                    poolInfo.UpdateForAllocate(info);
-                    return instance->allocateDescriptorSet(pool.first, info);
-                }
+                if (!poolInfo.SuitableToAllocate(info))
+                    continue;
+                auto set = instance->allocateDescriptorSet(pool, poolInfo, info);
+                if (set)
+                    return *set;
+                if (set.error() != VK_ERROR_FRAGMENTED_POOL && set.error() != VK_ERROR_OUT_OF_POOL_MEMORY)
+                    VKE_VK_CHECK(set.error(), "Cannot allocate descriptor set")
             }
 
             std::map<VkDescriptorType, uint32_t> descriptorCntMap;
@@ -144,9 +145,11 @@ namespace vke_render
 
             DescriptorSetPoolInfo poolInfo(MAX_SET_CNT, std::move(descriptorCntMap));
             VkDescriptorPool pool = instance->createDescriptorPool(poolInfo);
-            instance->descriptorSetPools[pool] = std::move(poolInfo);
-            instance->descriptorSetPools[pool].UpdateForAllocate(info);
-            return instance->allocateDescriptorSet(pool, info);
+            auto set = instance->allocateDescriptorSet(pool, poolInfo, info);
+            if (!set)
+                VKE_VK_CHECK(set.error(), "Cannot allocate descriptor set from a fresh pool")
+            instance->descriptorSetPools.emplace(pool, std::move(poolInfo));
+            return *set;
         }
 
         static void FreeDescriptorSet(VkDescriptorSet set)
@@ -154,8 +157,7 @@ namespace vke_render
             if (set == VK_NULL_HANDLE)
                 return;
             auto it = instance->allocations.find(set);
-            if (it == instance->allocations.end())
-                return;
+            VKE_FATAL_IF(it == instance->allocations.end(), "Cannot free an untracked descriptor set")
             auto &allocation = it->second;
             VKE_VK_CHECK(vkFreeDescriptorSets(globalLogicalDevice, allocation.pool, 1, &set),
                          "failed to free descriptor set!")
@@ -199,8 +201,8 @@ namespace vke_render
             return ret;
         }
 
-        VkDescriptorSet allocateDescriptorSet(const VkDescriptorPool &pool,
-                                              const DescriptorSetInfo &info)
+        vke_common::Result<VkDescriptorSet, VkResult> allocateDescriptorSet(
+            VkDescriptorPool pool, DescriptorSetPoolInfo &poolInfo, DescriptorSetInfo &info)
         {
             VkDescriptorSetAllocateInfo allocInfo{};
             allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
@@ -218,8 +220,11 @@ namespace vke_render
             }
 
             VkDescriptorSet ret;
-            VKE_VK_CHECK(vkAllocateDescriptorSets(globalLogicalDevice, &allocInfo, &ret),
-                         "failed to allocate descriptor sets!")
+            const VkResult result = vkAllocateDescriptorSets(globalLogicalDevice, &allocInfo, &ret);
+            if (result != VK_SUCCESS)
+                return std::unexpected(result);
+
+            poolInfo.UpdateForAllocate(info);
             allocations.emplace(ret, Allocation{pool, info.descriptorCntMap});
             return ret;
         }

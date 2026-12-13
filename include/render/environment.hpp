@@ -116,9 +116,6 @@ namespace vke_render
             ((CPUCommandQueue *)(instance->commandQueues[CPU_QUEUE].get()))->Stop();
             instance->cleanupSwapChain();
 
-            for (VkSemaphore semaphore : instance->renderFinishedSemaphores)
-                vkDestroySemaphore(globalLogicalDevice, semaphore, nullptr);
-
             for (VkSemaphore semaphore : instance->imageAvailableSemaphores)
                 vkDestroySemaphore(globalLogicalDevice, semaphore, nullptr);
 
@@ -206,20 +203,23 @@ namespace vke_render
             allocInfo.commandBufferCount = 1;
 
             VkCommandBuffer commandBuffer;
-            vkAllocateCommandBuffers(globalLogicalDevice, &allocInfo, &commandBuffer);
+            VKE_VK_CHECK(vkAllocateCommandBuffers(globalLogicalDevice, &allocInfo, &commandBuffer),
+                         "Cannot allocate command buffers")
 
             VkCommandBufferBeginInfo beginInfo{};
             beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
             beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 
-            vkBeginCommandBuffer(commandBuffer, &beginInfo);
+            VKE_VK_CHECK(vkBeginCommandBuffer(commandBuffer, &beginInfo),
+                         "Cannot begin command buffer")
 
             return commandBuffer;
         }
 
         static void EndSingleTimeCommands(GPUCommandQueue *queue, VkCommandPool commandPool, VkCommandBuffer commandBuffer)
         {
-            vkEndCommandBuffer(commandBuffer);
+            VKE_VK_CHECK(vkEndCommandBuffer(commandBuffer),
+                         "Cannot end command buffer")
 
             VkCommandBufferSubmitInfo commandBufferInfo{};
             commandBufferInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
@@ -234,42 +234,19 @@ namespace vke_render
             fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
 
             VkFence submitFence = VK_NULL_HANDLE;
-            vkCreateFence(globalLogicalDevice, &fenceInfo, nullptr, &submitFence);
+            VKE_VK_CHECK(vkCreateFence(globalLogicalDevice, &fenceInfo, nullptr, &submitFence),
+                         "Cannot create fence")
 
             queue->Submit(1, &submitInfo, submitFence);
-            vkWaitForFences(globalLogicalDevice, 1, &submitFence, VK_TRUE, UINT64_MAX);
+            VKE_VK_CHECK(vkWaitForFences(globalLogicalDevice, 1, &submitFence, VK_TRUE, UINT64_MAX),
+                         "Cannot wait for fence")
 
             vkDestroyFence(globalLogicalDevice, submitFence, nullptr);
 
             vkFreeCommandBuffers(globalLogicalDevice, commandPool, 1, &commandBuffer);
         }
 
-        static SwapChainSupportDetails QuerySwapChainSupport(VkPhysicalDevice pdevice)
-        {
-            SwapChainSupportDetails details;
-            VkSurfaceKHR surface = instance->surface;
-            vkGetPhysicalDeviceSurfaceCapabilitiesKHR(pdevice, surface, &details.capabilities);
-
-            uint32_t formatCount;
-            vkGetPhysicalDeviceSurfaceFormatsKHR(pdevice, surface, &formatCount, nullptr);
-
-            if (formatCount != 0)
-            {
-                details.formats.resize(formatCount);
-                vkGetPhysicalDeviceSurfaceFormatsKHR(pdevice, surface, &formatCount, details.formats.data());
-            }
-
-            uint32_t presentModeCount;
-            vkGetPhysicalDeviceSurfacePresentModesKHR(pdevice, surface, &presentModeCount, nullptr);
-
-            if (presentModeCount != 0)
-            {
-                details.presentModes.resize(presentModeCount);
-                vkGetPhysicalDeviceSurfacePresentModesKHR(pdevice, surface, &presentModeCount, details.presentModes.data());
-            }
-
-            return details;
-        }
+        static SwapChainSupportDetails QuerySwapChainSupport(VkPhysicalDevice pdevice);
 
         static void OnWindowResize(void *listener, void *info)
         {
@@ -278,7 +255,8 @@ namespace vke_render
 
         static uint32_t AcquireNextImage(uint32_t currentFrame)
         {
-            vkWaitForFences(globalLogicalDevice, 1, &instance->inFlightFences[currentFrame], VK_TRUE, UINT64_MAX);
+            VKE_VK_CHECK(vkWaitForFences(globalLogicalDevice, 1, &instance->inFlightFences[currentFrame], VK_TRUE, UINT64_MAX),
+                         "Cannot wait for fence")
             uint32_t imageIndex;
             while (true)
             {
@@ -291,23 +269,19 @@ namespace vke_render
 
                 if (result == VK_ERROR_OUT_OF_DATE_KHR)
                 {
-                    int width = 0, height = 0;
-                    glfwGetFramebufferSize(instance->window, &width, &height);
-                    while (width == 0 || height == 0)
-                    {
-                        glfwWaitEvents();
-                        glfwGetFramebufferSize(instance->window, &width, &height);
-                    }
                     instance->recreateSwapChain();
-                    instance->windowResized = false;
                     continue;
                 }
 
-                VKE_FATAL_IF(result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR, "failed to acquire swap chain image!")
+                if (result == VK_SUBOPTIMAL_KHR)
+                    instance->windowResized = true;
+                else
+                    VKE_VK_CHECK(result, "Cannot acquire swap chain image")
                 break;
             }
 
-            vkResetFences(globalLogicalDevice, 1, &instance->inFlightFences[currentFrame]);
+            VKE_VK_CHECK(vkResetFences(globalLogicalDevice, 1, &instance->inFlightFences[currentFrame]),
+                         "Cannot reset fence")
 
             VkPipelineStageFlags2 waitDstStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
 
@@ -356,20 +330,10 @@ namespace vke_render
                 std::lock_guard queueLock(*instance->presentQueueMutex);
                 result = vkQueuePresentKHR(instance->presentQueue, &presentInfo);
             }
-            if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || instance->windowResized)
-            {
-                int width = 0, height = 0;
-                glfwGetFramebufferSize(instance->window, &width, &height);
-                while (width == 0 || height == 0)
-                {
-                    glfwWaitEvents();
-                    glfwGetFramebufferSize(instance->window, &width, &height);
-                }
+            if (result != VK_ERROR_OUT_OF_DATE_KHR && result != VK_SUBOPTIMAL_KHR)
+                VKE_VK_CHECK(result, "Cannot present swap chain image")
+            if (result != VK_SUCCESS || instance->windowResized)
                 instance->recreateSwapChain();
-                instance->windowResized = false;
-            }
-            else
-                VKE_VK_CHECK(result, "failed to present swap chain image!")
         }
 
         uint32_t imageCnt;
@@ -409,7 +373,7 @@ namespace vke_render
 
         void createInstance();
         void createSurface();
-        void setQueueFamilies(VkPhysicalDevice pdevice);
+        QueueFamilyIndices findQueueFamilies(VkPhysicalDevice pdevice);
         bool isDeviceSuitable(VkPhysicalDevice pdevice);
         void pickPhysicalDevice();
         void createLogicalDevice();

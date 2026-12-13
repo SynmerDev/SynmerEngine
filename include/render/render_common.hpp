@@ -2,7 +2,12 @@
 #define RENDER_COMMON_H
 
 #include <common.hpp>
-#define VKE_VK_CHECK(op, ...) VKE_FATAL_IF(op != VK_SUCCESS, __VA_ARGS__)
+#define VKE_VK_CHECK(op, ...)                                                                                \
+    {                                                                                                        \
+        const VkResult vkeResult = (op);                                                                     \
+        if (vkeResult != VK_SUCCESS)                                                                         \
+            VKE_FATAL("{} (VkResult {})", spdlog::fmt_lib::format(__VA_ARGS__), static_cast<int>(vkeResult)) \
+    }
 
 #ifndef GLFW_INCLUDE_VULKAN
 #define GLFW_INCLUDE_VULKAN

@@ -110,12 +110,8 @@ namespace vke_render
         VkDescriptorSet CreateDescriptorSet(uint32_t setID)
         {
             auto it = descriptorSetInfoMap.find(setID);
-            if (it == descriptorSetInfoMap.end())
-                return nullptr;
-
-            DescriptorSetInfo &setInfo = it->second;
-            VkDescriptorSet descriptorSet = vke_render::VulkanResourceManager::AllocateDescriptorSet(setInfo);
-            return descriptorSet;
+            VKE_FATAL_IF(it == descriptorSetInfoMap.end(), "Shader is missing required descriptor set {}", setID)
+            return VulkanResourceManager::AllocateDescriptorSet(it->second);
         }
 
         void CreateDescriptorSets(std::vector<VkDescriptorSet> &descriptorSets)
