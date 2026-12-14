@@ -33,12 +33,15 @@ namespace vke_component
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            auto result = Object(json).Require({"agentConfig", "navMeshId"}).Unsigneds({"agentConfig"}).Unsigneds({"navMeshId"}, UINT32_MAX).Numbers({"maxSpeed", "maxAcceleration", "stoppingDistance"}).Booleans({"avoidanceEnabled"}).Result();
-            if (result)
-                for (auto key : {"maxSpeed", "maxAcceleration", "stoppingDistance"})
-                    if (json.contains(key) && json[key].get<float>() < 0)
-                        return std::unexpected(std::string("negative ") + key);
-            return result;
+            return Object(json).Require({"agentConfig", "navMeshId"}).Unsigneds({"agentConfig"}).Unsigneds({"navMeshId"}, UINT32_MAX).Numbers({"maxSpeed", "maxAcceleration", "stoppingDistance"}).Booleans({"avoidanceEnabled"}).Result();
+        }
+
+        vke_common::Result<void> Validate() const
+        {
+            if (!std::isfinite(maxSpeed) || maxSpeed < 0 || !std::isfinite(maxAcceleration) || maxAcceleration < 0 ||
+                !std::isfinite(stoppingDistance) || stoppingDistance < 0)
+                return std::unexpected("agent speed, acceleration and stopping distance must be finite and nonnegative");
+            return {};
         }
         vke_common::Result<void> ValidateAssets() const
         {

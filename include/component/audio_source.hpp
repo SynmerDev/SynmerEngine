@@ -32,11 +32,22 @@ namespace vke_component
         float maxDistance = 100.0f;
         float dopplerFactor = 1.0f;
 
-        // Call before constructing from JSON; asset checks happen in ValidateAssets.
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            return Object(json).Unsigneds({"clip"}).Unsigneds({"attenuationModel"}, 3).Booleans({"playOnStart", "looping", "spatializationEnabled"}).Numbers({"volume", "pitch", "rolloff", "minDistance", "maxDistance", "dopplerFactor"}).Result();
+            return Object(json).Unsigneds({"clip"}).Unsigneds({"attenuationModel"}, INT32_MAX).Booleans({"playOnStart", "looping", "spatializationEnabled"}).Numbers({"volume", "pitch", "rolloff", "minDistance", "maxDistance", "dopplerFactor"}).Result();
+        }
+
+        vke_common::Result<void> Validate() const
+        {
+            if (attenuationModel < 0 || attenuationModel > 3)
+                return std::unexpected("invalid audio attenuation model");
+            if (!std::isfinite(volume) || volume < 0 || !std::isfinite(pitch) || pitch < 0 ||
+                !std::isfinite(rolloff) || rolloff < 0 || !std::isfinite(dopplerFactor) || dopplerFactor < 0)
+                return std::unexpected("audio volume, pitch, rolloff and doppler factor must be finite and nonnegative");
+            if (!std::isfinite(minDistance) || !std::isfinite(maxDistance) || minDistance < 0 || maxDistance < minDistance)
+                return std::unexpected("audio distances must satisfy 0 <= minDistance <= maxDistance");
+            return {};
         }
 
         AudioSourceData() = default;

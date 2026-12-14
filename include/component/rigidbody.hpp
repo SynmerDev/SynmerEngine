@@ -25,14 +25,20 @@ namespace vke_component
         bool hasMassOverride = false;
         float mass = 0.0f;
 
-        // Call before constructing from JSON; asset checks happen in LoadAssets where applicable.
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            auto result = Object(json).Require({"shape", "motionType", "layer", "friction", "restitution"}).Unsigneds({"shape"}).Unsigneds({"motionType"}, 2).Unsigneds({"motionQuality"}, 1).Unsigneds({"layer"}, UINT32_MAX).Numbers({"friction", "restitution", "gravityFactor", "mass"}).Booleans({"interpolate"}).Result();
-            if (!result)
-                return result;
-            if (json.contains("mass") && json["mass"].get<float>() <= 0.0f)
+            return Object(json).Require({"shape", "motionType", "layer", "friction", "restitution"}).Unsigneds({"shape"}).Unsigneds({"motionType", "motionQuality"}, UINT8_MAX).Unsigneds({"layer"}, UINT32_MAX).Numbers({"friction", "restitution", "gravityFactor", "mass"}).Booleans({"interpolate"}).Result();
+        }
+
+        vke_common::Result<void> Validate() const
+        {
+            if (motionType > JPH::EMotionType::Dynamic || motionQuality > JPH::EMotionQuality::LinearCast)
+                return std::unexpected("invalid rigid body motion settings");
+            if (!std::isfinite(friction) || friction < 0 || !std::isfinite(restitution) || restitution < 0 || restitution > 1 ||
+                !std::isfinite(gravityFactor))
+                return std::unexpected("invalid rigid body friction, restitution or gravity factor");
+            if (hasMassOverride && (!std::isfinite(mass) || mass <= 0))
                 return std::unexpected("rigidbody requires positive mass override");
             return {};
         }
@@ -63,16 +69,13 @@ namespace vke_component
                     return std::unexpected(loaded.error());
                 shape.Resolve(std::move(*loaded));
             }
-            const auto &value = shape.Get()->shapeRef;
-            if (motionType != JPH::EMotionType::Static && !vke_physics::IsMovingBodyShape(*value))
-                return std::unexpected("shape is incompatible with a moving rigid body");
-            return {};
+            return validateResolvedAssets();
         }
         vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded)
         {
             if (!shape.Get())
                 shape.Resolve(*loaded.physicsShapes.at(shape.Handle()));
-            return LoadAssets();
+            return validateResolvedAssets();
         }
 
         nlohmann::json ToJSON() const
@@ -89,6 +92,15 @@ namespace vke_component
             if (hasMassOverride)
                 json["mass"] = mass;
             return json;
+        }
+
+    private:
+        vke_common::Result<void> validateResolvedAssets() const
+        {
+            const auto &value = shape.Get()->shapeRef;
+            if (motionType != JPH::EMotionType::Static && !vke_physics::IsMovingBodyShape(*value))
+                return std::unexpected("shape is incompatible with a moving rigid body");
+            return {};
         }
     };
 

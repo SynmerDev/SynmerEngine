@@ -76,26 +76,41 @@ namespace vke_component
         if (!result || !json.contains("jointMask"))
             return result;
         const auto &mask = json["jointMask"];
-        auto validWeight = [](const nlohmann::json &value)
-        { return Number(value) && validJointWeight(value.get<float>()); };
         if (mask.is_array())
         {
-            if (!std::all_of(mask.begin(), mask.end(), validWeight))
-                return std::unexpected("jointMask weights must be finite and between 0 and 1");
+            if (!std::all_of(mask.begin(), mask.end(), Number))
+                return std::unexpected("jointMask weights must be numbers");
             return {};
         }
         if (auto valid = Object(mask).Numbers({"defaultWeight"}).Result(); !valid)
             return std::unexpected("jointMask: " + valid.error());
-        if (mask.contains("defaultWeight") && !validWeight(mask["defaultWeight"]))
-            return std::unexpected("jointMask.defaultWeight must be between 0 and 1");
         if (mask.contains("joints"))
         {
             if (!mask["joints"].is_object())
                 return std::unexpected("jointMask.joints must be an object");
-            for (const auto &[name, weight] : mask["joints"].items())
-                if (!validWeight(weight))
-                    return std::unexpected("jointMask.joints[" + name + "] must be finite and between 0 and 1");
+            for (const auto &[name, value] : mask["joints"].items())
+                if (!Number(value))
+                    return std::unexpected("jointMask.joints[" + name + "] must be a number");
         }
+        return {};
+    }
+
+    vke_common::Result<void> SkeletonAnimationData::Validate() const
+    {
+        if (!std::isfinite(weight) || !std::isfinite(playbackSpeed) || !std::isfinite(timeRatio))
+            return std::unexpected("animation weight, speed and time ratio must be finite");
+        if (jointMask)
+        {
+            if (!jointWeights.empty())
+                return std::unexpected("specify either named or indexed weights");
+            if (!validJointWeight(jointMask->defaultWeight))
+                return std::unexpected("defaultWeight must be finite and between 0 and 1");
+            for (const auto &[name, value] : jointMask->joints)
+                if (!validJointWeight(value))
+                    return std::unexpected("weight must be finite and between 0 and 1: " + name);
+        }
+        else if (!std::all_of(jointWeights.begin(), jointWeights.end(), validJointWeight))
+            return std::unexpected("weights must be finite and between 0 and 1");
         return {};
     }
 
@@ -104,15 +119,9 @@ namespace vke_component
         const size_t count = skeleton.skeleton.num_joints();
         if (jointMask)
         {
-            if (!jointWeights.empty())
-                return std::unexpected("specify either named or indexed weights");
-            if (!validJointWeight(jointMask->defaultWeight))
-                return std::unexpected("defaultWeight must be finite and between 0 and 1");
             std::vector<float> resolved(count, jointMask->defaultWeight);
             for (const auto &[name, weight] : jointMask->joints)
             {
-                if (!validJointWeight(weight))
-                    return std::unexpected("weight must be finite and between 0 and 1: " + name);
                 const int joint = skeleton.FindJoint(name);
                 if (joint < 0)
                     return std::unexpected(std::string(joint == -2 ? "ambiguous joint: " : "unknown joint: ") + name);
@@ -121,13 +130,8 @@ namespace vke_component
             jointWeights = std::move(resolved);
             jointMask.reset();
         }
-        else
-        {
-            if (!jointWeights.empty() && jointWeights.size() != count)
-                return std::unexpected("weight count must match skeleton joint count");
-            if (!std::all_of(jointWeights.begin(), jointWeights.end(), validJointWeight))
-                return std::unexpected("weights must be finite and between 0 and 1");
-        }
+        else if (!jointWeights.empty() && jointWeights.size() != count)
+            return std::unexpected("weight count must match skeleton joint count");
         return {};
     }
 

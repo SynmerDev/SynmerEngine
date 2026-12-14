@@ -222,34 +222,34 @@ namespace vke_common
         {
             for (const auto &[id, entity] : data.idToEntity)
             {
-                auto visitComponent = [&]<typename T>() -> Result<void>
-                {
-                    if (auto *component = data.registry.try_get<T>(entity))
-                        return operation(*component);
-                    return {};
-                };
                 Result<void> result;
                 ForEachNonJointComponent([&]<typename Component>()
                                          {
-                    using Data = typename SceneComponentTraits<Component>::Data;
-                    if constexpr (requires(Data &data) { data.ValidateAssets(); })
-                        if (result)
-                            result = visitComponent.template operator()<Data>(); });
+                    using Traits = SceneComponentTraits<Component>;
+                    using Data = typename Traits::Data;
+                    if constexpr (requires(const Data &value) { value.ValidateAssets(); })
+                    {
+                        if (!result)
+                            return;
+                        if (auto *component = data.registry.try_get<Data>(entity))
+                            if (auto valid = operation(*component); !valid)
+                                result = std::unexpected(std::string(Traits::info.jsonName) + ": " + valid.error());
+                    } });
                 if (!result)
                     return std::unexpected("entity " + std::to_string(id) + ": " + result.error());
             }
             return {};
         };
-        // Validate every component dependency before any GPU/audio asset loading.
-        if (auto result = visitComponents([](const auto &component)
-                                          { return component.ValidateAssets(); });
-            !result)
-            return result;
         LoadBatch batch;
-        visitComponents([&batch](const auto &component) -> Result<void>
-                        {
+        auto collect = [&batch](const auto &component) -> Result<void>
+        {
+            if (auto valid = component.ValidateAssets(); !valid)
+                return valid;
             component.ConstructAssetLoadBatch(batch);
-            return {}; });
+            return {};
+        };
+        if (auto result = visitComponents(collect); !result)
+            return result;
         if (auto result = AsyncBatchLoad(batch); !result)
             return result;
         const auto loaded = WaitAsyncBatchLoad(batch);

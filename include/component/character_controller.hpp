@@ -24,17 +24,26 @@ namespace vke_component
         float characterPadding = 0.02f;
         bool createInnerBody = true;
 
-        // Call before constructing from JSON; asset checks happen in LoadAssets where applicable.
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
             return Object(json).Require({"shape"}).Unsigneds({"shape"}).Unsigneds({"layer"}, UINT32_MAX).Numbers({"mass", "maxStrength", "maxSlopeAngle", "predictiveContactDistance", "characterPadding"}).Booleans({"createInnerBody"}).Result();
         }
 
+        vke_common::Result<void> Validate() const
+        {
+            if (!std::isfinite(mass) || mass <= 0 || !std::isfinite(maxStrength) || maxStrength < 0 ||
+                !std::isfinite(maxSlopeAngleRadians) || maxSlopeAngleRadians < 0 || maxSlopeAngleRadians > glm::half_pi<float>() ||
+                !std::isfinite(predictiveContactDistance) || predictiveContactDistance < 0 ||
+                !std::isfinite(characterPadding) || characterPadding < 0)
+                return std::unexpected("invalid character controller settings");
+            return {};
+        }
+
         CharacterControllerData() = default;
         CharacterControllerData(const nlohmann::json &json)
             : shape(json["shape"].get<vke_common::AssetHandle>()),
-              layer(json.value("layer", (int)vke_physics::DefaultObjectLayers::MOVING))
+              layer(json.value("layer", vke_physics::DefaultObjectLayers::MOVING))
         {
             mass = json.value("mass", mass);
             maxStrength = json.value("maxStrength", maxStrength);
@@ -63,16 +72,13 @@ namespace vke_component
                     return std::unexpected(loaded.error());
                 shape.Resolve(std::move(*loaded));
             }
-            const auto &value = shape.Get()->shapeRef;
-            if (!vke_physics::IsMovingBodyShape(*value))
-                return std::unexpected("shape is incompatible with a character controller");
-            return {};
+            return validateResolvedAssets();
         }
         vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded)
         {
             if (!shape.Get())
                 shape.Resolve(*loaded.physicsShapes.at(shape.Handle()));
-            return LoadAssets();
+            return validateResolvedAssets();
         }
 
         nlohmann::json ToJSON() const
@@ -86,6 +92,15 @@ namespace vke_component
                     {"characterPadding", characterPadding},
                     {"createInnerBody", createInnerBody},
                     {"shape", shape.Handle()}};
+        }
+
+    private:
+        vke_common::Result<void> validateResolvedAssets() const
+        {
+            const auto &value = shape.Get()->shapeRef;
+            if (!vke_physics::IsMovingBodyShape(*value))
+                return std::unexpected("shape is incompatible with a character controller");
+            return {};
         }
     };
 

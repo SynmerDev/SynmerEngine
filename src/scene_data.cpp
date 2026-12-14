@@ -35,16 +35,20 @@ namespace vke_common
                 return std::unexpected(path + "invalid name");
             if (object.contains("static") && !object["static"].is_boolean())
                 return std::unexpected(path + "invalid static");
-            if (object.contains("transform"))
-                if (auto valid = TransformData::ValidateJSON(object["transform"]); !valid)
-                    return std::unexpected(path + "transform: " + valid.error());
             const auto entity = data.registry.create();
             data.idToEntity[id] = entity;
             data.maxID = std::max(data.maxID, id + 1);
             std::string name = object.value("name", std::string("Entity"));
             data.registry.emplace<GameObject>(entity, name, object.value("static", false));
             if (object.contains("transform"))
-                data.registry.emplace<TransformData>(entity, object["transform"]);
+            {
+                if (auto valid = TransformData::ValidateJSON(object["transform"]); !valid)
+                    return std::unexpected(path + "transform: " + valid.error());
+                auto &transform = data.registry.emplace<TransformData>(entity, object["transform"]);
+                if (auto valid = transform.Validate(); !valid)
+                    return std::unexpected(path + "transform: " + valid.error());
+                transform.localRotation = glm::normalize(transform.localRotation);
+            }
             else
                 data.registry.emplace<TransformData>(entity);
             const AssetHandle prefab = object.value("prefab", AssetHandle{0});

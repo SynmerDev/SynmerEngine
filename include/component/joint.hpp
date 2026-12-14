@@ -479,6 +479,9 @@ namespace vke_component
     class JointComponent;
 
     template <typename Settings>
+    struct JointData;
+
+    template <typename Settings>
     struct JointMotorStorage
     {
     };
@@ -491,6 +494,7 @@ namespace vke_component
 
     private:
         friend class JointComponent<Settings>;
+        friend struct JointData<Settings>;
         JointMotorData motor;
     };
 

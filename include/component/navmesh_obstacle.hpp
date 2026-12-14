@@ -28,13 +28,18 @@ namespace vke_component
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            auto result = Object(json).Require({"navMeshId", "shape", "center", "halfExtents"}).Booleans({"enabled", "useOrientedBox"}).Unsigneds({"navMeshId"}, UINT32_MAX).Unsigneds({"shape"}, 1).Vectors({"center", "halfExtents"}, 3).Result();
-            if (!result)
-                return result;
-            for (const auto &extent : json["halfExtents"])
-                if (extent.get<float>() <= 0)
-                    return std::unexpected("obstacle dimensions must be positive");
-            if (json["shape"] == 1 && json["halfExtents"][0] != json["halfExtents"][2])
+            return Object(json).Require({"navMeshId", "shape", "center", "halfExtents"}).Booleans({"enabled", "useOrientedBox"}).Unsigneds({"navMeshId"}, UINT32_MAX).Unsigneds({"shape"}, INT32_MAX).Vectors({"center", "halfExtents"}, 3).Result();
+        }
+
+        vke_common::Result<void> Validate() const
+        {
+            using vke_navmesh::ObstacleShape;
+            if (shape != ObstacleShape::Box && shape != ObstacleShape::Cylinder)
+                return std::unexpected("invalid obstacle shape");
+            for (int i = 0; i < 3; ++i)
+                if (!std::isfinite(center[i]) || !std::isfinite(halfExtents[i]) || halfExtents[i] <= 0)
+                    return std::unexpected("obstacle requires a finite center and finite positive half extents");
+            if (shape == ObstacleShape::Cylinder && halfExtents.x != halfExtents.z)
                 return std::unexpected("cylinder X/Z radii must match");
             return {};
         }

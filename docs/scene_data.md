@@ -39,18 +39,45 @@ enum class SceneDataStage
 - 私有 `validateParsed()`：检查实体映射、必要组件、父节点、父子环，以及已声明的 prefabRoot。`FromJSON` 在字段解析后执行一次，成功后标记 Parsed。
 - `ValidatePrefab()`：对已校验的数据补充检查必须声明 prefabRoot。
 - `ValidateExpanded()`：展开完成后检查没有残留 PrefabReference，并校验传动 Joint 引用的类型和端点；展开算法通过重映射已校验的子树保持层级合法性。
-- `ValidateReady(requireSingleRoot)`：实例化前检查 Ready 状态；指定 rootTransform 时，以已声明的 prefabRoot 或根实体数量确认单根。SceneManager 检查运行时父实体；数据包含脚本时，还检查 ScriptManager 是否已初始化。
+- `ValidateReady(requireSingleRoot)` 检查 Ready 状态。指定 `rootTransform` 时，以已声明的 `prefabRoot` 或根实体数量确认单根。
 
-JSON 数据统一通过 FromJSON 解析并校验：组件字段在构造前由相应 Data::ValidateJSON 检查，场景结构由私有 validateParsed 检查。手工构造或修改数据的调用方负责保持相同约束，修改后的数据从 Parsed 重新准备。阶段由准备操作在成功后推进，校验函数保持阶段不变。Clone 保留源数据阶段，展开失败保留输入数据及其阶段。
+`Clone()` 保留源数据阶段。展开失败时保留输入数据及其阶段。手工构造或修改 `SceneData` 的调用方负责建立与 `FromJSON` 相同的参数和结构约束，并从 Parsed 阶段重新准备数据。运行时导出的快照直接进入 Ready 阶段。
 
-组件校验由各组件 Data 封装：
+### 组件 Data 的校验顺序
 
-- `ValidateJSON(json)` 检查自身必填字段、类型及参数约束；SceneData 仅检查分派用的 type、重复组件并添加实体和组件错误上下文，通过后才构造组件 Data。
-- `PhyscisShapeData::ValidateJSON` 校验 shape 资产的形状元数据；`SkeletonAnimationData::ValidateJSON` 由动画组件调用；TransformData 负责变换字段。
-- `ValidateAssets()` 通过 `AssetManager::ValidateXXX(handle)` 检查组件的资源依赖；`LoadAssets()` 使用 `AssetManager::LoadXXX(handle)` 独立加载资源并填充引用，`ResolveAssets(const BatchResult&)` 使用已检查成功的批量加载结果填充引用。
-- `ScriptStateData::FromJSON()` 在文件读取时查找脚本元数据、检查并编码状态和校验互操作数据长度；运行时导出入口校验返回的二进制。SceneManager 实例化时只检查所需的脚本管理器是否可用，加载时直接借用已有缓冲区。
+| 入口 | 数据准备顺序 |
+| --- | --- |
+| 场景与预制体文件 | `ValidateJSON(json)` → `Data(json)` → `Validate()` → 展开预制体并应用覆盖 → `ValidateAssets()` → 批量加载 → `ResolveAssets(loaded)` |
+| `SceneManager::AddComponent(entity, type)` | `Data::Default()` 或 `Data{}` → `Validate()` → `ValidateAssets()` → `LoadAssets()` |
+| `SceneManager::AddComponent(entity, data)` | `Validate()` → `ValidateAssets()` → `LoadAssets()` |
 
-公共 json_validation 工具提供数值、向量、字段类型和必填项检查。各组件定义并校验自身消费的字段，忽略未知扩展字段。直接调用 JSON 构造函数前，调用方须先调用 ValidateJSON。
+表中仅执行组件提供的步骤。需要显式资源的组件必须使用 Data 重载。校验失败通过 `Result` 返回，场景解析错误包含实体 ID 和组件类型。
+
+- `ValidateJSON(json)` 在构造前检查必填字段、类型、数组长度和数值表示范围。转换时会丢失的输入信息也在此处检查，例如布局枚举名称和转换为余弦前的聚光灯角度。直接使用 JSON 构造函数的调用方须先执行此步骤。
+- `Validate() const` 在构造后检查原生参数，包括有限性、有效枚举值、取值范围和字段关系。JSON 和 C++ 入口共享这些规则。仅包含资源引用或布尔开关的组件可以省略该接口。
+- `ValidateAssets() const` 预检未解析的资源引用及其依赖。组件通过 `LoadAssets()` 或 `ResolveAssets(loaded)` 取得实际资源后检查兼容性，包括已解析的引用。刚体、Sensor 和角色控制器检查 Shape 的运动限制，Decal 检查材质布局，骨骼动画检查网格、骨骼、动画和关节遮罩的匹配关系。
+- 跨实体约束在引用可用时检查。传动 Joint 的引用由 `ValidateExpanded()` 或 `PhysicsManager::ValidateJointReferences()` 检查。非空挂点名称要求直接父实体拥有对应骨骼和挂点。动态添加时 `BindSocket()` 失败会撤销刚添加的挂点组件。
+
+常用参数约束如下，涉及浮点数的参数须为有限值。
+
+| Data | 参数约束 |
+| --- | --- |
+| `CameraData` | 宽、高、宽高比和近裁剪距离为正，远裁剪距离大于近裁剪距离，视场角在 (0, π) 内 |
+| 三种灯光 Data | 强度和半径非负。聚光灯 JSON 的角度在 [0, 180] 度内，内锥角不大于外锥角 |
+| `AudioSourceData` | 衰减模式为 0 至 3，音量、音调、衰减系数和多普勒系数非负，距离满足 `0 <= minDistance <= maxDistance` |
+| `RigidBodyData` | 运动类型和运动质量枚举有效，摩擦力非负，恢复系数在 [0, 1] 内，指定覆盖质量时质量为正 |
+| `SensorData` | 运动质量枚举有效 |
+| `CharacterControllerData` | 质量为正，最大强度、预测接触距离和填充距离非负，最大坡度在 [0, π/2] 内 |
+| 导航组件 | 区域半尺寸非负，障碍物半尺寸为正，圆柱的 X、Z 半径相等。移动速度、加速度、停止距离非负。表面区域编号小于 64，跨网格连接要求 ID 非零、半径为正 |
+| `SkeletonAnimatorData` | 逐个校验动画状态，关节遮罩按名称或索引指定，权重在 [0, 1] 内 |
+| `CanvasData` | 参考分辨率为正，递归校验节点树、布局和节点属性，详见 [UI](ui.md) |
+| `JointData<Settings>` | 根据关节类型检查端点、坐标轴、限位、弹簧和电机参数，详见 [Joint](joints.md) |
+
+`TransformData(json)` 保留输入的四元数分量。`TransformData::Validate()` 要求位置与缩放有限，旋转四元数的长度平方有限且为正。场景和骨骼挂点读取时在校验后归一化旋转。直接实例化和排队实例化均校验根变换覆盖，并在应用前归一化旋转。
+
+`ScriptStateData::FromJSON()` 独立校验脚本类名和状态对象，按脚本元数据编码状态并检查互操作数据长度。运行时导出入口校验返回的二进制。实例化时借用已有缓冲区。
+
+### 预制体缓存
 
 AssetManager 缓存只读的 Expanded 数据，其中已完成预制体内部的递归展开和覆盖。引用时将缓存内容复制到目标 SceneData，重映射实体并应用当前引用的覆盖，再解析最终资源依赖。调用方可复用准备好的结果。
 
@@ -129,7 +156,7 @@ Result<std::shared_ptr<const SceneData>> ReloadSceneData(AssetHandle handle);
 
 PrepareSceneData 按当前阶段执行展开和资源解析，Ready 数据直接返回成功。展开和资源解析分别由私有 expandSceneData、resolveSceneAssets 实现。依赖资源在覆盖完成后加载，仅解析最终组件数据中的引用。资源解析完成后，PrepareSceneData 将场景 registry 和直接父实体传给 `SocketAttachmentData::Validate`，由组件数据校验父实体具有 SkeletonAnimator 且包含指定挂点；全部成功后将数据标记为 Ready，校验失败时保留 Expanded 阶段。
 
-各组件 Data 提供 `ValidateAssets()`、`ConstructAssetLoadBatch(LoadBatch&) const`、`LoadAssets()` 和 `ResolveAssets(const BatchResult&)`，由组件处理可选引用和已解析引用。Canvas 和 UI 节点递归收集并解析子节点依赖。私有 `resolveSceneAssets` 先验证全部组件，再收集 batch、发起异步加载并等待所有结果；确认全部结果成功后，调用 `ResolveAssets` 直接从结果中填充引用并检查组件资源的匹配约束。`ResolveAssets` 要求结果包含所收集的全部未解析引用且均加载成功，收集到解析期间引用保持不变；已解析引用和空的可选引用保持原值。运行时添加组件或 UI 节点使用 `LoadAssets()` 独立加载，要求此前 `ValidateAssets()` 成功。两条路径共用骨骼、网格及动画的匹配检查。
+`resolveSceneAssets` 逐个调用有资源依赖的组件的 `ValidateAssets()` 和 `ConstructAssetLoadBatch(LoadBatch&) const`。Canvas 和 UI 节点递归收集子节点依赖。全部预检通过后才发起批量加载。等待并确认所有结果成功后，`ResolveAssets(const BatchResult&)` 填充引用并执行兼容性检查。收集到解析期间引用须保持不变，批量结果须包含收集的所有未解析引用。已解析引用和空的可选引用保持原值。
 
 `AssetManager::ValidateMesh(handle)`、`ValidateMaterial(handle)` 等接口只读检查资源记录和文件。材质验证进一步检查 shader 和各纹理依赖，顶点/片元 shader 验证分别检查两个文件，错误包含相应的依赖上下文。文件存在检查不保证资源内容可被解码，实际加载仍可能失败。Mesh、纹理、材质、骨骼、动画、字体、顶点/片元 shader 和 compute shader 的共享及独占加载接口返回 `Result`，成功值非空。文件读取、纹理文件解析、SPIR-V 反射、shader 阶段不匹配及跨阶段 descriptor 类型或数量冲突会向上传播；材质传播纹理和 shader 依赖错误，错误包含资源 ID、文件路径或依赖位置。缓存只发布完整加载的资源；异步失败由后续 `AsyncLoadXXX` 或 `AsyncBatchLoad` 发起重试，已成功加载的独立纹理保留在缓存中。组件通过 `ResolveAssets` 将批量加载结果写回 `AssetRef`；独立加载路径通过 `LoadAssets()` 调用 `AssetManager::LoadXXX(handle)` 并写回引用。
 
@@ -156,7 +183,7 @@ Instantiate 接受 Ready 数据，要求脚本数据已经在读取或导出入�
 
 实例化顺序：
 
-1. 检查场景管理器可用、数据处于 Ready 阶段、父实体有效，以及 rootTransform 的单根条件；数据包含脚本时，检查 ScriptManager 已初始化。
+1. 检查场景管理器、Ready 阶段、父实体、根变换覆盖及其单根条件，确认各类灯光容量充足。数据包含脚本时还需初始化 ScriptManager。
 2. 分配本批全部实体，建立数据实体到运行时实体的映射。
 3. 建立父子关系和外部挂接，计算世界变换。
 4. 构造全部原生组件，注册到渲染、物理、音频等系统。

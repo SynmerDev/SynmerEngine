@@ -138,6 +138,11 @@ namespace vke_ui
         }
 
     protected:
+        static bool isFiniteColor(const glm::vec4 &color)
+        {
+            return std::isfinite(color.r) && std::isfinite(color.g) && std::isfinite(color.b) && std::isfinite(color.a);
+        }
+
         static vke_common::Result<void> validateCommonJSON(const nlohmann::json &json)
         {
             if (auto valid = vke_common::json_validation::Object(json).Strings({"name"}).Booleans({"hitTestEnabled", "interactable"}).Result(); !valid)

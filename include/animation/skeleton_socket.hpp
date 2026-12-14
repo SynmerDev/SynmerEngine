@@ -15,7 +15,10 @@ namespace vke_anim
 
         SkeletonSocketData() = default;
         SkeletonSocketData(const nlohmann::json &json)
-            : name(json["name"]), bone(json["bone"]), transform(json["transform"]) {}
+            : name(json["name"]), bone(json["bone"]), transform(json["transform"])
+        {
+            transform.localRotation = glm::normalize(transform.localRotation);
+        }
 
         nlohmann::json ToJSON() const
         {
@@ -38,6 +41,8 @@ namespace vke_anim
                 if (!names.insert(name).second)
                     return std::unexpected("duplicate socket name: " + name);
                 if (auto result = vke_common::TransformData::ValidateJSON(socket["transform"]); !result)
+                    return std::unexpected("socket " + name + ": " + result.error());
+                if (auto result = vke_common::TransformData(socket["transform"]).Validate(); !result)
                     return std::unexpected("socket " + name + ": " + result.error());
             }
             return {};

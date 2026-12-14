@@ -41,6 +41,14 @@ namespace vke_component
 
 namespace vke_common
 {
+    template <typename Data>
+    static Result<void> validateComponentData(const Data &data)
+    {
+        if constexpr (requires { data.Validate(); })
+            return data.Validate();
+        return {};
+    }
+
     Result<void> SceneData::loadComponent(const entt::entity entity,
                                           const nlohmann::json &component)
     {
@@ -68,8 +76,7 @@ namespace vke_common
                 {
                     if (auto valid = Data::ValidateJSON(json); !valid)
                         return valid;
-                    registry.emplace<Data>(entity, json);
-                    return {};
+                    return validateComponentData(registry.emplace<Data>(entity, json));
                 }); });
             return table;
         }();
@@ -148,9 +155,8 @@ namespace vke_common
     {
         if (auto valid = validateComponentAddition<Component>(entity); !valid)
             return valid;
-        if constexpr (requires { data.Validate(); })
-            if (auto valid = data.Validate(); !valid)
-                return valid;
+        if (auto valid = validateComponentData(data); !valid)
+            return valid;
         if constexpr (std::is_base_of_v<vke_component::Joint, Component>)
             if (auto valid = vke_physics::PhysicsManager::ValidateJointReferences(registry, entity, Component::Type, data); !valid)
                 return valid;

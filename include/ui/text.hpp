@@ -57,8 +57,6 @@ namespace vke_ui
             using namespace vke_common::json_validation;
             if (auto valid = Object(json).Strings({"text", "horizontalAlignment", "verticalAlignment"}).Numbers({"fontSize"}).Booleans({"wordWrap"}).Unsigneds({"material", "font"}).Vectors({"color"}, 4).Result(); !valid)
                 return valid;
-            if (json.contains("fontSize") && json["fontSize"].get<float>() <= 0)
-                return std::unexpected("fontSize must be positive");
             if (json.contains("horizontalAlignment") && json["horizontalAlignment"] != "left" &&
                 json["horizontalAlignment"] != "center" && json["horizontalAlignment"] != "right")
                 return std::unexpected("invalid horizontalAlignment");
@@ -95,6 +93,8 @@ namespace vke_ui
 
         vke_common::Result<void> Validate() const override
         {
+            if (!isFiniteColor(color))
+                return std::unexpected("UI color must be finite");
             if (auto valid = layout.Validate(); !valid)
                 return valid;
             return UINodeData::Validate();

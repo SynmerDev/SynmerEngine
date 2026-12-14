@@ -237,7 +237,7 @@ Canvas 按 `sortOrder` 从小到大排列，相同值按运行时实体 ID 排�
 
 `CanvasData` 保存参考分辨率、排序值和有序根节点列表。节点数据以 `unique_ptr<UINodeData>` 组成树，公共字段为名称、RectTransform、`selfLayout`、`groupLayout`、`hitTestEnabled`、`interactable` 和子节点；具体类型增加各自的内容属性。
 
-JSON 输入先校验，再按 `type` 构造具体节点数据；`CanvasData::ValidateJSON` 和 JSON 构造函数分别通过 `UINodeData::ValidateJSON`、`UINodeData::FromJSON` 递归处理子树。原生代码可直接构造各类节点数据，`Validate()` 检查布局、类型专有约束和子树，`ValidateAssets()` / `LoadAssets()` 负责资源预检和加载。
+`CanvasData::ValidateJSON` 通过 `UINodeData::ValidateJSON` 递归检查节点类型和字段格式。JSON 构造函数通过 `UINodeData::FromJSON` 按 `type` 创建节点树。场景读取和原生添加 Canvas 时都执行 `CanvasData::Validate()`，检查参考分辨率并递归校验节点布局、颜色和类型专有约束。动态添加节点时，`Canvas::Add` 对传入的子树执行 `Validate()`。参数校验通过后，`ValidateAssets()` 预检资源，`LoadAssets()` 或 `ResolveAssets(loaded)` 填充资源引用。
 
 `UINodeData::Clone()`、节点数据和 `CanvasData` 的复制操作均深复制子树，已解析的资源通过 `AssetRef` 共享。`ToData()` 和 `Canvas::FillData` 将运行时节点导出为数据树，供场景保存、复制、预制体和编辑器运行快照使用。布局结果、句柄、事件订阅及悬停、按下状态不保存。
 

@@ -19,13 +19,23 @@ namespace vke_ui
             glm::vec4 *colors[] = {&hoverColor, &pressedColor, &disabledColor};
             for (int i = 0; i < 3; ++i)
                 if (json.contains(names[i]))
-                    for (int j = 0; j < 4; ++j) (*colors[i])[j] = json[names[i]][j].get<float>();
+                    for (int j = 0; j < 4; ++j)
+                        (*colors[i])[j] = json[names[i]][j].get<float>();
         }
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             if (auto valid = vke_common::json_validation::Object(json)
-                .Vectors({"hoverColor", "pressedColor", "disabledColor"}, 4).Result(); !valid) return valid;
+                                 .Vectors({"hoverColor", "pressedColor", "disabledColor"}, 4)
+                                 .Result();
+                !valid)
+                return valid;
             return UIImageData::ValidateJSON(json);
+        }
+        vke_common::Result<void> Validate() const override
+        {
+            if (!isFiniteColor(hoverColor) || !isFiniteColor(pressedColor) || !isFiniteColor(disabledColor))
+                return std::unexpected("button colors must be finite");
+            return UIImageData::Validate();
         }
         UIType GetType() const override { return UIType::Button; }
         std::unique_ptr<UINodeData> Clone() const override { return std::make_unique<UIButtonData>(*this); }
@@ -44,7 +54,7 @@ namespace vke_ui
     {
     public:
         explicit UIButton(const UIButtonData &data) : UIImage(data),
-            colors{data.color, data.hoverColor, data.pressedColor, data.disabledColor} { onPointerStateChanged(); }
+                                                      colors{data.color, data.hoverColor, data.pressedColor, data.disabledColor} { onPointerStateChanged(); }
         UIType GetType() const override { return UIType::Button; }
         std::unique_ptr<UINodeData> ToData() const override
         {
@@ -60,7 +70,8 @@ namespace vke_ui
         const glm::vec4 &GetStateColor(size_t state) const { return colors[state]; }
         vke_common::Result<void> SetStateColor(size_t state, const glm::vec4 &value)
         {
-            if (quadIDs.empty()) return std::unexpected("button quad is not allocated");
+            if (quadIDs.empty())
+                return std::unexpected("button quad is not allocated");
             colors[state] = value;
             onPointerStateChanged();
             return {};
@@ -70,7 +81,9 @@ namespace vke_ui
         std::array<glm::vec4, 4> colors;
         void onPointerStateChanged() override
         {
-            setQuadColor(colors[!GetInteractable() ? 3 : IsPressed() && IsHovered() ? 2 : IsHovered() ? 1 : 0]);
+            setQuadColor(colors[!GetInteractable() ? 3 : IsPressed() && IsHovered() ? 2
+                                                     : IsHovered()                  ? 1
+                                                                                    : 0]);
         }
     };
 }

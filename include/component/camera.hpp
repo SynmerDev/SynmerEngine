@@ -27,23 +27,27 @@ namespace vke_component
         float nearPlane = 0.1f;
         float farPlane = 1000.0f;
 
-        // Call before constructing from JSON; asset checks happen in LoadAssets where applicable.
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            auto result = Object(json).Require({"fov", "width", "height", "near", "far"}).Numbers({"fov", "width", "height", "near", "far"}).Result();
-            if (!result)
-                return result;
-            if (json["height"].get<float>() <= 0 || json["width"].get<float>() <= 0 ||
-                json["near"].get<float>() <= 0 || json["far"].get<float>() <= json["near"].get<float>())
+            return Object(json).Require({"fov", "width", "height", "near", "far"}).Numbers({"fov", "width", "height", "near", "far"}).Result();
+        }
+
+        vke_common::Result<void> Validate() const
+        {
+            if (!std::isfinite(width) || width <= 0 || !std::isfinite(height) || height <= 0 ||
+                !std::isfinite(aspect) || aspect <= 0 || !std::isfinite(nearPlane) || nearPlane <= 0 ||
+                !std::isfinite(farPlane) || farPlane <= nearPlane)
                 return std::unexpected("invalid camera dimensions or clipping planes");
+            if (!std::isfinite(fovRadians) || fovRadians <= 0 || fovRadians >= glm::pi<float>())
+                return std::unexpected("camera FOV must be between 0 and 180 degrees");
             return {};
         }
 
         CameraData() = default;
         CameraData(const nlohmann::json &json)
             : fovRadians(glm::radians(json["fov"].get<float>())),
-              width(json["width"]), height(json["height"]), aspect(width / height),
+              width(json["width"]), height(json["height"]), aspect(height > 0 ? width / height : 0),
               nearPlane(json["near"]), farPlane(json["far"]) {}
         nlohmann::json ToJSON() const
         {

@@ -29,7 +29,7 @@ namespace vke_ui
         static vke_common::Result<void> ValidateUVRect(const glm::vec4 &value)
         {
             for (int i = 0; i < 4; ++i)
-                if (value[i] < 0 || value[i] > 1)
+                if (!std::isfinite(value[i]) || value[i] < 0 || value[i] > 1)
                     return std::unexpected("image UV coordinates must be in [0, 1]");
             if (value.x > value.z || value.y > value.w)
                 return std::unexpected("image UV minimum must not exceed maximum");
@@ -41,14 +41,6 @@ namespace vke_ui
             using namespace vke_common::json_validation;
             if (auto valid = Object(json).Unsigneds({"texture"}).Vectors({"color", "uvRect"}, 4).Booleans({"preserveAspect"}).Result(); !valid)
                 return valid;
-            if (json.contains("uvRect"))
-            {
-                const auto &uv = json["uvRect"];
-                if (auto valid = ValidateUVRect({uv[0].get<float>(), uv[1].get<float>(),
-                                                 uv[2].get<float>(), uv[3].get<float>()});
-                    !valid)
-                    return valid;
-            }
             return validateCommonJSON(json);
         }
 
@@ -57,6 +49,8 @@ namespace vke_ui
 
         vke_common::Result<void> Validate() const override
         {
+            if (!isFiniteColor(color))
+                return std::unexpected("UI color must be finite");
             if (auto valid = ValidateUVRect(uvRect); !valid)
                 return valid;
             return UINodeData::Validate();

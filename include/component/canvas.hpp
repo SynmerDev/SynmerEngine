@@ -48,7 +48,7 @@ namespace vke_component
 
         static vke_common::Result<void> ValidateResolution(const glm::vec2 &value)
         {
-            if (value.x <= 0 || value.y <= 0)
+            if (!std::isfinite(value.x) || !std::isfinite(value.y) || value.x <= 0 || value.y <= 0)
                 return std::unexpected("reference resolution must be positive");
             return {};
         }
@@ -62,11 +62,6 @@ namespace vke_component
             if (json.contains("sortOrder") && (!json["sortOrder"].is_number_integer() ||
                                                json["sortOrder"].get<double>() < INT32_MIN || json["sortOrder"].get<double>() > INT32_MAX))
                 return std::unexpected("sortOrder must be a 32-bit integer");
-            if (json.contains("referenceResolution"))
-                if (auto valid = ValidateResolution({json["referenceResolution"][0].get<float>(),
-                                                     json["referenceResolution"][1].get<float>()});
-                    !valid)
-                    return valid;
             return vke_ui::UINodeData::ValidateChildrenJSON(json);
         }
 

@@ -12,10 +12,14 @@ namespace vke_component
         using vke_common::Result;
         bool ValidRotationLimits(JPH::Vec3 minimum, JPH::Vec3 maximum, JPH::ESwingType swingType);
 
-        template <typename T>
-        JSON WriteValue(const T &value);
-        template <bool Checked, typename T>
-        bool ReadValue(const JSON &json, T &value);
+        auto ReadFields(const JSON &json)
+        {
+            return [&json](const char *key, auto &value)
+            {
+                if (auto field = json.find(key); field != json.end())
+                    field->get_to(value);
+            };
+        }
 
         template <typename T, typename Visitor>
         void VisitSpring(T &s, Visitor &&field)
@@ -78,131 +82,85 @@ namespace vke_component
                 return json;
             }
         }
-        template <bool Checked, typename T>
-        bool ReadValue(const JSON &json, T &value)
+
+        template <typename T>
+        bool ValidateValue(const JSON &json, T &value)
         {
             using namespace vke_common::json_validation;
             if constexpr (std::is_array_v<T>)
             {
-                if constexpr (Checked)
-                    if (!json.is_array() || json.size() != std::extent_v<T>)
-                        return false;
+                if (!json.is_array() || json.size() != std::extent_v<T>)
+                    return false;
                 for (size_t i = 0; i < std::extent_v<T>; ++i)
-                    if (!ReadValue<Checked>(json[i], value[i]))
+                    if (!ValidateValue(json[i], value[i]))
                         return false;
+                return true;
             }
             else if constexpr (std::is_enum_v<T>)
             {
-                constexpr uint32_t maximum = std::is_same_v<T, JPH::EMotorState> ? UINT32_MAX : 1;
-                if constexpr (Checked)
-                    if (!Unsigned(json, maximum))
-                        return false;
-                value = static_cast<T>(json.get<uint32_t>());
+                using Scalar = std::underlying_type_t<T>;
+                if (!Unsigned(json, std::numeric_limits<Scalar>::max()))
+                    return false;
+                // The spring mode selects the next field in VisitSpring.
+                if constexpr (std::is_same_v<T, JPH::ESpringMode>)
+                    json.get_to(value);
+                return true;
             }
             else if constexpr (std::is_same_v<T, bool>)
-            {
-                if constexpr (Checked)
-                    if (!json.is_boolean())
-                        return false;
-                value = json.get<bool>();
-            }
+                return json.is_boolean();
             else if constexpr (std::is_integral_v<T>)
-            {
-                if constexpr (Checked)
-                    if (!Unsigned(json, std::numeric_limits<T>::max()))
-                        return false;
-                value = json.get<T>();
-            }
+                return Unsigned(json, std::numeric_limits<T>::max());
             else if constexpr (std::is_floating_point_v<T>)
-            {
-                if constexpr (Checked)
-                    if (!Number(json))
-                        return false;
-                value = json.get<T>();
-            }
+                return Number(json);
             else if constexpr (std::is_same_v<T, JPH::Vec3> || std::is_same_v<T, JPH::RVec3>)
-            {
-                if constexpr (Checked)
-                    if (!Vector(json, 3))
-                        return false;
-                using Scalar = std::conditional_t<std::is_same_v<T, JPH::RVec3>, JPH::Real, float>;
-                value = T(json[0].get<Scalar>(), json[1].get<Scalar>(), json[2].get<Scalar>());
-            }
+                return Vector(json, 3);
             else if constexpr (std::is_same_v<T, JPH::Quat>)
-            {
-                if constexpr (Checked)
-                    if (!Vector(json, 4))
-                        return false;
-                value = T(json[0].get<float>(), json[1].get<float>(), json[2].get<float>(), json[3].get<float>());
-            }
+                return Vector(json, 4);
             else
             {
-                if constexpr (Checked)
-                    if (!json.is_object())
-                        return false;
+                if (!json.is_object())
+                    return false;
                 bool valid = true;
                 auto field = [&](const char *name, auto &v)
-                { if (json.contains(name)) valid = ReadValue<Checked>(json[name], v) && valid; };
+                {
+                    if (!valid)
+                        return;
+                    if (auto it = json.find(name); it != json.end())
+                        valid = ValidateValue(*it, v);
+                };
                 if constexpr (std::is_same_v<T, JPH::SpringSettings>)
                     VisitSpring(value, field);
                 else if constexpr (std::is_same_v<T, JPH::MotorSettings>)
                     VisitMotor(value, field);
                 else
                     VisitDrive(value, field);
-                if (!valid)
-                    return false;
+                return valid;
             }
-            return true;
         }
 
-        template <bool Checked, typename Settings>
-        Result<void> Parse(const JSON &json, JointData<Settings> &data)
+        // Only the motor channels used by this joint participate in validation and export.
+        template <typename Settings>
+        JointMotorData MotorChannels(const JointMotorData &value)
         {
-            using namespace vke_common::json_validation;
-            if constexpr (Checked)
-                if (auto valid = Object(json)
-                                     .Unsigneds({"body1", "body2", "joint1", "joint2"}, UINT32_MAX - 1)
-                                     .Result();
-                    !valid)
-                    return valid;
-            auto readEntity = [&](const char *key)
+            if constexpr (std::is_same_v<Settings, SixDOFJointSettings>)
+                return value;
+            JointMotorData motor;
+            motor.states[0] = value.states[0];
+            if constexpr (std::is_same_v<Settings, SwingTwistJointSettings>)
             {
-                const auto id = json.value(key, uint32_t{0});
-                return id == 0 ? entt::entity(entt::null) : static_cast<entt::entity>(id);
-            };
-            data.body1 = readEntity("body1");
-            data.body2 = readEntity("body2");
-            data.joint1 = readEntity("joint1");
-            data.joint2 = readEntity("joint2");
-            if (json.contains("settings"))
-            {
-                const auto &settings = json["settings"];
-                if constexpr (Checked)
-                    if (!settings.is_object())
-                        return std::unexpected("settings must be an object");
-                Result<void> valid;
-                VisitJointSettings(data.settings, [&](const char *key, auto &value)
-                                   { if (settings.contains(key) && !ReadValue<Checked>(settings[key], value)) valid = std::unexpected(std::string("invalid settings.") + key); });
-                if (!valid)
-                    return valid;
+                motor.states[1] = value.states[1];
+                motor.targetOrientation = value.targetOrientation;
+                motor.targetAngularVelocity = value.targetAngularVelocity;
             }
-            if constexpr (Settings::HasMotor)
+            else
             {
-                if (json.contains("motor"))
-                {
-                    JointMotorData motor;
-                    if (!ReadValue<Checked>(json["motor"], motor))
-                        return std::unexpected("invalid motor");
-                    if (auto valid = data.SetMotor(motor); !valid)
-                        return valid;
-                }
+                motor.targetPosition.SetX(value.targetPosition.GetX());
+                if constexpr (std::is_same_v<Settings, HingeJointSettings>)
+                    motor.targetAngularVelocity.SetX(value.targetAngularVelocity.GetX());
+                else
+                    motor.targetVelocity.SetX(value.targetVelocity.GetX());
             }
-            else if constexpr (Checked)
-                if (json.contains("motor"))
-                    return std::unexpected("this joint type has no motor");
-            if constexpr (Checked)
-                return data.Validate();
-            return {};
+            return motor;
         }
 
         template <typename T>
@@ -229,15 +187,98 @@ namespace vke_component
             else
                 return true;
         }
+
+        Result<void> ValidateMotor(const JointMotorData &motor)
+        {
+            for (auto state : motor.states)
+                if (state < JPH::EMotorState::Off || state > JPH::EMotorState::Position)
+                    return std::unexpected("invalid motor state");
+            if (!motor.targetOrientation.IsNormalized() || !ValidValue(motor.targetPosition) ||
+                !ValidValue(motor.targetVelocity) || !ValidValue(motor.targetAngularVelocity))
+                return std::unexpected("invalid motor target");
+            return {};
+        }
+    }
+}
+
+namespace JPH
+{
+    static void from_json(const nlohmann::json &json, Vec3 &value)
+    {
+        value = Vec3(json[0].get<float>(), json[1].get<float>(), json[2].get<float>());
+    }
+    static void from_json(const nlohmann::json &json, DVec3 &value)
+    {
+        value = DVec3(json[0].get<double>(), json[1].get<double>(), json[2].get<double>());
+    }
+    static void from_json(const nlohmann::json &json, Quat &value)
+    {
+        value = Quat(json[0].get<float>(), json[1].get<float>(), json[2].get<float>(), json[3].get<float>());
+    }
+    static void from_json(const nlohmann::json &json, SpringSettings &value)
+    {
+        vke_component::VisitSpring(value, vke_component::ReadFields(json));
+    }
+    static void from_json(const nlohmann::json &json, MotorSettings &value)
+    {
+        vke_component::VisitMotor(value, vke_component::ReadFields(json));
+    }
+}
+
+namespace vke_component
+{
+    static void from_json(const JSON &json, JointMotorData &value)
+    {
+        VisitDrive(value, ReadFields(json));
     }
 
     template <typename Settings>
-    JointData<Settings>::JointData(const JSON &json) { Parse<false>(json, *this); }
+    JointData<Settings>::JointData(const JSON &json)
+    {
+        auto readEntity = [&](const char *key)
+        {
+            const auto id = json.value(key, uint32_t{0});
+            return id == 0 ? entt::entity(entt::null) : static_cast<entt::entity>(id);
+        };
+        body1 = readEntity("body1");
+        body2 = readEntity("body2");
+        joint1 = readEntity("joint1");
+        joint2 = readEntity("joint2");
+        if (auto fields = json.find("settings"); fields != json.end())
+            VisitJointSettings(settings, ReadFields(*fields));
+        if constexpr (Settings::HasMotor)
+            if (auto field = json.find("motor"); field != json.end())
+                this->motor = MotorChannels<Settings>(field->get<JointMotorData>());
+    }
+
     template <typename Settings>
     Result<void> JointData<Settings>::ValidateJSON(const JSON &json)
     {
-        JointData data;
-        return Parse<true>(json, data);
+        using namespace vke_common::json_validation;
+        if (auto valid = Object(json).Unsigneds({"body1", "body2", "joint1", "joint2"}, UINT32_MAX - 1).Result(); !valid)
+            return valid;
+        if (auto fields = json.find("settings"); fields != json.end())
+        {
+            if (!fields->is_object())
+                return std::unexpected("settings must be an object");
+            Settings values;
+            Result<void> valid;
+            VisitJointSettings(values, [&](const char *key, auto &value)
+                               {
+                if (auto field = fields->find(key); field != fields->end() && !ValidateValue(*field, value))
+                    valid = std::unexpected(std::string("invalid settings.") + key); });
+            if (!valid)
+                return valid;
+        }
+        if (auto field = json.find("motor"); field != json.end())
+        {
+            if constexpr (!Settings::HasMotor)
+                return std::unexpected("this joint type has no motor");
+            JointMotorData motor;
+            if (!ValidateValue(*field, motor))
+                return std::unexpected("invalid motor");
+        }
+        return {};
     }
 
     template <typename Settings>
@@ -263,45 +304,19 @@ namespace vke_component
         requires Settings::HasMotor
     Result<void> JointMotorStorage<Settings>::SetMotor(const JointMotorData &value)
     {
-        constexpr bool sixDOF = std::is_same_v<Settings, SixDOFJointSettings>;
-        constexpr bool swingTwist = std::is_same_v<Settings, SwingTwistJointSettings>;
-        constexpr int stateCount = sixDOF ? 6 : (swingTwist ? 2 : 1);
-        for (int i = 0; i < stateCount; ++i)
-            if (static_cast<uint32_t>(value.states[i]) > 2)
-                return std::unexpected("invalid motor state");
-
-        if constexpr (sixDOF || swingTwist)
-        {
-            if (!value.targetOrientation.IsNormalized() || !ValidValue(value.targetAngularVelocity))
-                return std::unexpected("invalid motor target");
-            if constexpr (sixDOF)
-            {
-                if (!ValidValue(value.targetPosition) || !ValidValue(value.targetVelocity))
-                    return std::unexpected("invalid motor target");
-                motor.targetPosition = value.targetPosition;
-                motor.targetVelocity = value.targetVelocity;
-            }
-            motor.targetOrientation = value.targetOrientation;
-            motor.targetAngularVelocity = value.targetAngularVelocity;
-        }
-        else
-        {
-            constexpr bool hinge = std::is_same_v<Settings, HingeJointSettings>;
-            const float position = value.targetPosition.GetX();
-            const float velocity = (hinge ? value.targetAngularVelocity : value.targetVelocity).GetX();
-            if (!std::isfinite(position) || !std::isfinite(velocity))
-                return std::unexpected("invalid motor target");
-            motor.targetPosition.SetX(position);
-            (hinge ? motor.targetAngularVelocity : motor.targetVelocity).SetX(velocity);
-        }
-        for (int i = 0; i < stateCount; ++i)
-            motor.states[i] = value.states[i];
+        auto channels = MotorChannels<Settings>(value);
+        if (auto valid = ValidateMotor(channels); !valid)
+            return valid;
+        motor = channels;
         return {};
     }
 
     template <typename Settings>
     Result<void> JointData<Settings>::Validate() const
     {
+        if constexpr (Settings::HasMotor)
+            if (auto valid = ValidateMotor(this->motor); !valid)
+                return valid;
         if (body1 != entt::null && body1 == body2)
             return std::unexpected("joint endpoints must differ");
         if (!IsTransmission() && (joint1 != entt::null || joint2 != entt::null))

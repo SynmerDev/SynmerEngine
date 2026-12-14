@@ -25,11 +25,9 @@ namespace vke_component
 
         vke_common::Result<void> ValidateAssets() const
         {
-            if (material.Handle() == 0)
-                return {};
-            if (material.Get())
-                return vke_render::DecalPass::ValidateMaterial(*material.Get());
-            return vke_common::AssetManager::ValidateMaterial(material.Handle());
+            if (!material.IsResolved())
+                return vke_common::AssetManager::ValidateMaterial(material.Handle());
+            return {};
         }
 
         void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
@@ -45,28 +43,29 @@ namespace vke_component
                 auto loaded = vke_common::AssetManager::LoadMaterial(material.Handle());
                 if (!loaded)
                     return std::unexpected(loaded.error());
-                if (auto valid = vke_render::DecalPass::ValidateMaterial(**loaded); !valid)
-                    return valid;
                 material.Resolve(std::move(*loaded));
             }
-            return {};
+            return validateResolvedAssets();
         }
 
         vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded)
         {
             if (!material.IsResolved())
-            {
-                auto asset = *loaded.materials.at(material.Handle());
-                if (auto valid = vke_render::DecalPass::ValidateMaterial(*asset); !valid)
-                    return valid;
-                material.Resolve(std::move(asset));
-            }
-            return {};
+                material.Resolve(*loaded.materials.at(material.Handle()));
+            return validateResolvedAssets();
         }
 
         nlohmann::json ToJSON() const
         {
             return {{"type", vke_common::component_info::Decal.jsonName}, {"material", material.Handle()}};
+        }
+
+    private:
+        vke_common::Result<void> validateResolvedAssets() const
+        {
+            if (material.Get())
+                return vke_render::DecalPass::ValidateMaterial(*material.Get());
+            return {};
         }
     };
 

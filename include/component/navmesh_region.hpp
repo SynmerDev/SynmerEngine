@@ -20,12 +20,14 @@ namespace vke_component
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            auto result = Object(json).Require({"center", "halfExtent"}).Unsigneds({"navMeshId"}, UINT32_MAX).Booleans({"collectSubtreeOnly", "updatable"}).Vectors({"center", "halfExtent"}, 3).Result();
-            if (!result)
-                return result;
-            for (const auto &extent : json["halfExtent"])
-                if (extent.get<float>() < 0.0f)
-                    return std::unexpected("navmesh region half extent must be nonnegative");
+            return Object(json).Require({"center", "halfExtent"}).Unsigneds({"navMeshId"}, UINT32_MAX).Booleans({"collectSubtreeOnly", "updatable"}).Vectors({"center", "halfExtent"}, 3).Result();
+        }
+
+        vke_common::Result<void> Validate() const
+        {
+            for (int i = 0; i < 3; ++i)
+                if (!std::isfinite(center[i]) || !std::isfinite(halfExtent[i]) || halfExtent[i] < 0)
+                    return std::unexpected("navmesh region requires a finite center and finite nonnegative half extents");
             return {};
         }
 

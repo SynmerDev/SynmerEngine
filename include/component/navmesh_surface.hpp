@@ -17,7 +17,13 @@ namespace vke_component
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            return Object(json).Unsigneds({"area"}, 63).Unsigneds({"flags"}, UINT16_MAX).Result();
+            return Object(json).Unsigneds({"area"}, UINT8_MAX).Unsigneds({"flags"}, UINT16_MAX).Result();
+        }
+        vke_common::Result<void> Validate() const
+        {
+            if (area >= 64)
+                return std::unexpected("navmesh surface area must be in [0, 63]");
+            return {};
         }
         nlohmann::json ToJSON() const
         {

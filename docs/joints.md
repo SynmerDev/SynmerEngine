@@ -95,7 +95,9 @@ Distance 的距离或 Pulley 的长度为 `-1` 时，在创建约束时根据当
 | SwingTwist | `states[0]` 为 swing，`states[1]` 为 twist；使用目标四元数和角速度 |
 | SixDOF | 六个状态依次控制 TX/TY/TZ/RX/RY/RZ；使用全部目标向量和四元数 |
 
-C++ 构造配置 `JointData<Settings>` 时，通过 `SetMotor` 提交 `JointMotorData`，通过 `GetMotor()` 读取已保存的目标。校验失败时保留原配置。未使用的状态槽保持 Off，未使用的向量分量保持零，未使用的四元数保持单位旋转。
+`JointData<Settings>::ValidateJSON` 检查引用 ID、设置字段和电机数据的格式。JSON 构造函数提取该类型使用的电机状态和目标，`Validate()` 检查关节参数、状态值和目标是否合法。场景读取、动态添加及 `ApplyData` 都执行该项检查。
+
+C++ 通过 `SetMotor` 提交 `JointMotorData`，通过 `GetMotor()` 读取已保存的目标。`SetMotor` 在写入前检查当前关节使用的电机参数，校验失败时保留原配置。未使用的状态槽保持 Off，未使用的向量分量保持零，未使用的四元数保持单位旋转。
 
 SwingTwist 和 SixDOF 的 `*CS` 目标使用约束空间。C++ 组件通过 `SetMotorState`、`SetTargetAngle`、`SetTargetPosition` 和对应的 `*CS` 方法更新电机；C# 暴露同名属性。电机修改会唤醒关联刚体。`SetMotor` / `Motor` 也支持批量提交电机目标。`Joint.Enabled` 控制启用状态，`Joint.Info` 提供类型与端点，`Joint.IsLoaded` 表示运行时约束是否已创建。
 

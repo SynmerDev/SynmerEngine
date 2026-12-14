@@ -8,15 +8,28 @@
 
 namespace vke_component
 {
+    inline vke_common::Result<void> validateLight(const glm::vec3 &color, float intensity)
+    {
+        if (!std::isfinite(color.r) || !std::isfinite(color.g) || !std::isfinite(color.b))
+            return std::unexpected("light color must be finite");
+        if (!std::isfinite(intensity) || intensity < 0)
+            return std::unexpected("light intensity must be finite and nonnegative");
+        return {};
+    }
+
     struct DirectionalLightData
     {
         glm::vec3 color{1.0f};
         float intensity = 1.0f;
-        // Call before constructing from JSON; asset checks happen in LoadAssets where applicable.
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
             return Object(json).Require({"color", "intensity"}).Vectors({"color"}, 3).Numbers({"intensity"}).Result();
+        }
+
+        vke_common::Result<void> Validate() const
+        {
+            return validateLight(color, intensity);
         }
 
         DirectionalLightData() = default;
@@ -34,11 +47,17 @@ namespace vke_component
         float radius = 5.0f;
         float intensity = 1.0f;
         bool castShadow = false;
-        // Call before constructing from JSON; asset checks happen in LoadAssets where applicable.
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
             return Object(json).Require({"color", "intensity", "radius"}).Vectors({"color"}, 3).Numbers({"intensity", "radius"}).Booleans({"castShadow"}).Result();
+        }
+
+        vke_common::Result<void> Validate() const
+        {
+            if (!std::isfinite(radius) || radius < 0)
+                return std::unexpected("light radius must be finite and nonnegative");
+            return validateLight(color, intensity);
         }
 
         PointLightData() = default;
@@ -59,11 +78,27 @@ namespace vke_component
         float innerConeCos = glm::cos(glm::radians(15.0f));
         float outerConeCos = glm::cos(glm::radians(30.0f));
         bool castShadow = false;
-        // Call before constructing from JSON; asset checks happen in LoadAssets where applicable.
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            return Object(json).Require({"color", "intensity", "radius", "innerCone", "outerCone"}).Vectors({"color"}, 3).Numbers({"intensity", "radius", "innerCone", "outerCone"}).Booleans({"castShadow"}).Unsigneds({"shadowSlot"}, UINT32_MAX).Result();
+            auto result = Object(json).Require({"color", "intensity", "radius", "innerCone", "outerCone"}).Vectors({"color"}, 3).Numbers({"intensity", "radius", "innerCone", "outerCone"}).Booleans({"castShadow"}).Unsigneds({"shadowSlot"}, UINT32_MAX).Result();
+            if (!result)
+                return result;
+            // Cosine storage cannot distinguish angles outside the principal interval.
+            for (const char *field : {"innerCone", "outerCone"})
+                if (json[field] < 0 || json[field] > 180)
+                    return std::unexpected("spot light angles must be in [0, 180] degrees");
+            return {};
+        }
+
+        vke_common::Result<void> Validate() const
+        {
+            if (!std::isfinite(radius) || radius < 0)
+                return std::unexpected("light radius must be finite and nonnegative");
+            if (!std::isfinite(innerConeCos) || !std::isfinite(outerConeCos) ||
+                innerConeCos > 1 || outerConeCos < -1 || innerConeCos < outerConeCos)
+                return std::unexpected("invalid spot light cone angles");
+            return validateLight(color, intensity);
         }
 
         SpotLightData() = default;

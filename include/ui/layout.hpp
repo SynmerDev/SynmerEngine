@@ -5,9 +5,24 @@
 
 namespace vke_ui
 {
-    enum class LayoutDirection : int32_t { None, Horizontal, Vertical };
-    enum class SizeMode : int32_t { Rect, Content };
-    enum class LayoutAlignment : int32_t { Start, Center, End, Stretch };
+    enum class LayoutDirection : int32_t
+    {
+        None,
+        Horizontal,
+        Vertical
+    };
+    enum class SizeMode : int32_t
+    {
+        Rect,
+        Content
+    };
+    enum class LayoutAlignment : int32_t
+    {
+        Start,
+        Center,
+        End,
+        Stretch
+    };
 
     struct UISelfLayoutOptions
     {
@@ -26,7 +41,10 @@ namespace vke_ui
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             if (auto valid = vke_common::json_validation::Object(json)
-                .Strings({"width", "height"}).Booleans({"ignoreLayout"}).Result(); !valid)
+                                 .Strings({"width", "height"})
+                                 .Booleans({"ignoreLayout"})
+                                 .Result();
+                !valid)
                 return valid;
             for (const char *key : {"width", "height"})
                 if (json.contains(key) && json[key] != "rect" && json[key] != "content")
@@ -45,8 +63,7 @@ namespace vke_ui
         nlohmann::json ToJSON() const
         {
             constexpr const char *sizes[] = {"rect", "content"};
-            return {{"width", sizes[static_cast<int>(width)]}, {"height", sizes[static_cast<int>(height)]},
-                    {"ignoreLayout", ignoreLayout}};
+            return {{"width", sizes[static_cast<int>(width)]}, {"height", sizes[static_cast<int>(height)]}, {"ignoreLayout", ignoreLayout}};
         }
     };
 
@@ -75,35 +92,41 @@ namespace vke_ui
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             if (auto valid = vke_common::json_validation::Object(json)
-                .Strings({"direction", "mainAlignment", "crossAlignment"})
-                .Vectors({"padding"}, 4).Numbers({"spacing"}).Result(); !valid)
+                                 .Strings({"direction", "mainAlignment", "crossAlignment"})
+                                 .Vectors({"padding"}, 4)
+                                 .Numbers({"spacing"})
+                                 .Result();
+                !valid)
                 return valid;
             auto oneOf = [&](const char *key, std::initializer_list<const char *> values)
             {
                 return !json.contains(key) || std::any_of(values.begin(), values.end(),
-                    [&](const char *value) { return json[key] == value; });
+                                                          [&](const char *value)
+                                                          { return json[key] == value; });
             };
             if (!oneOf("direction", {"none", "horizontal", "vertical"}) ||
                 !oneOf("mainAlignment", {"start", "center", "end"}) ||
                 !oneOf("crossAlignment", {"start", "center", "end", "stretch"}))
                 return std::unexpected("invalid UI layout mode or alignment");
-            return UIGroupLayoutOptions(json).Validate();
+            return {};
         }
 
         UIGroupLayoutOptions() = default;
         explicit UIGroupLayoutOptions(const nlohmann::json &json)
         {
             const auto value = json.value("direction", std::string("none"));
-            direction = value == "none" ? LayoutDirection::None :
-                value == "horizontal" ? LayoutDirection::Horizontal : LayoutDirection::Vertical;
+            direction = value == "none" ? LayoutDirection::None : value == "horizontal" ? LayoutDirection::Horizontal
+                                                                                        : LayoutDirection::Vertical;
             if (json.contains("padding"))
-                for (int i = 0; i < 4; ++i) padding[i] = json["padding"][i].get<float>();
+                for (int i = 0; i < 4; ++i)
+                    padding[i] = json["padding"][i].get<float>();
             spacing = json.value("spacing", 0.0f);
             auto alignment = [&](const char *key)
             {
                 const auto name = json.value(key, std::string("start"));
-                return name == "start" ? LayoutAlignment::Start : name == "center" ? LayoutAlignment::Center :
-                    name == "end" ? LayoutAlignment::End : LayoutAlignment::Stretch;
+                return name == "start" ? LayoutAlignment::Start : name == "center" ? LayoutAlignment::Center
+                                                              : name == "end"      ? LayoutAlignment::End
+                                                                                   : LayoutAlignment::Stretch;
             };
             mainAlignment = alignment("mainAlignment");
             crossAlignment = alignment("crossAlignment");
@@ -114,7 +137,8 @@ namespace vke_ui
             constexpr const char *directions[] = {"none", "horizontal", "vertical"};
             constexpr const char *alignments[] = {"start", "center", "end", "stretch"};
             return {{"direction", directions[static_cast<int>(direction)]},
-                    {"padding", {padding.x, padding.y, padding.z, padding.w}}, {"spacing", spacing},
+                    {"padding", {padding.x, padding.y, padding.z, padding.w}},
+                    {"spacing", spacing},
                     {"mainAlignment", alignments[static_cast<int>(mainAlignment)]},
                     {"crossAlignment", alignments[static_cast<int>(crossAlignment)]}};
         }

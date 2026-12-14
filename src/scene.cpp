@@ -117,28 +117,25 @@ namespace vke_common
         }
     }
 
+    Result<void> SceneManager::validateInstantiateOptions(const InstantiateOptions &options) const
+    {
+        if (options.parent != entt::null && (!registry.valid(options.parent) ||
+                                             !registry.all_of<Transform>(options.parent) || IsPendingDestroy(options.parent)))
+            return std::unexpected("invalid or pending-destroy parent");
+        if (options.rootTransform)
+            return options.rootTransform->Validate();
+        return {};
+    }
+
     Result<void> SceneManager::RequestInstantiate(AssetHandle prefab, const InstantiateOptions &options)
     {
         if (!instance || instance->shuttingDown)
             return std::unexpected("SceneManager is unavailable");
         if (prefab == 0)
             return std::unexpected("prefab handle is empty");
-        if (options.parent != entt::null && (!instance->registry.valid(options.parent) ||
-                                             !instance->registry.all_of<Transform>(options.parent) || instance->IsPendingDestroy(options.parent)))
-            return std::unexpected("invalid or pending-destroy parent");
-        if (options.rootTransform)
-        {
-            const auto &t = *options.rootTransform;
-            for (int i = 0; i < 3; ++i)
-                if (!std::isfinite(t.localPosition[i]) || !std::isfinite(t.localScale[i]))
-                    return std::unexpected("non-finite spawn transform");
-            const float length = glm::dot(t.localRotation, t.localRotation);
-            if (!std::isfinite(length) || length <= 0)
-                return std::unexpected("invalid spawn rotation");
-        }
+        if (auto valid = instance->validateInstantiateOptions(options); !valid)
+            return valid;
         instance->pendingInstantiations.push_back({prefab, options});
-        if (auto &transform = instance->pendingInstantiations.back().options.rootTransform)
-            transform->localRotation = glm::normalize(transform->localRotation);
         return {};
     }
 
@@ -163,7 +160,7 @@ namespace vke_common
                 auto data = (*asset)->Clone();
                 if (auto prepared = AssetManager::PrepareSceneData(data); !prepared)
                     return prepared;
-                return Instantiate(data, request.options);
+                return instantiate(data, request.options);
             }();
             if (!result)
                 VKE_LOG_ERROR("Prefab {} instantiation failed: {}", request.prefab, result.error());
@@ -175,12 +172,15 @@ namespace vke_common
     {
         if (!instance || instance->shuttingDown)
             return std::unexpected("SceneManager is unavailable");
-        if (auto valid = data.ValidateReady(options.rootTransform.has_value()); !valid)
-            return std::unexpected(valid.error());
-        if (options.parent != entt::null && (!instance->registry.valid(options.parent) ||
-                                             !instance->registry.all_of<Transform>(options.parent) || instance->IsPendingDestroy(options.parent)))
-            return std::unexpected("invalid or pending-destroy parent");
+        if (auto valid = instance->validateInstantiateOptions(options); !valid)
+            return valid;
+        return instance->instantiate(data, options);
+    }
 
+    Result<void> SceneManager::instantiate(const SceneData &data, InstantiateOptions options)
+    {
+        if (auto valid = data.ValidateReady(options.rootTransform.has_value()); !valid)
+            return valid;
         const auto scriptView = data.registry.view<const SceneData::ScriptDataList>();
         if (!ScriptManager::GetInstance() && std::any_of(scriptView.begin(), scriptView.end(), [&](const auto entity)
                                                          { return !data.registry.get<SceneData::ScriptDataList>(entity).empty(); }))
@@ -194,8 +194,10 @@ namespace vke_common
         if (!vke_render::Renderer::GetInstance()->lightManager->CanAdd(vke_render::LightType::SPOT_LIGHT,
                                                                        data.registry.view<const vke_component::SpotLightData>().size()))
             return std::unexpected("Spot light capacity exceeded");
-        const auto dataToRuntime = instance->instantiateSceneData(data, options);
-        instance->loadScripts(dataToRuntime, data);
+        if (options.rootTransform)
+            options.rootTransform->localRotation = glm::normalize(options.rootTransform->localRotation);
+        const auto dataToRuntime = instantiateSceneData(data, options);
+        loadScripts(dataToRuntime, data);
         if (IsRunning())
         {
             // All components are available before this batch starts; native components go first.
@@ -203,8 +205,8 @@ namespace vke_common
                               {
                 if constexpr (requires(Component &c) { c.Start(); })
                     for (const auto &[dataEntity, runtimeEntity] : dataToRuntime)
-                        if (instance->registry.all_of<Component>(runtimeEntity))
-                            instance->registry.get<Component>(runtimeEntity).Start(); });
+                        if (registry.all_of<Component>(runtimeEntity))
+                            registry.get<Component>(runtimeEntity).Start(); });
 
             // Each entity appears once, regardless of how many scripts it owns.
             std::vector<entt::entity> scriptEntities;

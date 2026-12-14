@@ -207,6 +207,8 @@ namespace vke_common
                 registry.emplace<Component>(entity, data);
         }
 
+        Result<void> validateInstantiateOptions(const InstantiateOptions &options) const;
+        Result<void> instantiate(const SceneData &data, InstantiateOptions options);
         EntityMap instantiateSceneData(const SceneData &data, const InstantiateOptions &options);
         void loadScripts(const EntityMap &dataToRuntime, const SceneData &data);
         void unloadEntityFromEngine(entt::entity entity);

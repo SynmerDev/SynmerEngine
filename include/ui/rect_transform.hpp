@@ -18,8 +18,13 @@ namespace vke_ui
 
         vke_common::Result<void> Validate() const
         {
+            if (!std::isfinite(rotation))
+                return std::unexpected("UI rotation must be finite");
             for (int axis = 0; axis < 2; ++axis)
             {
+                if (!std::isfinite(anchorMin[axis]) || !std::isfinite(anchorMax[axis]) || !std::isfinite(pivot[axis]) ||
+                    !std::isfinite(offsetMin[axis]) || !std::isfinite(offsetMax[axis]) || !std::isfinite(scale[axis]))
+                    return std::unexpected("UI rect transform must be finite");
                 if (anchorMin[axis] < 0 || anchorMax[axis] > 1 || anchorMin[axis] > anchorMax[axis])
                     return std::unexpected("anchors must satisfy 0 <= min <= max <= 1");
                 if (pivot[axis] < 0 || pivot[axis] > 1)
@@ -30,10 +35,10 @@ namespace vke_ui
 
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            auto valid = vke_common::json_validation::Object(json)
-                .Vectors({"anchorMin", "anchorMax", "offsetMin", "offsetMax", "pivot", "scale"}, 2).Numbers({"rotation"}).Result();
-            if (!valid) return valid;
-            return RectTransform(json).Validate();
+            return vke_common::json_validation::Object(json)
+                .Vectors({"anchorMin", "anchorMax", "offsetMin", "offsetMax", "pivot", "scale"}, 2)
+                .Numbers({"rotation"})
+                .Result();
         }
 
         RectTransform() = default;
@@ -41,7 +46,8 @@ namespace vke_ui
         {
             auto read = [&](const char *name, glm::vec2 &value)
             {
-                if (json.contains(name)) value = {json[name][0].get<float>(), json[name][1].get<float>()};
+                if (json.contains(name))
+                    value = {json[name][0].get<float>(), json[name][1].get<float>()};
             };
             read("anchorMin", anchorMin);
             read("anchorMax", anchorMax);
@@ -54,9 +60,7 @@ namespace vke_ui
 
         nlohmann::json ToJSON() const
         {
-            return {{"anchorMin", {anchorMin.x, anchorMin.y}}, {"anchorMax", {anchorMax.x, anchorMax.y}},
-                    {"offsetMin", {offsetMin.x, offsetMin.y}}, {"offsetMax", {offsetMax.x, offsetMax.y}},
-                    {"pivot", {pivot.x, pivot.y}}, {"scale", {scale.x, scale.y}}, {"rotation", rotation}};
+            return {{"anchorMin", {anchorMin.x, anchorMin.y}}, {"anchorMax", {anchorMax.x, anchorMax.y}}, {"offsetMin", {offsetMin.x, offsetMin.y}}, {"offsetMax", {offsetMax.x, offsetMax.y}}, {"pivot", {pivot.x, pivot.y}}, {"scale", {scale.x, scale.y}}, {"rotation", rotation}};
         }
     };
 }

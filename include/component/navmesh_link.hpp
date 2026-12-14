@@ -29,10 +29,12 @@ namespace vke_component
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            auto result = Object(json).Require({"start", "end"}).Vectors({"start", "end"}, 3).Unsigneds({"navMeshId", "linkId"}, UINT32_MAX).Unsigneds({"area"}, 63).Unsigneds({"flags"}, UINT16_MAX).Numbers({"radius"}).Booleans({"bidirectional", "enabled"}).Result();
-            if (!result)
-                return result;
-            return NavMeshLinkData(json).link.Validate();
+            return Object(json).Require({"start", "end"}).Vectors({"start", "end"}, 3).Unsigneds({"navMeshId", "linkId"}, UINT32_MAX).Unsigneds({"area"}, UINT8_MAX).Unsigneds({"flags"}, UINT16_MAX).Numbers({"radius"}).Booleans({"bidirectional", "enabled"}).Result();
+        }
+
+        vke_common::Result<void> Validate() const
+        {
+            return link.Validate();
         }
         nlohmann::json ToJSON() const
         {

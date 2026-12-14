@@ -17,16 +17,20 @@ namespace vke_common
         glm::vec3 localPosition = glm::vec3(0);
         glm::vec3 localScale = glm::vec3(1);
 
-        // Call before constructing from JSON; asset checks happen in LoadAssets where applicable.
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            auto result = Object(json).Require({"pos", "scl", "rot"})
-                .Vectors({"pos", "scl"}, 3).Vectors({"rot"}, 4).Result();
-            if (!result) return result;
-            double length = 0;
-            for (const auto &value : json["rot"]) length += value.get<double>() * value.get<double>();
-            if (length <= 0) return std::unexpected("invalid transform rotation");
+            return Object(json).Require({"pos", "scl", "rot"}).Vectors({"pos", "scl"}, 3).Vectors({"rot"}, 4).Result();
+        }
+
+        Result<void> Validate() const
+        {
+            for (int i = 0; i < 3; ++i)
+                if (!std::isfinite(localPosition[i]) || !std::isfinite(localScale[i]))
+                    return std::unexpected("non-finite transform position or scale");
+            const float lengthSquared = glm::dot(localRotation, localRotation);
+            if (!std::isfinite(lengthSquared) || lengthSquared <= 0)
+                return std::unexpected("invalid transform rotation");
             return {};
         }
 
@@ -38,7 +42,7 @@ namespace vke_common
             const auto &rot = json["rot"];
             localPosition = glm::vec3(pos[0].get<float>(), pos[1].get<float>(), pos[2].get<float>());
             localScale = glm::vec3(scl[0].get<float>(), scl[1].get<float>(), scl[2].get<float>());
-            localRotation = glm::normalize(glm::quat(rot[3].get<float>(), rot[0].get<float>(), rot[1].get<float>(), rot[2].get<float>()));
+            localRotation = glm::quat(rot[3].get<float>(), rot[0].get<float>(), rot[1].get<float>(), rot[2].get<float>());
         }
         nlohmann::json ToJSON() const
         {

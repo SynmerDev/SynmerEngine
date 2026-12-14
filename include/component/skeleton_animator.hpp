@@ -42,7 +42,6 @@ namespace vke_component
         std::optional<SkeletonJointMaskData> jointMask;
         std::vector<float> jointWeights;
 
-        // Call before constructing from JSON; asset checks happen in ValidateAssets.
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json);
 
         SkeletonAnimationData() = default;
@@ -65,6 +64,8 @@ namespace vke_component
             }
         }
 
+        vke_common::Result<void> Validate() const;
+        // Requires validated weights and a resolved skeleton.
         vke_common::Result<void> ResolveJointWeights(const vke_anim::Skeleton &skeleton);
         void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
         {
@@ -75,8 +76,6 @@ namespace vke_component
         vke_common::Result<void> ValidateAssets() const
         {
             using vke_common::AssetManager;
-            if (!std::isfinite(weight) || !std::isfinite(playbackSpeed) || !std::isfinite(timeRatio))
-                return std::unexpected("animation weight, speed and time ratio must be finite");
             if (!animation.Get())
                 if (auto result = AssetManager::ValidateAnimation(animation.Handle()); !result)
                     return std::unexpected("animation: " + result.error());
@@ -125,7 +124,6 @@ namespace vke_component
         std::vector<SkeletonAnimationData> animations;
         bool castsShadow = true;
 
-        // Call before constructing from JSON; asset checks happen in ValidateAssets.
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
@@ -154,21 +152,29 @@ namespace vke_component
               skeleton(json["skeleton"].get<vke_common::AssetHandle>()),
               castsShadow(json.value("castsShadow", true))
         {
-            if (json.contains("animations") && json["animations"].is_array())
-                for (const nlohmann::json &state : json["animations"])
-                    if (state.contains("animation"))
-                    {
-                        animations.emplace_back(state);
-                        if (animations.size() == 1 && !state.contains("weight"))
-                            animations.back().weight = 1.0f;
-                    }
-            if (!json.contains("animations") && json.value("animation", vke_common::AssetHandle{0}) != 0)
+            if (json.contains("animations"))
+            {
+                for (const auto &state : json["animations"])
+                {
+                    animations.emplace_back(state);
+                    if (animations.size() == 1 && !state.contains("weight"))
+                        animations.back().weight = 1.0f;
+                }
+            }
+            else if (json.value("animation", vke_common::AssetHandle{0}) != 0)
             {
                 SkeletonAnimationData state;
                 state.animation.SetHandle(json["animation"].get<vke_common::AssetHandle>());
                 state.weight = 1.0f;
                 animations.push_back(std::move(state));
             }
+        }
+        vke_common::Result<void> Validate() const
+        {
+            for (size_t i = 0; i < animations.size(); ++i)
+                if (auto valid = animations[i].Validate(); !valid)
+                    return std::unexpected("animations[" + std::to_string(i) + "]: " + valid.error());
+            return {};
         }
         void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
         {

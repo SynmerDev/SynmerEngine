@@ -307,9 +307,13 @@ namespace vke_editor
         changed |= ImGui::DragFloat3("Obstacle half extents", &data.halfExtents.x, 0.1f, 0.01f, 1000.0f);
         if (data.shape == vke_navmesh::ObstacleShape::Cylinder)
             data.halfExtents.z = data.halfExtents.x;
-        if (changed && NavMeshObstacleData::ValidateJSON(data.ToJSON()))
+        if (changed && data.Validate())
         {
-            sceneManager->RemoveComponent(selectedEntity, vke_common::ComponentType::NavMeshObstacle);
+            if (auto removed = sceneManager->RemoveComponent(selectedEntity, vke_common::ComponentType::NavMeshObstacle); !removed)
+            {
+                VKE_LOG_ERROR("Cannot update NavMeshObstacle: {}", removed.error());
+                return;
+            }
             if (auto added = sceneManager->AddComponent(selectedEntity, data); !added)
                 VKE_LOG_ERROR("Cannot update NavMeshObstacle: {}", added.error());
         }

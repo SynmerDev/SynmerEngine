@@ -19,7 +19,6 @@ namespace vke_component
         std::vector<glm::ivec4> textureIndices;
         bool castsShadow = true;
 
-        // Call before constructing from JSON; asset checks happen in ValidateAssets.
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
