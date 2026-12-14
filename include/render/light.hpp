@@ -4,7 +4,7 @@
 #include <render/buffer.hpp>
 #include <entt/entity/entity.hpp>
 #include <glm/glm.hpp>
-#include <nlohmann/json.hpp>
+#include <render/math_json.hpp>
 #include <concepts>
 #include <type_traits>
 #include <memory>
@@ -35,7 +35,7 @@ namespace vke_render
         {
             return {
                 {"type", "directionalLight"},
-                {"color", {colorWithIntensity.x, colorWithIntensity.y, colorWithIntensity.z}},
+                {"color", glm::vec3(colorWithIntensity)},
                 {"intensity", colorWithIntensity.w}};
         }
     };
@@ -56,7 +56,7 @@ namespace vke_render
             return {
                 {"type", "pointLight"},
                 {"radius", positionWithRadius.w},
-                {"color", {colorWithIntensity.x, colorWithIntensity.y, colorWithIntensity.z}},
+                {"color", glm::vec3(colorWithIntensity)},
                 {"intensity", colorWithIntensity.w},
                 {"castShadow", CastShadow()}};
         }
@@ -83,7 +83,7 @@ namespace vke_render
             return {
                 {"type", "spotLight"},
                 {"radius", positionWithRadius.w},
-                {"color", {colorWithIntensity.x, colorWithIntensity.y, colorWithIntensity.z}},
+                {"color", glm::vec3(colorWithIntensity)},
                 {"intensity", colorWithIntensity.w},
                 {"innerCone", glm::degrees(glm::acos(glm::clamp(cone.x, -1.0f, 1.0f)))},
                 {"outerCone", glm::degrees(glm::acos(glm::clamp(cone.y, -1.0f, 1.0f)))},

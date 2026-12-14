@@ -1,6 +1,7 @@
 #pragma once
 #include <component.hpp>
 #include <json_validation.hpp>
+#include <render/math_json.hpp>
 #include <component/transform.hpp>
 #include <navigation/navmesh_manager.hpp>
 #include <logger.hpp>
@@ -19,11 +20,8 @@ namespace vke_component
         NavMeshObstacleData(const nlohmann::json &json)
             : navMeshId(json["navMeshId"]), enabled(json.value("enabled", true)), useOrientedBox(json.value("useOrientedBox", true)), shape(static_cast<vke_navmesh::ObstacleShape>(json["shape"].get<int>()))
         {
-            for (int i = 0; i < 3; ++i)
-            {
-                center[i] = json["center"][i];
-                halfExtents[i] = json["halfExtents"][i];
-            }
+            json["center"].get_to(center);
+            json["halfExtents"].get_to(halfExtents);
         }
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
@@ -50,8 +48,8 @@ namespace vke_component
                     {"enabled", enabled},
                     {"useOrientedBox", useOrientedBox},
                     {"shape", static_cast<int>(shape)},
-                    {"center", {center.x, center.y, center.z}},
-                    {"halfExtents", {halfExtents.x, halfExtents.y, halfExtents.z}}};
+                    {"center", center},
+                    {"halfExtents", halfExtents}};
         }
     };
 

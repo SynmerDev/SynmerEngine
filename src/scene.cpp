@@ -3,6 +3,7 @@
 #include <ui/ui_manager.hpp>
 #include <algorithm>
 #include <unordered_set>
+#include <math/glm_jolt.hpp>
 
 #ifdef near
 #undef near
@@ -522,12 +523,13 @@ namespace vke_common
             JPH::RVec3 position;
             JPH::Quat rotation;
             interface.GetPositionAndRotation(rigidbody.bodyID, position, rotation);
-            rigidbody.RecordPhysicsPose(glm::vec3(position.GetX(), position.GetY(), position.GetZ()),
-                                        glm::quat(rotation.GetW(), rotation.GetX(), rotation.GetY(), rotation.GetZ()));
+            const auto worldPosition = vke_math::ToGlm(position);
+            const auto worldRotation = vke_math::ToGlm(rotation);
+            rigidbody.RecordPhysicsPose(worldPosition, worldRotation);
 
             // Visual consumers are synchronized by the frame's rigid-body presentation pass.
-            scene.transformSystem.SetGlobalPosition(entity, glm::vec3(position.GetX(), position.GetY(), position.GetZ()), VKE_TRANSFORM_UPDATE_NONE);
-            scene.transformSystem.SetGlobalRotation(entity, glm::quat(rotation.GetW(), rotation.GetX(), rotation.GetY(), rotation.GetZ()), VKE_TRANSFORM_UPDATE_NONE);
+            scene.transformSystem.SetGlobalPosition(entity, worldPosition, VKE_TRANSFORM_UPDATE_NONE);
+            scene.transformSystem.SetGlobalRotation(entity, worldRotation, VKE_TRANSFORM_UPDATE_NONE);
         }
 
         auto sensorView = scene.registry.view<Transform, vke_component::Sensor>();
@@ -537,8 +539,8 @@ namespace vke_common
             JPH::Quat rotation;
             interface.GetPositionAndRotation(sensor.bodyID, position, rotation);
 
-            scene.transformSystem.SetGlobalPosition(entity, glm::vec3(position.GetX(), position.GetY(), position.GetZ()));
-            scene.transformSystem.SetGlobalRotation(entity, glm::quat(rotation.GetW(), rotation.GetX(), rotation.GetY(), rotation.GetZ()));
+            scene.transformSystem.SetGlobalPosition(entity, vke_math::ToGlm(position));
+            scene.transformSystem.SetGlobalRotation(entity, vke_math::ToGlm(rotation));
         }
 
         auto characterView = scene.registry.view<Transform, vke_component::CharacterController>();
@@ -548,7 +550,7 @@ namespace vke_common
                 continue;
 
             JPH::RVec3 position = controller.character->GetPosition();
-            scene.transformSystem.SetGlobalPosition(entity, glm::vec3(position.GetX(), position.GetY(), position.GetZ()));
+            scene.transformSystem.SetGlobalPosition(entity, vke_math::ToGlm(position));
         }
     }
 }

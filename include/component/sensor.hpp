@@ -9,6 +9,7 @@
 #include <asset/asset_ref.hpp>
 #include <component/transform.hpp>
 #include <Jolt/Physics/Body/BodyLock.h>
+#include <math/glm_jolt.hpp>
 
 namespace vke_component
 {
@@ -113,8 +114,8 @@ namespace vke_component
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
             JPH::BodyCreationSettings settings(shapeAsset->shapeRef,
-                                               JPH::RVec3(position.x, position.y, position.z),
-                                               JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w),
+                                               vke_math::ToJoltRVec3(position),
+                                               vke_math::ToJoltQuat(rotation),
                                                data.isStatic ? JPH::EMotionType::Static : JPH::EMotionType::Kinematic, data.layer);
             settings.mUserData = static_cast<uint64_t>(entity);
             settings.mIsSensor = true;
@@ -172,8 +173,8 @@ namespace vke_component
             auto &interface = vke_physics::PhysicsManager::GetBodyInterface();
             if (interface.IsAdded(bodyID))
                 interface.SetPositionAndRotationWhenChanged(bodyID,
-                                                            JPH::RVec3(position.x, position.y, position.z),
-                                                            JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w), JPH::EActivation::Activate);
+                                                            vke_math::ToJoltRVec3(position),
+                                                            vke_math::ToJoltQuat(rotation), JPH::EActivation::Activate);
         }
     };
 }

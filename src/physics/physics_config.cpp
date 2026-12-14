@@ -1,4 +1,5 @@
 #include <physics/physics_config.hpp>
+#include <physics/math_json.hpp>
 #include <common.hpp>
 #include <algorithm>
 #include <cmath>
@@ -124,10 +125,11 @@ namespace vke_physics
     vke_common::Result<void> PhysicsConfig::ValidateJSON(const nlohmann::json &json)
     {
         using namespace vke_common::json_validation;
-        if (json.is_null()) return {};
-        auto valid = Object(json).Unsigneds({"maxBodies", "numBodyMutexes", "maxBodyPairs", "maxContactConstraints", "tempAllocatorSize"}, UINT32_MAX)
-            .Unsigneds({"collisionSteps"}, INT32_MAX).Numbers({"stepTime"}).Result();
-        if (!valid) return valid;
+        if (json.is_null())
+            return {};
+        auto valid = Object(json).Unsigneds({"maxBodies", "numBodyMutexes", "maxBodyPairs", "maxContactConstraints", "tempAllocatorSize"}, UINT32_MAX).Unsigneds({"collisionSteps"}, INT32_MAX).Numbers({"stepTime"}).Result();
+        if (!valid)
+            return valid;
         if (json.contains("stepTime") && json["stepTime"].get<float>() <= 0)
             return std::unexpected("stepTime must be positive");
         if (auto gravity = json.find("gravity"); gravity != json.end())
@@ -144,40 +146,50 @@ namespace vke_physics
         auto validateLayers = [&](const char *field, uint32_t maximum) -> vke_common::Result<uint32_t>
         {
             auto layers = json.find(field);
-            if (layers == json.end()) return 2;
-            if (!layers->is_array()) return std::unexpected(std::string(field) + " must be an array");
+            if (layers == json.end())
+                return 2;
+            if (!layers->is_array())
+                return std::unexpected(std::string(field) + " must be an array");
             uint32_t count = 0, nextID = 0;
             for (const auto &layer : *layers)
             {
                 uint32_t id;
-                if (layer.is_string()) id = nextID;
+                if (layer.is_string())
+                    id = nextID;
                 else if (layer.is_number_integer())
                 {
-                    if (!Unsigned(layer, maximum - 1)) return std::unexpected(std::string(field) + ": invalid layer id");
+                    if (!Unsigned(layer, maximum - 1))
+                        return std::unexpected(std::string(field) + ": invalid layer id");
                     id = layer.get<uint32_t>();
                 }
                 else
                 {
                     auto result = Object(layer).Unsigneds({"id"}, maximum - 1).Strings({"name"}).Result();
-                    if (!result) return std::unexpected(std::string(field) + ": " + result.error());
+                    if (!result)
+                        return std::unexpected(std::string(field) + ": " + result.error());
                     id = layer.value("id", 0u);
                 }
-                if (id >= maximum) return std::unexpected(std::string(field) + ": too many layers");
+                if (id >= maximum)
+                    return std::unexpected(std::string(field) + ": too many layers");
                 nextID = id + 1;
                 count = std::max(count, nextID);
             }
             return count;
         };
         auto objectCount = validateLayers("objectLayers", MaxObjectLayers);
-        if (!objectCount) return std::unexpected(objectCount.error());
+        if (!objectCount)
+            return std::unexpected(objectCount.error());
         auto broadCount = validateLayers("broadPhaseLayers", MaxBroadPhaseLayers);
-        if (!broadCount) return std::unexpected(broadCount.error());
+        if (!broadCount)
+            return std::unexpected(broadCount.error());
 
         for (auto field : {"objectToBroadPhase", "objectLayerPairs", "objectVsBroadPhaseLayerPairs"})
         {
             auto entries = json.find(field);
-            if (entries == json.end()) continue;
-            if (!entries->is_array()) return std::unexpected(std::string(field) + " must be an array");
+            if (entries == json.end())
+                continue;
+            if (!entries->is_array())
+                return std::unexpected(std::string(field) + " must be an array");
             const bool objectPair = std::string_view(field) == "objectLayerPairs";
             const bool mapping = std::string_view(field) == "objectToBroadPhase";
             const uint32_t secondCount = objectPair ? *objectCount : *broadCount;
@@ -197,9 +209,10 @@ namespace vke_physics
                 else
                 {
                     auto result = objectPair
-                        ? Object(entry).Unsigneds({"layer1", "layer2", "a", "b"}, UINT32_MAX).Booleans({"collide"}).Result()
-                        : Object(entry).Unsigneds({"objectLayer", "object", "broadPhaseLayer", "broadPhase"}, UINT32_MAX).Booleans({"collide"}).Result();
-                    if (!result) return std::unexpected(context + result.error());
+                                      ? Object(entry).Unsigneds({"layer1", "layer2", "a", "b"}, UINT32_MAX).Booleans({"collide"}).Result()
+                                      : Object(entry).Unsigneds({"objectLayer", "object", "broadPhaseLayer", "broadPhase"}, UINT32_MAX).Booleans({"collide"}).Result();
+                    if (!result)
+                        return std::unexpected(context + result.error());
                     first = objectPair ? entry.value("layer1", entry.value("a", 0u)) : entry.value("objectLayer", entry.value("object", 0u));
                     second = objectPair ? entry.value("layer2", entry.value("b", 0u)) : entry.value("broadPhaseLayer", entry.value("broadPhase", 0u));
                 }
@@ -229,17 +242,12 @@ namespace vke_physics
         tempAllocatorSize = json.value("tempAllocatorSize", tempAllocatorSize);
         stepTime = json.value("stepTime", stepTime);
 
-        if (json.contains("gravity"))
+        if (auto field = json.find("gravity"); field != json.end())
         {
-            const auto &gravityJson = json["gravity"];
-            if (gravityJson.is_array())
-            {
-                gravity = JPH::Vec3(gravityJson.at(0).get<float>(), gravityJson.at(1).get<float>(), gravityJson.at(2).get<float>());
-            }
+            if (field->is_array())
+                field->get_to(gravity);
             else
-            {
-                gravity = JPH::Vec3(gravityJson.value("x", gravity.GetX()), gravityJson.value("y", gravity.GetY()), gravityJson.value("z", gravity.GetZ()));
-            }
+                gravity = JPH::Vec3(field->value("x", gravity.GetX()), field->value("y", gravity.GetY()), field->value("z", gravity.GetZ()));
         }
 
         if (json.contains("objectLayers"))
@@ -250,7 +258,8 @@ namespace vke_physics
             {
                 const uint32_t id = layerJson.is_string() ? nextID : ReadLayerID(layerJson);
                 objectLayerCount = std::max(objectLayerCount, id + 1);
-                objectLayerNames[id] = layerJson.is_string() ? layerJson.get<std::string>() : layerJson.is_object() ? layerJson.value("name", std::to_string(id)) : std::to_string(id);
+                objectLayerNames[id] = layerJson.is_string() ? layerJson.get<std::string>() : layerJson.is_object() ? layerJson.value("name", std::to_string(id))
+                                                                                                                    : std::to_string(id);
                 nextID = id + 1;
             }
         }
@@ -263,7 +272,8 @@ namespace vke_physics
             {
                 const uint32_t id = layerJson.is_string() ? nextID : ReadLayerID(layerJson);
                 broadPhaseLayerCount = std::max(broadPhaseLayerCount, id + 1);
-                broadPhaseLayerNames[id] = layerJson.is_string() ? layerJson.get<std::string>() : layerJson.is_object() ? layerJson.value("name", std::to_string(id)) : std::to_string(id);
+                broadPhaseLayerNames[id] = layerJson.is_string() ? layerJson.get<std::string>() : layerJson.is_object() ? layerJson.value("name", std::to_string(id))
+                                                                                                                        : std::to_string(id);
                 nextID = id + 1;
             }
         }

@@ -436,13 +436,9 @@ namespace vke_component
         vke_ds::id64_t renderID;
         vke_ds::id64_t shadowRenderID;
 
-        static glm::vec3 toGlm(const ozz::math::Float3 &value);
+        static glm::vec3 sampleRootMotionPosition(const vke_anim::Animation &animation, float ratio);
 
-        static glm::quat toGlm(const ozz::math::Quaternion &value);
-
-        static ozz::math::Float3 sampleRootMotionPosition(const vke_anim::Animation &animation, float ratio);
-
-        static ozz::math::Quaternion sampleRootMotionRotation(const vke_anim::Animation &animation, float ratio);
+        static glm::quat sampleRootMotionRotation(const vke_anim::Animation &animation, float ratio);
 
         struct RootMotionDelta
         {

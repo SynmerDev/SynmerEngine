@@ -13,14 +13,10 @@
 #include <ozz/base/maths/vec_float.h>
 #include <cstring>
 #include <iostream>
+#include <math/glm_ozz.hpp>
 
 namespace vke_component
 {
-    static ozz::math::SimdFloat4 toSimd(glm::vec3 value)
-    {
-        return ozz::math::simd_float4::Load(value.x, value.y, value.z, 0);
-    }
-
     static void applyCorrection(ozz::vector<ozz::math::SoaTransform> &locals, int joint,
                                 const ozz::math::SimdQuaternion &correction)
     {
@@ -327,10 +323,7 @@ namespace vke_component
     glm::mat4 SkeletonAnimator::GetSocketTransform(size_t index) const
     {
         const auto &socket = skeleton->sockets[index];
-        glm::mat4 model;
-        for (int column = 0; column < 4; ++column)
-            ozz::math::StorePtrU(models[socket.joint].cols[column], &model[column][0]);
-        return model * socket.offset;
+        return vke_math::ToGlm(models[socket.joint]) * socket.offset;
     }
 
     void SkeletonAnimator::Start()
@@ -558,17 +551,7 @@ namespace vke_component
         descriptorSets.clear();
     }
 
-    glm::vec3 SkeletonAnimator::toGlm(const ozz::math::Float3 &value)
-    {
-        return glm::vec3(value.x, value.y, value.z);
-    }
-
-    glm::quat SkeletonAnimator::toGlm(const ozz::math::Quaternion &value)
-    {
-        return glm::normalize(glm::quat(value.w, value.x, value.y, value.z));
-    }
-
-    ozz::math::Float3 SkeletonAnimator::sampleRootMotionPosition(const vke_anim::Animation &animation, float ratio)
+    glm::vec3 SkeletonAnimator::sampleRootMotionPosition(const vke_anim::Animation &animation, float ratio)
     {
         ozz::math::Float3 result(0.0f, 0.0f, 0.0f);
         ozz::animation::Float3TrackSamplingJob job;
@@ -576,10 +559,10 @@ namespace vke_component
         job.ratio = ratio;
         job.result = &result;
         VKE_FATAL_IF(!job.Run(), "ROOT MOTION POSITION SAMPLING FAIL")
-        return result;
+        return vke_math::ToGlm(result);
     }
 
-    ozz::math::Quaternion SkeletonAnimator::sampleRootMotionRotation(const vke_anim::Animation &animation, float ratio)
+    glm::quat SkeletonAnimator::sampleRootMotionRotation(const vke_anim::Animation &animation, float ratio)
     {
         ozz::math::Quaternion result = ozz::math::Quaternion::identity();
         ozz::animation::QuaternionTrackSamplingJob job;
@@ -587,16 +570,16 @@ namespace vke_component
         job.ratio = ratio;
         job.result = &result;
         VKE_FATAL_IF(!job.Run(), "ROOT MOTION ROTATION SAMPLING FAIL")
-        return result;
+        return glm::normalize(vke_math::ToGlm(result));
     }
 
     SkeletonAnimator::RootMotionDelta SkeletonAnimator::calculateRootMotionDelta(
         const vke_anim::Animation &animation, float previousRatio, float currentRatio, double loops)
     {
-        const glm::vec3 previousPosition = toGlm(sampleRootMotionPosition(animation, previousRatio));
-        const glm::vec3 currentPosition = toGlm(sampleRootMotionPosition(animation, currentRatio));
-        const glm::quat inversePreviousRotation = glm::inverse(toGlm(sampleRootMotionRotation(animation, previousRatio)));
-        const glm::quat currentRotation = toGlm(sampleRootMotionRotation(animation, currentRatio));
+        const glm::vec3 previousPosition = sampleRootMotionPosition(animation, previousRatio);
+        const glm::vec3 currentPosition = sampleRootMotionPosition(animation, currentRatio);
+        const glm::quat inversePreviousRotation = glm::inverse(sampleRootMotionRotation(animation, previousRatio));
+        const glm::quat currentRotation = sampleRootMotionRotation(animation, currentRatio);
         if (loops == 0.0)
             return {inversePreviousRotation * (currentPosition - previousPosition),
                     glm::normalize(inversePreviousRotation * currentRotation)};
@@ -829,10 +812,7 @@ namespace vke_component
     {
         if (joint >= models.size())
             return std::unexpected("joint index out of range");
-        glm::mat4 matrix;
-        for (int i = 0; i < 4; ++i)
-            ozz::math::StorePtrU(models[joint].cols[i], &matrix[i][0]);
-        return matrix;
+        return vke_math::ToGlm(models[joint]);
     }
 
     void SkeletonAnimator::updateIKModels(int from)
@@ -866,9 +846,7 @@ namespace vke_component
                 continue;
             const auto &binding = skeleton->ik[state.binding];
             const auto &definition = binding.definition;
-            float position[4];
-            ozz::math::StorePtrU(models[binding.start].cols[3], position);
-            const glm::vec3 direction = settings.target - glm::vec3(position[0], position[1], position[2]);
+            const glm::vec3 direction = settings.target - vke_math::ToGlmVec3(models[binding.start].cols[3]);
             const auto plane = glm::cross(direction, settings.poleDirection);
             // A collinear pole cannot define the bend/up plane. Preserve the input pose.
             if (glm::dot(direction, direction) < 1e-12f ||
@@ -882,9 +860,9 @@ namespace vke_component
                 job.start_joint = &models[binding.start];
                 job.mid_joint = &models[binding.middle];
                 job.end_joint = &models[binding.end];
-                job.target = toSimd(settings.target);
-                job.pole_vector = toSimd(settings.poleDirection);
-                job.mid_axis = toSimd(definition.axis);
+                job.target = vke_math::ToOzzSimd(settings.target);
+                job.pole_vector = vke_math::ToOzzSimd(settings.poleDirection);
+                job.mid_axis = vke_math::ToOzzSimd(definition.axis);
                 job.weight = settings.weight;
                 job.soften = settings.soften;
                 job.twist_angle = settings.twist;
@@ -898,11 +876,11 @@ namespace vke_component
             {
                 ozz::animation::IKAimJob job;
                 job.joint = &models[binding.start];
-                job.target = toSimd(settings.target);
-                job.pole_vector = toSimd(settings.poleDirection);
-                job.forward = toSimd(definition.forward);
-                job.up = toSimd(definition.up);
-                job.offset = toSimd(definition.offset);
+                job.target = vke_math::ToOzzSimd(settings.target);
+                job.pole_vector = vke_math::ToOzzSimd(settings.poleDirection);
+                job.forward = vke_math::ToOzzSimd(definition.forward);
+                job.up = vke_math::ToOzzSimd(definition.up);
+                job.offset = vke_math::ToOzzSimd(definition.offset);
                 job.weight = settings.weight;
                 job.twist_angle = settings.twist;
                 job.joint_correction = &startCorrection;

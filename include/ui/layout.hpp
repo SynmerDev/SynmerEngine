@@ -1,6 +1,7 @@
 #pragma once
 
 #include <glm/vec4.hpp>
+#include <render/math_json.hpp>
 #include <json_validation.hpp>
 
 namespace vke_ui
@@ -117,9 +118,7 @@ namespace vke_ui
             const auto value = json.value("direction", std::string("none"));
             direction = value == "none" ? LayoutDirection::None : value == "horizontal" ? LayoutDirection::Horizontal
                                                                                         : LayoutDirection::Vertical;
-            if (json.contains("padding"))
-                for (int i = 0; i < 4; ++i)
-                    padding[i] = json["padding"][i].get<float>();
+            padding = json.value("padding", padding);
             spacing = json.value("spacing", 0.0f);
             auto alignment = [&](const char *key)
             {
@@ -137,7 +136,7 @@ namespace vke_ui
             constexpr const char *directions[] = {"none", "horizontal", "vertical"};
             constexpr const char *alignments[] = {"start", "center", "end", "stretch"};
             return {{"direction", directions[static_cast<int>(direction)]},
-                    {"padding", {padding.x, padding.y, padding.z, padding.w}},
+                    {"padding", padding},
                     {"spacing", spacing},
                     {"mainAlignment", alignments[static_cast<int>(mainAlignment)]},
                     {"crossAlignment", alignments[static_cast<int>(crossAlignment)]}};

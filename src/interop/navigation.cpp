@@ -5,9 +5,13 @@
 #include <navigation/navmesh_manager.hpp>
 #include <logger.hpp>
 #include <scene.hpp>
+#include <math/glm_interop.hpp>
 
 namespace vke_interop
 {
+    using vke_math::ToGlm;
+    using vke_math::ToInterop;
+
     NavQueryFilterReference *VKE_INTEROP_CDECL CreateNavQueryFilter()
     {
         return NavQueryFilterReference::Create(std::make_shared<dtQueryFilter>());
@@ -67,8 +71,7 @@ namespace vke_interop
 
     void VKE_INTEROP_CDECL GetNavPathPoint(const NavPathReference *reference, uint32_t index, Vector3<float> *point)
     {
-        const auto &value = reference->owner->points[index];
-        *point = {value.x, value.y, value.z};
+        *point = ToInterop(reference->owner->points[index]);
     }
 
     int32_t VKE_INTEROP_CDECL GetNavPathTraversalCount(const NavPathReference *reference)
@@ -90,7 +93,7 @@ namespace vke_interop
     {
         const auto &filter = GetNavQueryFilter(reference);
         return createNavPathReference(vke_navmesh::NavMeshManager::GetInstance()->FindPath(id,
-                                                                                           {start->x, start->y, start->z}, {end->x, end->y, end->z}, {extent->x, extent->y, extent->z}, filter));
+                                                                                           ToGlm(*start), ToGlm(*end), ToGlm(*extent), filter));
     }
 
     static vke_component::NavMeshAgent *getAgent(uint32_t entity)
@@ -105,7 +108,7 @@ namespace vke_interop
         auto *agent = getAgent(entity);
         if (!agent)
             return 0;
-        auto result = agent->SetDestination({end->x, end->y, end->z}, {extent->x, extent->y, extent->z}, GetNavQueryFilter(reference));
+        auto result = agent->SetDestination(ToGlm(*end), ToGlm(*extent), GetNavQueryFilter(reference));
         return result && *result;
     }
 
@@ -129,7 +132,7 @@ namespace vke_interop
         glm::vec3 position;
         if (!agent || !agent->GetPositionSuggestion(pathCorner != 0, position))
             return 0;
-        *point = {position.x, position.y, position.z};
+        *point = ToInterop(position);
         return 1;
     }
 
@@ -213,10 +216,10 @@ namespace vke_interop
         const auto &filter = GetNavQueryFilter(reference);
         glm::vec3 projected;
         auto result = vke_navmesh::NavMeshManager::GetInstance()->SamplePosition(id,
-                                                                                 {position->x, position->y, position->z}, {extent->x, extent->y, extent->z}, projected, filter);
+                                                                                 ToGlm(*position), ToGlm(*extent), projected, filter);
         if (!result || !*result)
             return 0;
-        *point = {projected.x, projected.y, projected.z};
+        *point = ToInterop(projected);
         return 1;
     }
     int32_t VKE_INTEROP_CDECL NavRaycast(uint32_t id, const Vector3<float> *start, const Vector3<float> *end,
@@ -230,11 +233,11 @@ namespace vke_interop
         const auto &filter = GetNavQueryFilter(reference);
         vke_navmesh::NavRaycast hit;
         auto result = vke_navmesh::NavMeshManager::GetInstance()->Raycast(id,
-                                                                          {start->x, start->y, start->z}, {end->x, end->y, end->z}, {extent->x, extent->y, extent->z}, hit, filter);
+                                                                          ToGlm(*start), ToGlm(*end), ToGlm(*extent), hit, filter);
         if (!result || !*result)
             return 0;
-        *point = {hit.position.x, hit.position.y, hit.position.z};
-        *normal = {hit.normal.x, hit.normal.y, hit.normal.z};
+        *point = ToInterop(hit.position);
+        *normal = ToInterop(hit.normal);
         *blocked = hit.blocked;
         return 1;
     }
@@ -246,8 +249,8 @@ namespace vke_interop
             return 0;
         auto result = vke_navmesh::NavMeshManager::GetInstance()->AddObstacle(id,
                                                                               {static_cast<vke_navmesh::ObstacleShape>(shape),
-                                                                               {center->x, center->y, center->z},
-                                                                               {halfExtents->x, halfExtents->y, halfExtents->z},
+                                                                               ToGlm(*center),
+                                                                               ToGlm(*halfExtents),
                                                                                yRadians});
         if (!result)
         {

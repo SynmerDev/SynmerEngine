@@ -6,6 +6,7 @@
 #include <assimp/postprocess.h>
 #include <iostream>
 #include <fstream>
+#include <math/glm_assimp.hpp>
 
 static vke_common::Result<void> processNode(aiNode *node, const aiScene *scene,
                                             std::vector<vke_render::Vertex> &vertices, std::vector<uint32_t> &indices, std::vector<vke_render::MeshInfo> &infos);
@@ -85,16 +86,16 @@ static vke_common::Result<void> processMesh(aiMesh *mesh, const aiScene *scene,
 
     for (unsigned int i = 0; i < mesh->mNumVertices; i++)
     {
-        glm::vec3 pos(mesh->mVertices[i].x, mesh->mVertices[i].y, mesh->mVertices[i].z);
-        glm::vec3 T = glm::vec3(mesh->mTangents[i].x, mesh->mTangents[i].y, mesh->mTangents[i].z);
-        glm::vec3 B = glm::vec3(mesh->mBitangents[i].x, mesh->mBitangents[i].y, mesh->mBitangents[i].z);
-        glm::vec3 normal(mesh->mNormals[i].x, mesh->mNormals[i].y, mesh->mNormals[i].z);
+        const glm::vec3 pos = vke_math::ToGlm(mesh->mVertices[i]);
+        const glm::vec3 T = vke_math::ToGlm(mesh->mTangents[i]);
+        const glm::vec3 B = vke_math::ToGlm(mesh->mBitangents[i]);
+        const glm::vec3 normal = vke_math::ToGlm(mesh->mNormals[i]);
 
         float tw = (glm::dot(glm::cross(normal, T), B) < 0.0f) ? -1.0f : +1.0f;
         glm::vec4 tangent(T, tw);
         glm::vec2 texcoord(0, 0);
         if (mesh->mTextureCoords[0])
-            texcoord = glm::vec2(mesh->mTextureCoords[0][i].x, mesh->mTextureCoords[0][i].y);
+            texcoord = glm::vec2(vke_math::ToGlm(mesh->mTextureCoords[0][i]));
 
         vertices.emplace_back(pos, normal, tangent, texcoord);
     }

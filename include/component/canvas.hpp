@@ -3,6 +3,7 @@
 #include <component.hpp>
 #include <ui/text.hpp>
 #include <ui/button.hpp>
+#include <render/math_json.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>
 #include <climits>
@@ -39,8 +40,7 @@ namespace vke_component
         explicit CanvasData(const nlohmann::json &json)
             : sortOrder(json.value("sortOrder", int32_t{0}))
         {
-            if (json.contains("referenceResolution"))
-                referenceResolution = {json["referenceResolution"][0].get<float>(), json["referenceResolution"][1].get<float>()};
+            referenceResolution = json.value("referenceResolution", referenceResolution);
             if (json.contains("children"))
                 for (const auto &child : json["children"])
                     children.push_back(vke_ui::UINodeData::FromJSON(child));
@@ -111,7 +111,7 @@ namespace vke_component
 
         nlohmann::json ToJSON() const
         {
-            nlohmann::json json{{"type", vke_common::component_info::Canvas.jsonName}, {"mode", "screenSpace"}, {"sortOrder", sortOrder}, {"referenceResolution", {referenceResolution.x, referenceResolution.y}}, {"children", nlohmann::json::array()}};
+            nlohmann::json json{{"type", vke_common::component_info::Canvas.jsonName}, {"mode", "screenSpace"}, {"sortOrder", sortOrder}, {"referenceResolution", referenceResolution}, {"children", nlohmann::json::array()}};
             for (const auto &child : children)
                 json["children"].push_back(child->ToJSON());
             return json;

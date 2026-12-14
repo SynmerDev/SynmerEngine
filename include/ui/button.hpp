@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ui/image.hpp>
+#include <render/math_json.hpp>
 #include <array>
 
 namespace vke_ui
@@ -15,12 +16,9 @@ namespace vke_ui
         explicit UIButtonData(const nlohmann::json &json) : UIImageData(json)
         {
             hitTestEnabled = json.value("hitTestEnabled", true);
-            const char *names[] = {"hoverColor", "pressedColor", "disabledColor"};
-            glm::vec4 *colors[] = {&hoverColor, &pressedColor, &disabledColor};
-            for (int i = 0; i < 3; ++i)
-                if (json.contains(names[i]))
-                    for (int j = 0; j < 4; ++j)
-                        (*colors[i])[j] = json[names[i]][j].get<float>();
+            hoverColor = json.value("hoverColor", hoverColor);
+            pressedColor = json.value("pressedColor", pressedColor);
+            disabledColor = json.value("disabledColor", disabledColor);
         }
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
@@ -43,9 +41,9 @@ namespace vke_ui
         {
             auto json = UIImageData::ToJSON();
             json["type"] = "uiButton";
-            json["hoverColor"] = {hoverColor.r, hoverColor.g, hoverColor.b, hoverColor.a};
-            json["pressedColor"] = {pressedColor.r, pressedColor.g, pressedColor.b, pressedColor.a};
-            json["disabledColor"] = {disabledColor.r, disabledColor.g, disabledColor.b, disabledColor.a};
+            json["hoverColor"] = hoverColor;
+            json["pressedColor"] = pressedColor;
+            json["disabledColor"] = disabledColor;
             return json;
         }
     };

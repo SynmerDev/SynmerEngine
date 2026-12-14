@@ -3,6 +3,7 @@
 
 #include <component.hpp>
 #include <json_validation.hpp>
+#include <render/math_json.hpp>
 #include <utility>
 #include <render/render.hpp>
 #include <render/buffer.hpp>
@@ -59,7 +60,7 @@ namespace vke_component
         {
             if (json.contains("textureIndices"))
                 for (const auto &index : json["textureIndices"])
-                    textureIndices.emplace_back(index[0].get<int>(), index[1].get<int>(), index[2].get<int>(), 0);
+                    textureIndices.emplace_back(index.get<glm::ivec3>(), 0);
         }
         void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
         {
@@ -115,7 +116,7 @@ namespace vke_component
         {
             nlohmann::json indices = nlohmann::json::array();
             for (const glm::ivec4 &index : textureIndices)
-                indices.push_back({index.x, index.y, index.z});
+                indices.push_back(glm::ivec3(index));
             return {{"type", vke_common::component_info::RenderableObject.jsonName}, {"material", material.Handle()}, {"mesh", mesh.Handle()}, {"textureIndices", indices}, {"castsShadow", castsShadow}};
         }
     };

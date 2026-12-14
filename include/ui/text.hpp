@@ -2,6 +2,7 @@
 #define UI_TEXT_COMPONENT_H
 
 #include <ui/ui_renderable.hpp>
+#include <render/math_json.hpp>
 #include <ui/text_layout.hpp>
 #include <font.hpp>
 #include <asset/asset_manager.hpp>
@@ -80,12 +81,7 @@ namespace vke_ui
             const auto vertical = json.value("verticalAlignment", std::string("top"));
             layout.verticalAlignment = vertical == "top" ? TextVerticalAlignment::Top : vertical == "middle" ? TextVerticalAlignment::Middle
                                                                                                              : TextVerticalAlignment::Bottom;
-            if (json.contains("color"))
-            {
-                const auto &value = json["color"];
-                color = glm::vec4(value[0].get<float>(), value[1].get<float>(),
-                                  value[2].get<float>(), value[3].get<float>());
-            }
+            color = json.value("color", color);
         }
 
         UIType GetType() const override { return UIType::Text; }
@@ -162,7 +158,7 @@ namespace vke_ui
             constexpr const char *vertical[] = {"top", "middle", "bottom"};
             json["horizontalAlignment"] = horizontal[static_cast<int>(layout.horizontalAlignment)];
             json["verticalAlignment"] = vertical[static_cast<int>(layout.verticalAlignment)];
-            json["color"] = {color.r, color.g, color.b, color.a};
+            json["color"] = color;
             json["material"] = material.Handle();
             return json;
         }

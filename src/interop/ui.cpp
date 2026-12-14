@@ -3,14 +3,19 @@
 #include <ui/text.hpp>
 #include <algorithm>
 #include <cstring>
+#include <math/glm_interop.hpp>
 
 namespace vke_interop
 {
+    using vke_math::ToGlm;
+    using vke_math::ToInterop;
+
     static vke_component::Canvas *getCanvas(uint32_t entity)
     {
         auto *scene = vke_common::SceneManager::GetInstance();
         auto id = static_cast<entt::entity>(entity);
-        if (!scene->registry.valid(id) || scene->IsPendingDestroy(id)) return nullptr;
+        if (!scene->registry.valid(id) || scene->IsPendingDestroy(id))
+            return nullptr;
         return scene->registry.try_get<vke_component::Canvas>(id);
     }
 
@@ -29,7 +34,8 @@ namespace vke_interop
     uint64_t VKE_INTEROP_CDECL FindUIChild(uint32_t entity, uint64_t parent, const char *name, uint32_t length)
     {
         auto *canvas = getCanvas(entity);
-        if (!canvas || (!name && length)) return 0;
+        if (!canvas || (!name && length))
+            return 0;
         auto *node = canvas->Find(std::string_view(name ? name : "", length), parent);
         return node ? node->handle : 0;
     }
@@ -37,18 +43,22 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL GetUIChildCount(uint32_t entity, uint64_t parent)
     {
         auto *canvas = getCanvas(entity);
-        if (!canvas) return -1;
+        if (!canvas)
+            return -1;
         auto *node = canvas->Get(parent);
-        if (parent && !node) return -1;
+        if (parent && !node)
+            return -1;
         return static_cast<int32_t>((node ? node->children : canvas->GetChildren()).size());
     }
 
     uint64_t VKE_INTEROP_CDECL GetUIChild(uint32_t entity, uint64_t parent, uint32_t index)
     {
         auto *canvas = getCanvas(entity);
-        if (!canvas) return 0;
+        if (!canvas)
+            return 0;
         auto *node = canvas->Get(parent);
-        if (parent && !node) return 0;
+        if (parent && !node)
+            return 0;
         const auto &children = node ? node->children : canvas->GetChildren();
         return index < children.size() ? children[index]->handle : 0;
     }
@@ -56,7 +66,8 @@ namespace vke_interop
     uint64_t VKE_INTEROP_CDECL CreateUINode(uint32_t entity, uint64_t parent, int32_t type, const char *name, uint32_t length)
     {
         auto *canvas = getCanvas(entity);
-        if (!canvas || (!name && length)) return 0;
+        if (!canvas || (!name && length))
+            return 0;
         std::unique_ptr<vke_ui::UINodeData> data;
         switch (static_cast<vke_ui::UIType>(type))
         {
@@ -101,25 +112,27 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL GetUIRectTransform(uint32_t entity, uint64_t handle, UIRectTransform *value)
     {
         auto *node = getNode(entity, handle);
-        if (!node || !value) return 0;
+        if (!node || !value)
+            return 0;
         const auto &rect = node->rectTransform;
-        *value = {{rect.anchorMin.x, rect.anchorMin.y}, {rect.anchorMax.x, rect.anchorMax.y},
-                  {rect.offsetMin.x, rect.offsetMin.y}, {rect.offsetMax.x, rect.offsetMax.y},
-                  {rect.pivot.x, rect.pivot.y}, {rect.scale.x, rect.scale.y}, rect.rotation};
+        *value = {ToInterop(rect.anchorMin), ToInterop(rect.anchorMax),
+                  ToInterop(rect.offsetMin), ToInterop(rect.offsetMax),
+                  ToInterop(rect.pivot), ToInterop(rect.scale), rect.rotation};
         return 1;
     }
 
     int32_t VKE_INTEROP_CDECL SetUIRectTransform(uint32_t entity, uint64_t handle, const UIRectTransform *value)
     {
         auto *node = getNode(entity, handle);
-        if (!node || !value) return 0;
+        if (!node || !value)
+            return 0;
         vke_ui::RectTransform rect;
-        rect.anchorMin = {value->anchorMin.x, value->anchorMin.y};
-        rect.anchorMax = {value->anchorMax.x, value->anchorMax.y};
-        rect.offsetMin = {value->offsetMin.x, value->offsetMin.y};
-        rect.offsetMax = {value->offsetMax.x, value->offsetMax.y};
-        rect.pivot = {value->pivot.x, value->pivot.y};
-        rect.scale = {value->scale.x, value->scale.y};
+        rect.anchorMin = ToGlm(value->anchorMin);
+        rect.anchorMax = ToGlm(value->anchorMax);
+        rect.offsetMin = ToGlm(value->offsetMin);
+        rect.offsetMax = ToGlm(value->offsetMax);
+        rect.pivot = ToGlm(value->pivot);
+        rect.scale = ToGlm(value->scale);
         rect.rotation = value->rotation;
         return node->SetRectTransform(rect).has_value();
     }
@@ -127,18 +140,20 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL GetUIResolvedSize(uint32_t entity, uint64_t handle, Vector2<float> *value)
     {
         auto *canvas = getCanvas(entity);
-        if (!canvas || !value) return 0;
+        if (!canvas || !value)
+            return 0;
         auto *node = canvas->Get(handle);
-        if (handle && !node) return 0;
-        const auto &size = node ? node->resolvedSize : canvas->GetResolvedSize();
-        *value = {size.x, size.y};
+        if (handle && !node)
+            return 0;
+        *value = ToInterop(node ? node->resolvedSize : canvas->GetResolvedSize());
         return 1;
     }
 
     int32_t VKE_INTEROP_CDECL GetUISelfLayout(uint32_t entity, uint64_t handle, UISelfLayoutOptions *value)
     {
         auto *node = getNode(entity, handle);
-        if (!node || !value) return 0;
+        if (!node || !value)
+            return 0;
         const auto &options = node->GetSelfLayout();
         *value = {static_cast<int32_t>(options.width), static_cast<int32_t>(options.height), options.ignoreLayout ? 1 : 0};
         return 1;
@@ -147,7 +162,8 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL SetUISelfLayout(uint32_t entity, uint64_t handle, const UISelfLayoutOptions *value)
     {
         auto *node = getNode(entity, handle);
-        if (!node || !value) return 0;
+        if (!node || !value)
+            return 0;
         vke_ui::UISelfLayoutOptions options;
         options.width = static_cast<vke_ui::SizeMode>(value->width);
         options.height = static_cast<vke_ui::SizeMode>(value->height);
@@ -158,20 +174,22 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL GetUIGroupLayout(uint32_t entity, uint64_t handle, UIGroupLayoutOptions *value)
     {
         auto *node = getNode(entity, handle);
-        if (!node || !value) return 0;
+        if (!node || !value)
+            return 0;
         const auto &options = node->GetGroupLayout();
-        *value = {static_cast<int32_t>(options.direction), {options.padding.x, options.padding.y, options.padding.z, options.padding.w},
-            options.spacing, static_cast<int32_t>(options.mainAlignment), static_cast<int32_t>(options.crossAlignment)};
+        *value = {static_cast<int32_t>(options.direction), ToInterop(options.padding),
+                  options.spacing, static_cast<int32_t>(options.mainAlignment), static_cast<int32_t>(options.crossAlignment)};
         return 1;
     }
 
     int32_t VKE_INTEROP_CDECL SetUIGroupLayout(uint32_t entity, uint64_t handle, const UIGroupLayoutOptions *value)
     {
         auto *node = getNode(entity, handle);
-        if (!node || !value) return 0;
+        if (!node || !value)
+            return 0;
         vke_ui::UIGroupLayoutOptions options;
         options.direction = static_cast<vke_ui::LayoutDirection>(value->direction);
-        options.padding = {value->padding.x, value->padding.y, value->padding.z, value->padding.w};
+        options.padding = ToGlm(value->padding);
         options.spacing = value->spacing;
         options.mainAlignment = static_cast<vke_ui::LayoutAlignment>(value->mainAlignment);
         options.crossAlignment = static_cast<vke_ui::LayoutAlignment>(value->crossAlignment);
@@ -181,22 +199,23 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL GetCanvasReferenceResolution(uint32_t entity, Vector2<float> *value)
     {
         auto *canvas = getCanvas(entity);
-        if (!canvas || !value) return 0;
-        const auto &size = canvas->GetReferenceResolution();
-        *value = {size.x, size.y};
+        if (!canvas || !value)
+            return 0;
+        *value = ToInterop(canvas->GetReferenceResolution());
         return 1;
     }
 
     int32_t VKE_INTEROP_CDECL SetCanvasReferenceResolution(uint32_t entity, const Vector2<float> *value)
     {
         auto *canvas = getCanvas(entity);
-        return canvas && value && canvas->SetReferenceResolution({value->x, value->y}).has_value();
+        return canvas && value && canvas->SetReferenceResolution(ToGlm(*value)).has_value();
     }
 
     int32_t VKE_INTEROP_CDECL GetCanvasSortOrder(uint32_t entity, int32_t *value)
     {
         auto *canvas = getCanvas(entity);
-        if (!canvas || !value) return 0;
+        if (!canvas || !value)
+            return 0;
         *value = canvas->sortOrder;
         return 1;
     }
@@ -204,7 +223,8 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL SetCanvasSortOrder(uint32_t entity, int32_t value)
     {
         auto *canvas = getCanvas(entity);
-        if (!canvas) return 0;
+        if (!canvas)
+            return 0;
         canvas->sortOrder = value;
         return 1;
     }
@@ -224,7 +244,8 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL GetUITextLayoutOptions(uint32_t entity, uint64_t handle, UITextLayoutOptions *value)
     {
         auto *text = getText(entity, handle);
-        if (!text || !value) return 0;
+        if (!text || !value)
+            return 0;
         const auto &options = text->GetLayoutOptions();
         *value = {options.fontSize, static_cast<int32_t>(options.horizontalAlignment),
                   static_cast<int32_t>(options.verticalAlignment), options.wordWrap};
@@ -234,46 +255,53 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL SetUITextLayoutOptions(uint32_t entity, uint64_t handle, const UITextLayoutOptions *value)
     {
         auto *text = getText(entity, handle);
-        if (!text || !value || (value->wordWrap != 0 && value->wordWrap != 1)) return 0;
+        if (!text || !value || (value->wordWrap != 0 && value->wordWrap != 1))
+            return 0;
         return text->SetLayoutOptions({value->fontSize,
-            static_cast<vke_ui::TextHorizontalAlignment>(value->horizontalAlignment),
-            static_cast<vke_ui::TextVerticalAlignment>(value->verticalAlignment), value->wordWrap != 0}).has_value();
+                                       static_cast<vke_ui::TextHorizontalAlignment>(value->horizontalAlignment),
+                                       static_cast<vke_ui::TextVerticalAlignment>(value->verticalAlignment), value->wordWrap != 0})
+            .has_value();
     }
 
     int32_t VKE_INTEROP_CDECL MeasureUIText(uint32_t entity, uint64_t handle, float maxWidth, Vector2<float> *value)
     {
         auto *text = getText(entity, handle);
-        if (!text || !value) return 0;
+        if (!text || !value)
+            return 0;
         // -1 is the ABI's unconstrained measurement sentinel.
         auto size = maxWidth == -1 ? vke_common::Result<glm::vec2>(text->Measure()) : text->Measure(maxWidth);
-        if (!size) return 0;
-        *value = {size->x, size->y};
+        if (!size)
+            return 0;
+        *value = ToInterop(*size);
         return 1;
     }
 
     int32_t VKE_INTEROP_CDECL GetUITextSize(uint32_t entity, uint64_t handle, Vector2<float> *value)
     {
         auto *text = getText(entity, handle);
-        if (!text || !value) return 0;
-        const auto size = text->GetTextSize();
-        *value = {size.x, size.y};
+        if (!text || !value)
+            return 0;
+        *value = ToInterop(text->GetTextSize());
         return 1;
     }
 
     int32_t VKE_INTEROP_CDECL GetUITextText(uint32_t entity, uint64_t handle, char *buffer, uint32_t length)
     {
         auto *text = getText(entity, handle);
-        if (!text || (!buffer && length)) return -1;
+        if (!text || (!buffer && length))
+            return -1;
         const auto &value = text->GetText();
         const auto written = std::min(length, static_cast<uint32_t>(value.size()));
-        if (written) std::memcpy(buffer, value.data(), written);
+        if (written)
+            std::memcpy(buffer, value.data(), written);
         return static_cast<int32_t>(written);
     }
 
     int32_t VKE_INTEROP_CDECL SetUITextText(uint32_t entity, uint64_t handle, const char *value, uint32_t length)
     {
         auto *text = getText(entity, handle);
-        if (!text || (!value && length) || length > INT32_MAX) return 0;
+        if (!text || (!value && length) || length > INT32_MAX)
+            return 0;
         text->SetText(std::string_view(value ? value : "", length));
         return 1;
     }
@@ -281,17 +309,18 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL GetUITextColor(uint32_t entity, uint64_t handle, Vector4<float> *color)
     {
         auto *text = getText(entity, handle);
-        if (!text || !color) return 0;
-        const auto &value = text->GetColor();
-        *color = {value.r, value.g, value.b, value.a};
+        if (!text || !color)
+            return 0;
+        *color = ToInterop(text->GetColor());
         return 1;
     }
 
     int32_t VKE_INTEROP_CDECL SetUITextColor(uint32_t entity, uint64_t handle, const Vector4<float> *color)
     {
         auto *text = getText(entity, handle);
-        if (!text || !color) return 0;
-        text->SetColor({color->x, color->y, color->z, color->w});
+        if (!text || !color)
+            return 0;
+        text->SetColor(ToGlm(*color));
         return 1;
     }
 
@@ -304,7 +333,8 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL GetUIImageTexture(uint32_t entity, uint64_t handle, uint64_t *value)
     {
         auto *image = getImage(entity, handle);
-        if (!image || !value) return 0;
+        if (!image || !value)
+            return 0;
         *value = image->GetTexture();
         return 1;
     }
@@ -318,37 +348,38 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL GetUIImageColor(uint32_t entity, uint64_t handle, Vector4<float> *value)
     {
         auto *image = getImage(entity, handle);
-        if (!image || !value) return 0;
-        const auto &color = image->GetColor();
-        *value = {color.r, color.g, color.b, color.a};
+        if (!image || !value)
+            return 0;
+        *value = ToInterop(image->GetColor());
         return 1;
     }
 
     int32_t VKE_INTEROP_CDECL SetUIImageColor(uint32_t entity, uint64_t handle, const Vector4<float> *value)
     {
         auto *image = getImage(entity, handle);
-        return image && value && image->SetColor({value->x, value->y, value->z, value->w}).has_value();
+        return image && value && image->SetColor(ToGlm(*value)).has_value();
     }
 
     int32_t VKE_INTEROP_CDECL GetUIImageUVRect(uint32_t entity, uint64_t handle, Vector4<float> *value)
     {
         auto *image = getImage(entity, handle);
-        if (!image || !value) return 0;
-        const auto &uv = image->GetUVRect();
-        *value = {uv.x, uv.y, uv.z, uv.w};
+        if (!image || !value)
+            return 0;
+        *value = ToInterop(image->GetUVRect());
         return 1;
     }
 
     int32_t VKE_INTEROP_CDECL SetUIImageUVRect(uint32_t entity, uint64_t handle, const Vector4<float> *value)
     {
         auto *image = getImage(entity, handle);
-        return image && value && image->SetUVRect({value->x, value->y, value->z, value->w}).has_value();
+        return image && value && image->SetUVRect(ToGlm(*value)).has_value();
     }
 
     int32_t VKE_INTEROP_CDECL GetUIImagePreserveAspect(uint32_t entity, uint64_t handle, int32_t *value)
     {
         auto *image = getImage(entity, handle);
-        if (!image || !value) return 0;
+        if (!image || !value)
+            return 0;
         *value = image->GetPreserveAspect();
         return 1;
     }
@@ -356,7 +387,8 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL SetUIImagePreserveAspect(uint32_t entity, uint64_t handle, int32_t value)
     {
         auto *image = getImage(entity, handle);
-        if (!image || (value != 0 && value != 1)) return 0;
+        if (!image || (value != 0 && value != 1))
+            return 0;
         image->SetPreserveAspect(value != 0);
         return 1;
     }
@@ -364,7 +396,8 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL GetUIInteraction(uint32_t entity, uint64_t handle, int32_t *value)
     {
         auto *node = getNode(entity, handle);
-        if (!node || !value) return 0;
+        if (!node || !value)
+            return 0;
         *value = (node->GetHitTestEnabled() ? 1 : 0) | (node->GetInteractable() ? 2 : 0) |
                  (node->IsHovered() ? 4 : 0) | (node->IsPressed() ? 8 : 0);
         return 1;
@@ -373,7 +406,8 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL SetUIInteraction(uint32_t entity, uint64_t handle, int32_t value)
     {
         auto *node = getNode(entity, handle);
-        if (!node || value < 0 || value > 3) return 0;
+        if (!node || value < 0 || value > 3)
+            return 0;
         node->SetHitTestEnabled((value & 1) != 0);
         node->SetInteractable((value & 2) != 0);
         return 1;
@@ -382,16 +416,17 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL GetUIButtonColor(uint32_t entity, uint64_t handle, int32_t state, Vector4<float> *value)
     {
         auto *node = getNode(entity, handle);
-        if (!node || node->GetType() != vke_ui::UIType::Button || state < 0 || state > 3 || !value) return 0;
-        const auto color = static_cast<vke_ui::UIButton *>(node)->GetStateColor(state);
-        *value = {color.r, color.g, color.b, color.a};
+        if (!node || node->GetType() != vke_ui::UIType::Button || state < 0 || state > 3 || !value)
+            return 0;
+        *value = ToInterop(static_cast<vke_ui::UIButton *>(node)->GetStateColor(state));
         return 1;
     }
 
     int32_t VKE_INTEROP_CDECL SetUIButtonColor(uint32_t entity, uint64_t handle, int32_t state, const Vector4<float> *value)
     {
         auto *node = getNode(entity, handle);
-        if (!node || node->GetType() != vke_ui::UIType::Button || state < 0 || state > 3 || !value) return 0;
-        return static_cast<vke_ui::UIButton *>(node)->SetStateColor(state, {value->x, value->y, value->z, value->w}).has_value();
+        if (!node || node->GetType() != vke_ui::UIType::Button || state < 0 || state > 3 || !value)
+            return 0;
+        return static_cast<vke_ui::UIButton *>(node)->SetStateColor(state, ToGlm(*value)).has_value();
     }
 }

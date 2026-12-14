@@ -6,7 +6,7 @@
 #include <tools/mesh_conversion.hpp>
 #include <render/push_constant.hpp>
 #include <tinygltf/tiny_gltf.h>
-#include <nlohmann/json.hpp>
+#include <render/math_json.hpp>
 
 #include <glm/gtx/matrix_decompose.hpp>
 #include <glm/gtx/norm.hpp>
@@ -443,9 +443,9 @@ namespace
     json TransformJSON(const TransformData &transform)
     {
         return {
-            {"pos", {transform.position.x, transform.position.y, transform.position.z}},
-            {"scl", {transform.scale.x, transform.scale.y, transform.scale.z}},
-            {"rot", {transform.rotation.x, transform.rotation.y, transform.rotation.z, transform.rotation.w}}};
+            {"pos", transform.position},
+            {"scl", transform.scale},
+            {"rot", transform.rotation}};
     }
 
     VkFilter TextureFilter(int filter)
@@ -1062,7 +1062,7 @@ bool Converter::ExportMaterial(int materialIndex, uint64_t &out)
                                      {"offset", materialOffset},
                                      {"component_cnt", 4},
                                      {"component_type", "float"},
-                                     {"data", {baseColor[0], baseColor[1], baseColor[2], baseColor[3]}}},
+                                     {"data", baseColor}},
                                     {{"name", "materialFactors"},
                                      {"offset", materialOffset + 16},
                                      {"component_cnt", 4},
@@ -1189,7 +1189,7 @@ bool Converter::WriteScene(size_t sceneIndex)
         {
             const tinygltf::Light &light = model.lights[node.light];
             const json color = light.color.size() == 3
-                                   ? json::array({light.color[0], light.color[1], light.color[2]})
+                                   ? json(light.color)
                                    : json::array({1.0, 1.0, 1.0});
             if (light.type == "directional")
                 components.push_back({{"type", "directionalLight"},

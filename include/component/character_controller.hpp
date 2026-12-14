@@ -10,6 +10,7 @@
 #include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/ShapeFilter.h>
 #include <memory>
+#include <math/glm_jolt.hpp>
 
 namespace vke_component
 {
@@ -139,8 +140,8 @@ namespace vke_component
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
             character = new JPH::CharacterVirtual(settings,
-                                                  JPH::RVec3(position.x, position.y, position.z),
-                                                  JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w),
+                                                  vke_math::ToJoltRVec3(position),
+                                                  vke_math::ToJoltQuat(rotation),
                                                   static_cast<uint64_t>(entity),
                                                   &vke_physics::PhysicsManager::GetPhysicsSystem());
         }
@@ -168,7 +169,7 @@ namespace vke_component
         {
             if (velocity.y > 0.0f && desiredVelocity.GetY() <= 0.0f)
                 verticalVelocity = velocity.y;
-            desiredVelocity = JPH::Vec3(velocity.x, velocity.y, velocity.z);
+            desiredVelocity = vke_math::ToJoltVec3(velocity);
         }
 
         glm::vec3 GetLinearVelocity() const
@@ -177,7 +178,7 @@ namespace vke_component
                 return glm::vec3(0.0f);
 
             const JPH::Vec3 velocity = character->GetLinearVelocity();
-            return glm::vec3(velocity.GetX(), velocity.GetY(), velocity.GetZ());
+            return vke_math::ToGlm(velocity);
         }
 
         bool IsGrounded() const
@@ -227,8 +228,8 @@ namespace vke_component
 
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
-            character->SetPosition(JPH::RVec3(position.x, position.y, position.z));
-            character->SetRotation(JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w));
+            character->SetPosition(vke_math::ToJoltRVec3(position));
+            character->SetRotation(vke_math::ToJoltQuat(rotation));
         }
     };
 }

@@ -1,5 +1,6 @@
 #include <editor/editor.hpp>
 #include <component/catalog.hpp>
+#include <math/glm_jolt.hpp>
 
 namespace vke_editor
 {
@@ -16,26 +17,27 @@ namespace vke_editor
                 return ImGui::InputScalar(name, sizeof(T) == 8 ? ImGuiDataType_U64 : ImGuiDataType_U32, &value, nullptr, nullptr, nullptr);
             else if constexpr (std::is_same_v<T, JPH::Vec3>)
             {
-                float v[] = {value.GetX(), value.GetY(), value.GetZ()};
-                if (!ImGui::InputFloat3(name, v, "%.3f"))
+                auto v = vke_math::ToGlm(value);
+                if (!ImGui::InputFloat3(name, &v.x, "%.3f"))
                     return false;
-                value = T(v[0], v[1], v[2]);
+                value = vke_math::ToJoltVec3(v);
                 return true;
             }
             else if constexpr (std::is_same_v<T, JPH::RVec3>)
             {
-                double v[] = {value.GetX(), value.GetY(), value.GetZ()};
-                if (!ImGui::InputScalarN(name, ImGuiDataType_Double, v, 3, nullptr, nullptr, "%.6f"))
+                JPH::Double3 v;
+                value.StoreDouble3(&v);
+                if (!ImGui::InputScalarN(name, ImGuiDataType_Double, &v.x, 3, nullptr, nullptr, "%.6f"))
                     return false;
-                value = T(v[0], v[1], v[2]);
+                value = T(v);
                 return true;
             }
             else if constexpr (std::is_same_v<T, JPH::Quat>)
             {
-                float v[] = {value.GetX(), value.GetY(), value.GetZ(), value.GetW()};
-                if (!ImGui::InputFloat4(name, v, "%.3f"))
+                auto v = vke_math::ToGlmVec4(value);
+                if (!ImGui::InputFloat4(name, &v.x, "%.3f"))
                     return false;
-                const JPH::Quat q(v[0], v[1], v[2], v[3]);
+                const auto q = vke_math::ToJoltQuat(v);
                 value = q.LengthSq() > 0 ? q.Normalized() : q;
                 return true;
             }

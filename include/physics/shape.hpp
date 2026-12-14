@@ -2,6 +2,7 @@
 #define PHYSICS_SHAPE_H
 
 #include <json_validation.hpp>
+#include <render/math_json.hpp>
 #include <physics/physics.hpp>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
@@ -15,6 +16,7 @@
 #include <vector>
 #include <bit>
 #include <optional>
+#include <math/glm_jolt.hpp>
 
 namespace vke_physics
 {
@@ -112,10 +114,7 @@ namespace vke_physics
                 radius = json["radius"];
                 break;
             case PHYSICS_SHAPE_BOX:
-                halfExtent = glm::vec3(
-                    json["halfExtent"][0].get<float>(),
-                    json["halfExtent"][1].get<float>(),
-                    json["halfExtent"][2].get<float>());
+                json["halfExtent"].get_to(halfExtent);
                 break;
             case PHYSICS_SHAPE_CAPSULE:
             case PHYSICS_SHAPE_CYLINDER:
@@ -123,24 +122,12 @@ namespace vke_physics
                 radius = json["radius"];
                 break;
             case PHYSICS_SHAPE_TRIANGLE:
-                v1 = glm::vec3(
-                    json["v1"][0].get<float>(),
-                    json["v1"][1].get<float>(),
-                    json["v1"][2].get<float>());
-                v2 = glm::vec3(
-                    json["v2"][0].get<float>(),
-                    json["v2"][1].get<float>(),
-                    json["v2"][2].get<float>());
-                v3 = glm::vec3(
-                    json["v3"][0].get<float>(),
-                    json["v3"][1].get<float>(),
-                    json["v3"][2].get<float>());
+                json["v1"].get_to(v1);
+                json["v2"].get_to(v2);
+                json["v3"].get_to(v3);
                 break;
             case PHYSICS_SHAPE_PLANE:
-                normal = glm::vec3(
-                    json["normal"][0].get<float>(),
-                    json["normal"][1].get<float>(),
-                    json["normal"][2].get<float>());
+                json["normal"].get_to(normal);
                 c = json["c"];
                 break;
             case PHYSICS_SHAPE_MESH:
@@ -151,8 +138,8 @@ namespace vke_physics
                 for (const auto &child : json["children"])
                 {
                     PhyscisShapeData data(child["shape"]);
-                    data.position = {child["position"][0], child["position"][1], child["position"][2]};
-                    data.rotation = {child["rotation"][0], child["rotation"][1], child["rotation"][2], child["rotation"][3]};
+                    child["position"].get_to(data.position);
+                    child["rotation"].get_to(data.rotation);
                     children.push_back(std::move(data));
                 }
                 break;
@@ -170,7 +157,7 @@ namespace vke_physics
                 json["radius"] = radius;
                 break;
             case PHYSICS_SHAPE_BOX:
-                json["halfExtent"] = {halfExtent.x, halfExtent.y, halfExtent.z};
+                json["halfExtent"] = halfExtent;
                 break;
             case PHYSICS_SHAPE_CAPSULE:
             case PHYSICS_SHAPE_CYLINDER:
@@ -178,12 +165,12 @@ namespace vke_physics
                 json["halfHeight"] = halfHeight;
                 break;
             case PHYSICS_SHAPE_TRIANGLE:
-                json["v1"] = {v1.x, v1.y, v1.z};
-                json["v2"] = {v2.x, v2.y, v2.z};
-                json["v3"] = {v3.x, v3.y, v3.z};
+                json["v1"] = v1;
+                json["v2"] = v2;
+                json["v3"] = v3;
                 break;
             case PHYSICS_SHAPE_PLANE:
-                json["normal"] = {normal.x, normal.y, normal.z};
+                json["normal"] = normal;
                 json["c"] = c;
                 break;
             case PHYSICS_SHAPE_MESH:
@@ -193,7 +180,7 @@ namespace vke_physics
             case PHYSICS_SHAPE_COMPOUND:
                 json["children"] = nlohmann::json::array();
                 for (const auto &child : children)
-                    json["children"].push_back({{"shape", child.ToJSON()}, {"position", {child.position.x, child.position.y, child.position.z}}, {"rotation", {child.rotation.x, child.rotation.y, child.rotation.z, child.rotation.w}}});
+                    json["children"].push_back({{"shape", child.ToJSON()}, {"position", child.position}, {"rotation", child.rotation}});
                 break;
             default:
                 break;
@@ -260,8 +247,7 @@ namespace vke_physics
                 shapeRef = new JPH::SphereShape(data.radius);
                 break;
             case PHYSICS_SHAPE_BOX:
-                shapeRef = new JPH::BoxShape(
-                    JPH::Vec3Arg(data.halfExtent.x, data.halfExtent.y, data.halfExtent.z));
+                shapeRef = new JPH::BoxShape(vke_math::ToJoltVec3(data.halfExtent));
                 break;
             case PHYSICS_SHAPE_CAPSULE:
                 shapeRef = new JPH::CapsuleShape(data.halfHeight, data.radius);
@@ -271,13 +257,13 @@ namespace vke_physics
                 break;
             case PHYSICS_SHAPE_TRIANGLE:
                 shapeRef = new JPH::TriangleShape(
-                    JPH::Vec3Arg(data.v1.x, data.v1.y, data.v1.z),
-                    JPH::Vec3Arg(data.v2.x, data.v2.y, data.v2.z),
-                    JPH::Vec3Arg(data.v3.x, data.v3.y, data.v3.z));
+                    vke_math::ToJoltVec3(data.v1),
+                    vke_math::ToJoltVec3(data.v2),
+                    vke_math::ToJoltVec3(data.v3));
                 break;
             case PHYSICS_SHAPE_PLANE:
                 shapeRef = new JPH::PlaneShape(
-                    JPH::Plane(JPH::Vec3Arg(data.normal.x, data.normal.y, data.normal.z), data.c));
+                    JPH::Plane(vke_math::ToJoltVec3(data.normal), data.c));
                 break;
             case PHYSICS_SHAPE_COMPOUND:
             {
@@ -285,8 +271,8 @@ namespace vke_physics
                 for (const auto &child : data.children)
                 {
                     PhyscisShape shape(child);
-                    settings.AddShape(JPH::Vec3(child.position.x, child.position.y, child.position.z),
-                                      JPH::Quat(child.rotation.x, child.rotation.y, child.rotation.z, child.rotation.w).Normalized(), shape.shapeRef);
+                    settings.AddShape(vke_math::ToJoltVec3(child.position),
+                                      vke_math::ToJoltQuat(child.rotation).Normalized(), shape.shapeRef);
                 }
                 auto result = settings.Create();
                 VKE_FATAL_IF(result.HasError(), "Failed to create compound shape: {}", result.GetError().c_str())
@@ -315,7 +301,7 @@ namespace vke_physics
             {
                 const JPH::Vec3 extent =
                     static_cast<const JPH::BoxShape *>(shapeRef.GetPtr())->GetHalfExtent();
-                data.halfExtent = {extent.GetX(), extent.GetY(), extent.GetZ()};
+                data.halfExtent = vke_math::ToGlm(extent);
                 break;
             }
             case PHYSICS_SHAPE_CAPSULE:
@@ -338,20 +324,16 @@ namespace vke_physics
             {
                 const auto *triangle =
                     static_cast<const JPH::TriangleShape *>(shapeRef.GetPtr());
-                const JPH::Vec3 vertex1 = triangle->GetVertex1();
-                const JPH::Vec3 vertex2 = triangle->GetVertex2();
-                const JPH::Vec3 vertex3 = triangle->GetVertex3();
-                data.v1 = {vertex1.GetX(), vertex1.GetY(), vertex1.GetZ()};
-                data.v2 = {vertex2.GetX(), vertex2.GetY(), vertex2.GetZ()};
-                data.v3 = {vertex3.GetX(), vertex3.GetY(), vertex3.GetZ()};
+                data.v1 = vke_math::ToGlm(triangle->GetVertex1());
+                data.v2 = vke_math::ToGlm(triangle->GetVertex2());
+                data.v3 = vke_math::ToGlm(triangle->GetVertex3());
                 break;
             }
             case PHYSICS_SHAPE_PLANE:
             {
                 const JPH::Plane plane =
                     static_cast<const JPH::PlaneShape *>(shapeRef.GetPtr())->GetPlane();
-                const JPH::Vec3 normal = plane.GetNormal();
-                data.normal = {normal.GetX(), normal.GetY(), normal.GetZ()};
+                data.normal = vke_math::ToGlm(plane.GetNormal());
                 data.c = plane.GetConstant();
                 break;
             }
@@ -364,8 +346,8 @@ namespace vke_physics
                     PhyscisShape(child.mShape).FillData(childData);
                     const auto rotation = child.GetRotation();
                     const auto position = child.GetPositionCOM() + compound->GetCenterOfMass() - rotation * child.mShape->GetCenterOfMass();
-                    childData.position = {position.GetX(), position.GetY(), position.GetZ()};
-                    childData.rotation = {rotation.GetX(), rotation.GetY(), rotation.GetZ(), rotation.GetW()};
+                    childData.position = vke_math::ToGlm(position);
+                    childData.rotation = vke_math::ToGlmVec4(rotation);
                     data.children.push_back(std::move(childData));
                 }
                 break;

@@ -1,5 +1,6 @@
 #include <component/catalog.hpp>
 #include <component/rigidbody.hpp>
+#include <physics/math_json.hpp>
 #include <Jolt/Physics/Body/BodyLockMulti.h>
 #include <scene.hpp>
 #include <algorithm>
@@ -18,6 +19,14 @@ namespace vke_component
             {
                 if (auto field = json.find(key); field != json.end())
                     field->get_to(value);
+            };
+        }
+
+        auto WriteFields(JSON &json)
+        {
+            return [&json](const char *key, const auto &value)
+            {
+                json[key] = value;
             };
         }
 
@@ -48,39 +57,6 @@ namespace vke_component
             field("targetOrientation", s.targetOrientation);
             field("targetVelocity", s.targetVelocity);
             field("targetAngularVelocity", s.targetAngularVelocity);
-        }
-
-        template <typename T>
-        JSON WriteValue(const T &value)
-        {
-            if constexpr (std::is_array_v<T>)
-            {
-                auto json = JSON::array();
-                for (const auto &v : value)
-                    json.push_back(WriteValue(v));
-                return json;
-            }
-            else if constexpr (std::is_enum_v<T>)
-                return static_cast<uint32_t>(value);
-            else if constexpr (std::is_arithmetic_v<T>)
-                return value;
-            else if constexpr (std::is_same_v<T, JPH::Vec3> || std::is_same_v<T, JPH::RVec3>)
-                return JSON::array({value.GetX(), value.GetY(), value.GetZ()});
-            else if constexpr (std::is_same_v<T, JPH::Quat>)
-                return JSON::array({value.GetX(), value.GetY(), value.GetZ(), value.GetW()});
-            else
-            {
-                auto json = JSON::object();
-                auto field = [&](const char *name, const auto &v)
-                { json[name] = WriteValue(v); };
-                if constexpr (std::is_same_v<T, JPH::SpringSettings>)
-                    VisitSpring(value, field);
-                else if constexpr (std::is_same_v<T, JPH::MotorSettings>)
-                    VisitMotor(value, field);
-                else
-                    VisitDrive(value, field);
-                return json;
-            }
         }
 
         template <typename T>
@@ -203,21 +179,17 @@ namespace vke_component
 
 namespace JPH
 {
-    static void from_json(const nlohmann::json &json, Vec3 &value)
+    static void to_json(nlohmann::json &json, const SpringSettings &value)
     {
-        value = Vec3(json[0].get<float>(), json[1].get<float>(), json[2].get<float>());
-    }
-    static void from_json(const nlohmann::json &json, DVec3 &value)
-    {
-        value = DVec3(json[0].get<double>(), json[1].get<double>(), json[2].get<double>());
-    }
-    static void from_json(const nlohmann::json &json, Quat &value)
-    {
-        value = Quat(json[0].get<float>(), json[1].get<float>(), json[2].get<float>(), json[3].get<float>());
+        vke_component::VisitSpring(value, vke_component::WriteFields(json));
     }
     static void from_json(const nlohmann::json &json, SpringSettings &value)
     {
         vke_component::VisitSpring(value, vke_component::ReadFields(json));
+    }
+    static void to_json(nlohmann::json &json, const MotorSettings &value)
+    {
+        vke_component::VisitMotor(value, vke_component::WriteFields(json));
     }
     static void from_json(const nlohmann::json &json, MotorSettings &value)
     {
@@ -227,6 +199,10 @@ namespace JPH
 
 namespace vke_component
 {
+    static void to_json(JSON &json, const JointMotorData &value)
+    {
+        VisitDrive(value, WriteFields(json));
+    }
     static void from_json(const JSON &json, JointMotorData &value)
     {
         VisitDrive(value, ReadFields(json));
@@ -293,10 +269,9 @@ namespace vke_component
             json["joint1"] = id(joint1);
             json["joint2"] = id(joint2);
         }
-        VisitJointSettings(settings, [&](const char *key, const auto &value)
-                           { json["settings"][key] = WriteValue(value); });
+        VisitJointSettings(settings, WriteFields(json["settings"]));
         if constexpr (Settings::HasMotor)
-            json["motor"] = WriteValue(this->GetMotor());
+            json["motor"] = this->GetMotor();
         return json;
     }
 

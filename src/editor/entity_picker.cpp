@@ -3,9 +3,9 @@
 #include <scene.hpp>
 #include <component/renderable_object.hpp>
 #include <component/skeleton_animator.hpp>
-#include <glm/gtc/type_ptr.hpp>
 #include <cstddef>
 #include <cstring>
+#include <math/glm_ozz.hpp>
 
 namespace vke_editor
 {
@@ -121,8 +121,7 @@ namespace vke_editor
             draws.push_back({entity, animator.renderUnit->mesh.get(), animator.renderUnit->modelMatrix, true, offset});
             joints.resize(joints.size() + pose.size());
             for (size_t i = 0; i < pose.size(); ++i)
-                for (int column = 0; column < 4; ++column)
-                    ozz::math::StorePtrU(pose[i].cols[column], glm::value_ptr(joints[offset + i]) + column * 4);
+                joints[offset + i] = vke_math::ToGlm(pose[i]);
         }
         if (draws.empty())
             return entt::null;

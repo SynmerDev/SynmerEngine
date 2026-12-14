@@ -5,13 +5,16 @@
 #include <input.hpp>
 #include <time.hpp>
 #include <engine_state.hpp>
-#include <interop/math.hpp>
 #include <interop/native.hpp>
 #include <logger.hpp>
 #include <scene.hpp>
+#include <math/glm_interop.hpp>
 
 namespace vke_interop
 {
+    using vke_math::ToGlm;
+    using vke_math::ToInterop;
+
     static inline entt::entity GetEntity(uint32_t entity)
     {
         entt::entity ent = static_cast<entt::entity>(entity);
@@ -21,31 +24,6 @@ namespace vke_interop
     static vke_common::Transform &GetTransform(uint32_t entity)
     {
         return vke_common::SceneManager::GetInstance()->registry.get<vke_common::Transform>(GetEntity(entity));
-    }
-
-    static glm::vec3 ToGlm(const Vector3<float> &value)
-    {
-        return glm::vec3(value.x, value.y, value.z);
-    }
-
-    static glm::quat ToGlm(const Quaternion<float> &value)
-    {
-        return glm::normalize(glm::quat(value.w, value.x, value.y, value.z));
-    }
-
-    static Vector3<float> ToInterop(const glm::vec3 &value)
-    {
-        return Vector3<float>{value.x, value.y, value.z};
-    }
-
-    static Vector2<float> ToInterop(const glm::vec2 &value)
-    {
-        return Vector2<float>{value.x, value.y};
-    }
-
-    static Quaternion<float> ToInterop(const glm::quat &value)
-    {
-        return Quaternion<float>{value.x, value.y, value.z, value.w};
     }
 
     static void VKE_INTEROP_CDECL GetTransformLocalPosition(uint32_t entity, Vector3<float> *position)
@@ -287,7 +265,7 @@ namespace vke_interop
         options.parent = static_cast<entt::entity>(parent);
         options.rootTransform = vke_common::TransformData{};
         options.rootTransform->localPosition = ToGlm(*position);
-        options.rootTransform->localRotation = ToGlm(*rotation);
+        options.rootTransform->localRotation = glm::normalize(ToGlm(*rotation));
         options.rootTransform->localScale = ToGlm(*scale);
         auto result = vke_common::SceneManager::RequestInstantiate(prefab, options);
         if (!result)

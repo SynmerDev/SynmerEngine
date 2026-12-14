@@ -5,7 +5,7 @@
 #include <json_validation.hpp>
 #include <common.hpp>
 #include <glm/vec3.hpp>
-#include <nlohmann/json.hpp>
+#include <render/math_json.hpp>
 
 namespace vke_component
 {
@@ -36,8 +36,8 @@ namespace vke_component
             : navMeshId(json.value("navMeshId", 1u)),
               collectSubtreeOnly(json.value("collectSubtreeOnly", true)),
               updatable(json.value("updatable", false)),
-              center(json["center"][0].get<float>(), json["center"][1].get<float>(), json["center"][2].get<float>()),
-              halfExtent(json["halfExtent"][0].get<float>(), json["halfExtent"][1].get<float>(), json["halfExtent"][2].get<float>()) {}
+              center(json["center"].get<glm::vec3>()),
+              halfExtent(json["halfExtent"].get<glm::vec3>()) {}
 
         nlohmann::json ToJSON() const
         {
@@ -45,8 +45,8 @@ namespace vke_component
                     {"navMeshId", navMeshId},
                     {"collectSubtreeOnly", collectSubtreeOnly},
                     {"updatable", updatable},
-                    {"center", {center.x, center.y, center.z}},
-                    {"halfExtent", {halfExtent.x, halfExtent.y, halfExtent.z}}};
+                    {"center", center},
+                    {"halfExtent", halfExtent}};
         }
     };
 

@@ -8,28 +8,15 @@
 #include <scene.hpp>
 #include <algorithm>
 #include <vector>
+#include <math/glm_interop.hpp>
+#include <math/jolt_interop.hpp>
 
 namespace vke_interop
 {
-    static JPH::Vec3 ToJoltVec3(const Vector3<float> &value)
-    {
-        return JPH::Vec3(value.x, value.y, value.z);
-    }
-
-    static JPH::RVec3 ToJoltRVec3(const Vector3<float> &value)
-    {
-        return JPH::RVec3(value.x, value.y, value.z);
-    }
-
-    static JPH::Quat ToJoltQuat(const Quaternion<float> &value)
-    {
-        return JPH::Quat(value.x, value.y, value.z, value.w).Normalized();
-    }
-
-    static Vector3<float> ToInterop(const JPH::Vec3 &value)
-    {
-        return Vector3<float>{value.GetX(), value.GetY(), value.GetZ()};
-    }
+    using vke_math::ToInterop;
+    using vke_math::ToJoltQuat;
+    using vke_math::ToJoltRVec3;
+    using vke_math::ToJoltVec3;
 
     static JPH::BodyID ToBodyID(uint32_t bodyID)
     {
@@ -161,8 +148,7 @@ namespace vke_interop
         {
             if (!children[i].Shape || !(**children[i].Shape))
                 return nullptr;
-            const auto &r = children[i].Rotation;
-            JPH::Quat rotation(r.x, r.y, r.z, r.w);
+            const auto rotation = ToJoltQuat(children[i].Rotation);
             if (!std::isfinite(rotation.LengthSq()) || rotation.LengthSq() < 1.0e-12f ||
                 !std::isfinite(children[i].Position.x) || !std::isfinite(children[i].Position.y) || !std::isfinite(children[i].Position.z))
                 return nullptr;
@@ -185,7 +171,7 @@ namespace vke_interop
         const auto &child = compound->GetSubShape(index);
         const auto q = child.GetRotation();
         *position = ToInterop(child.GetPositionCOM() + compound->GetCenterOfMass() - q * child.mShape->GetCenterOfMass());
-        *rotation = {q.GetX(), q.GetY(), q.GetZ(), q.GetW()};
+        *rotation = ToInterop(q);
         const auto shapeType = vke_physics::GetPhysicsShapeType(child.mShape->GetSubType());
         *type = shapeType ? static_cast<int32_t>(*shapeType) : -1;
         return ShapeReference::Create(child.mShape);
@@ -287,12 +273,12 @@ namespace vke_interop
     void VKE_INTEROP_CDECL GetBodyCenterOfMassPosition(uint32_t bodyID, Vector3<float> *position)
     {
         const JPH::RVec3 value = vke_physics::PhysicsManager::GetBodyInterface().GetCenterOfMassPosition(ToBodyID(bodyID));
-        *position = Vector3<float>{static_cast<float>(value.GetX()), static_cast<float>(value.GetY()), static_cast<float>(value.GetZ())};
+        *position = ToInterop(JPH::Vec3(value));
     }
 
     void VKE_INTEROP_CDECL MoveKinematicBody(uint32_t bodyID, const Vector3<float> *targetPosition, const Quaternion<float> *targetRotation, float deltaTime)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().MoveKinematic(ToBodyID(bodyID), ToJoltRVec3(*targetPosition), ToJoltQuat(*targetRotation), deltaTime);
+        vke_physics::PhysicsManager::GetBodyInterface().MoveKinematic(ToBodyID(bodyID), ToJoltRVec3(*targetPosition), ToJoltQuat(*targetRotation).Normalized(), deltaTime);
     }
 
     void VKE_INTEROP_CDECL SetBodyLinearAndAngularVelocity(uint32_t bodyID, const Vector3<float> *linearVelocity, const Vector3<float> *angularVelocity)
@@ -461,8 +447,8 @@ namespace vke_interop
             event.bodyID2.GetIndexAndSequenceNumber(),
             event.subShapeID1.GetValue(),
             event.subShapeID2.GetValue(),
-            Vector3<float>{static_cast<float>(event.point1.GetX()), static_cast<float>(event.point1.GetY()), static_cast<float>(event.point1.GetZ())},
-            Vector3<float>{static_cast<float>(event.point2.GetX()), static_cast<float>(event.point2.GetY()), static_cast<float>(event.point2.GetZ())},
+            ToInterop(JPH::Vec3(event.point1)),
+            ToInterop(JPH::Vec3(event.point2)),
             ToInterop(event.normal),
             event.penetrationDepth,
             event.isSensor ? 1 : 0};
@@ -493,7 +479,7 @@ namespace vke_interop
             hit.entity,
             bodyID,
             hit.subShapeID.GetValue(),
-            Vector3<float>{static_cast<float>(hit.point.GetX()), static_cast<float>(hit.point.GetY()), static_cast<float>(hit.point.GetZ())},
+            ToInterop(JPH::Vec3(hit.point)),
             ToInterop(hit.normal),
             hit.distance,
             hit.fraction,
@@ -554,8 +540,8 @@ namespace vke_interop
         auto point = camera.invProjection * glm::vec4(2 * mouse->x - 1, 2 * mouse->y - 1, 0, 1);
         point /= point.w;
         const auto ray = glm::normalize(glm::vec3(camera.invView * glm::vec4(glm::vec3(point), 0)));
-        *origin = {camera.viewPos.x, camera.viewPos.y, camera.viewPos.z};
-        *direction = {ray.x, ray.y, ray.z};
+        *origin = ToInterop(glm::vec3(camera.viewPos));
+        *direction = ToInterop(ray);
         return 1;
     }
 
@@ -604,7 +590,7 @@ namespace vke_interop
             return 0;
 
         std::vector<vke_physics::CollideShapeHit> physicsHits(maxHits);
-        const uint32_t hitCount = vke_physics::PhysicsManager::CollideShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation), physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
+        const uint32_t hitCount = vke_physics::PhysicsManager::CollideShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation).Normalized(), physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
         for (uint32_t i = 0; i < hitCount; ++i)
             hits[i] = ToInterop(physicsHits[i]);
 
@@ -617,7 +603,7 @@ namespace vke_interop
             return 0;
 
         std::vector<vke_physics::ShapeCastHit> physicsHits(maxHits);
-        const uint32_t hitCount = vke_physics::PhysicsManager::CastShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation), ToJoltVec3(*direction), maxDistance, physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
+        const uint32_t hitCount = vke_physics::PhysicsManager::CastShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation).Normalized(), ToJoltVec3(*direction), maxDistance, physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
         for (uint32_t i = 0; i < hitCount; ++i)
             hits[i] = ToInterop(physicsHits[i]);
 
@@ -677,7 +663,7 @@ namespace vke_interop
             const auto &m = joint.GetData().GetMotor();
             for (int i = 0; i < 6; ++i) motor->states[i] = static_cast<int32_t>(m.states[i]);
             motor->targetPosition = ToInterop(m.targetPosition);
-            motor->targetOrientation = {m.targetOrientation.GetX(), m.targetOrientation.GetY(), m.targetOrientation.GetZ(), m.targetOrientation.GetW()};
+            motor->targetOrientation = ToInterop(m.targetOrientation);
             motor->targetVelocity = ToInterop(m.targetVelocity);
             motor->targetAngularVelocity = ToInterop(m.targetAngularVelocity);
             return 1; });
@@ -692,7 +678,7 @@ namespace vke_interop
             vke_component::JointMotorData m;
             for (int i = 0; i < 6; ++i) m.states[i] = static_cast<JPH::EMotorState>(motor->states[i]);
             m.targetPosition = ToJoltVec3(motor->targetPosition);
-            m.targetOrientation = JPH::Quat(motor->targetOrientation.x, motor->targetOrientation.y, motor->targetOrientation.z, motor->targetOrientation.w);
+            m.targetOrientation = ToJoltQuat(motor->targetOrientation);
             m.targetVelocity = ToJoltVec3(motor->targetVelocity);
             m.targetAngularVelocity = ToJoltVec3(motor->targetAngularVelocity);
             return int32_t(joint.SetMotor(m).has_value()); });
@@ -746,12 +732,12 @@ namespace vke_interop
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
         out.common = ToInterop(s);
-        out.point1 = {s.mPoint1.GetX(), s.mPoint1.GetY(), s.mPoint1.GetZ()};
-        out.axisX1 = {s.mAxisX1.GetX(), s.mAxisX1.GetY(), s.mAxisX1.GetZ()};
-        out.axisY1 = {s.mAxisY1.GetX(), s.mAxisY1.GetY(), s.mAxisY1.GetZ()};
-        out.point2 = {s.mPoint2.GetX(), s.mPoint2.GetY(), s.mPoint2.GetZ()};
-        out.axisX2 = {s.mAxisX2.GetX(), s.mAxisX2.GetY(), s.mAxisX2.GetZ()};
-        out.axisY2 = {s.mAxisY2.GetX(), s.mAxisY2.GetY(), s.mAxisY2.GetZ()};
+        out.point1 = ToInterop(s.mPoint1);
+        out.axisX1 = ToInterop(s.mAxisX1);
+        out.axisY1 = ToInterop(s.mAxisY1);
+        out.point2 = ToInterop(s.mPoint2);
+        out.axisX2 = ToInterop(s.mAxisX2);
+        out.axisY2 = ToInterop(s.mAxisY2);
         return out;
     }
 
@@ -761,12 +747,12 @@ namespace vke_interop
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
         static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
-        s.mPoint1 = JPH::RVec3(value.point1.x, value.point1.y, value.point1.z);
-        s.mAxisX1 = JPH::Vec3(value.axisX1.x, value.axisX1.y, value.axisX1.z);
-        s.mAxisY1 = JPH::Vec3(value.axisY1.x, value.axisY1.y, value.axisY1.z);
-        s.mPoint2 = JPH::RVec3(value.point2.x, value.point2.y, value.point2.z);
-        s.mAxisX2 = JPH::Vec3(value.axisX2.x, value.axisX2.y, value.axisX2.z);
-        s.mAxisY2 = JPH::Vec3(value.axisY2.x, value.axisY2.y, value.axisY2.z);
+        s.mPoint1 = ToJoltRVec3(value.point1);
+        s.mAxisX1 = ToJoltVec3(value.axisX1);
+        s.mAxisY1 = ToJoltVec3(value.axisY1);
+        s.mPoint2 = ToJoltRVec3(value.point2);
+        s.mAxisX2 = ToJoltVec3(value.axisX2);
+        s.mAxisY2 = ToJoltVec3(value.axisY2);
     }
 
     static PointJointSettings ReadSettings(const vke_component::PointJointData &data)
@@ -776,8 +762,8 @@ namespace vke_interop
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
         out.common = ToInterop(s);
-        out.point1 = {s.mPoint1.GetX(), s.mPoint1.GetY(), s.mPoint1.GetZ()};
-        out.point2 = {s.mPoint2.GetX(), s.mPoint2.GetY(), s.mPoint2.GetZ()};
+        out.point1 = ToInterop(s.mPoint1);
+        out.point2 = ToInterop(s.mPoint2);
         return out;
     }
 
@@ -787,8 +773,8 @@ namespace vke_interop
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
         static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
-        s.mPoint1 = JPH::RVec3(value.point1.x, value.point1.y, value.point1.z);
-        s.mPoint2 = JPH::RVec3(value.point2.x, value.point2.y, value.point2.z);
+        s.mPoint1 = ToJoltRVec3(value.point1);
+        s.mPoint2 = ToJoltRVec3(value.point2);
     }
 
     static HingeJointSettings ReadSettings(const vke_component::HingeJointData &data)
@@ -798,12 +784,12 @@ namespace vke_interop
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
         out.common = ToInterop(s);
-        out.point1 = {s.mPoint1.GetX(), s.mPoint1.GetY(), s.mPoint1.GetZ()};
-        out.hingeAxis1 = {s.mHingeAxis1.GetX(), s.mHingeAxis1.GetY(), s.mHingeAxis1.GetZ()};
-        out.normalAxis1 = {s.mNormalAxis1.GetX(), s.mNormalAxis1.GetY(), s.mNormalAxis1.GetZ()};
-        out.point2 = {s.mPoint2.GetX(), s.mPoint2.GetY(), s.mPoint2.GetZ()};
-        out.hingeAxis2 = {s.mHingeAxis2.GetX(), s.mHingeAxis2.GetY(), s.mHingeAxis2.GetZ()};
-        out.normalAxis2 = {s.mNormalAxis2.GetX(), s.mNormalAxis2.GetY(), s.mNormalAxis2.GetZ()};
+        out.point1 = ToInterop(s.mPoint1);
+        out.hingeAxis1 = ToInterop(s.mHingeAxis1);
+        out.normalAxis1 = ToInterop(s.mNormalAxis1);
+        out.point2 = ToInterop(s.mPoint2);
+        out.hingeAxis2 = ToInterop(s.mHingeAxis2);
+        out.normalAxis2 = ToInterop(s.mNormalAxis2);
         out.limitsMin = s.mLimitsMin;
         out.limitsMax = s.mLimitsMax;
         out.limitsSpringSettings = ToInterop(s.mLimitsSpringSettings);
@@ -818,12 +804,12 @@ namespace vke_interop
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
         static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
-        s.mPoint1 = JPH::RVec3(value.point1.x, value.point1.y, value.point1.z);
-        s.mHingeAxis1 = JPH::Vec3(value.hingeAxis1.x, value.hingeAxis1.y, value.hingeAxis1.z);
-        s.mNormalAxis1 = JPH::Vec3(value.normalAxis1.x, value.normalAxis1.y, value.normalAxis1.z);
-        s.mPoint2 = JPH::RVec3(value.point2.x, value.point2.y, value.point2.z);
-        s.mHingeAxis2 = JPH::Vec3(value.hingeAxis2.x, value.hingeAxis2.y, value.hingeAxis2.z);
-        s.mNormalAxis2 = JPH::Vec3(value.normalAxis2.x, value.normalAxis2.y, value.normalAxis2.z);
+        s.mPoint1 = ToJoltRVec3(value.point1);
+        s.mHingeAxis1 = ToJoltVec3(value.hingeAxis1);
+        s.mNormalAxis1 = ToJoltVec3(value.normalAxis1);
+        s.mPoint2 = ToJoltRVec3(value.point2);
+        s.mHingeAxis2 = ToJoltVec3(value.hingeAxis2);
+        s.mNormalAxis2 = ToJoltVec3(value.normalAxis2);
         s.mLimitsMin = value.limitsMin;
         s.mLimitsMax = value.limitsMax;
         s.mLimitsSpringSettings = ToNative(value.limitsSpringSettings);
@@ -838,12 +824,12 @@ namespace vke_interop
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
         out.common = ToInterop(s);
-        out.point1 = {s.mPoint1.GetX(), s.mPoint1.GetY(), s.mPoint1.GetZ()};
-        out.sliderAxis1 = {s.mSliderAxis1.GetX(), s.mSliderAxis1.GetY(), s.mSliderAxis1.GetZ()};
-        out.normalAxis1 = {s.mNormalAxis1.GetX(), s.mNormalAxis1.GetY(), s.mNormalAxis1.GetZ()};
-        out.point2 = {s.mPoint2.GetX(), s.mPoint2.GetY(), s.mPoint2.GetZ()};
-        out.sliderAxis2 = {s.mSliderAxis2.GetX(), s.mSliderAxis2.GetY(), s.mSliderAxis2.GetZ()};
-        out.normalAxis2 = {s.mNormalAxis2.GetX(), s.mNormalAxis2.GetY(), s.mNormalAxis2.GetZ()};
+        out.point1 = ToInterop(s.mPoint1);
+        out.sliderAxis1 = ToInterop(s.mSliderAxis1);
+        out.normalAxis1 = ToInterop(s.mNormalAxis1);
+        out.point2 = ToInterop(s.mPoint2);
+        out.sliderAxis2 = ToInterop(s.mSliderAxis2);
+        out.normalAxis2 = ToInterop(s.mNormalAxis2);
         out.limitsMin = s.mLimitsMin;
         out.limitsMax = s.mLimitsMax;
         out.limitsSpringSettings = ToInterop(s.mLimitsSpringSettings);
@@ -858,12 +844,12 @@ namespace vke_interop
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
         static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
-        s.mPoint1 = JPH::RVec3(value.point1.x, value.point1.y, value.point1.z);
-        s.mSliderAxis1 = JPH::Vec3(value.sliderAxis1.x, value.sliderAxis1.y, value.sliderAxis1.z);
-        s.mNormalAxis1 = JPH::Vec3(value.normalAxis1.x, value.normalAxis1.y, value.normalAxis1.z);
-        s.mPoint2 = JPH::RVec3(value.point2.x, value.point2.y, value.point2.z);
-        s.mSliderAxis2 = JPH::Vec3(value.sliderAxis2.x, value.sliderAxis2.y, value.sliderAxis2.z);
-        s.mNormalAxis2 = JPH::Vec3(value.normalAxis2.x, value.normalAxis2.y, value.normalAxis2.z);
+        s.mPoint1 = ToJoltRVec3(value.point1);
+        s.mSliderAxis1 = ToJoltVec3(value.sliderAxis1);
+        s.mNormalAxis1 = ToJoltVec3(value.normalAxis1);
+        s.mPoint2 = ToJoltRVec3(value.point2);
+        s.mSliderAxis2 = ToJoltVec3(value.sliderAxis2);
+        s.mNormalAxis2 = ToJoltVec3(value.normalAxis2);
         s.mLimitsMin = value.limitsMin;
         s.mLimitsMax = value.limitsMax;
         s.mLimitsSpringSettings = ToNative(value.limitsSpringSettings);
@@ -878,8 +864,8 @@ namespace vke_interop
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
         out.common = ToInterop(s);
-        out.point1 = {s.mPoint1.GetX(), s.mPoint1.GetY(), s.mPoint1.GetZ()};
-        out.point2 = {s.mPoint2.GetX(), s.mPoint2.GetY(), s.mPoint2.GetZ()};
+        out.point1 = ToInterop(s.mPoint1);
+        out.point2 = ToInterop(s.mPoint2);
         out.minDistance = s.mMinDistance;
         out.maxDistance = s.mMaxDistance;
         out.limitsSpringSettings = ToInterop(s.mLimitsSpringSettings);
@@ -892,8 +878,8 @@ namespace vke_interop
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
         static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
-        s.mPoint1 = JPH::RVec3(value.point1.x, value.point1.y, value.point1.z);
-        s.mPoint2 = JPH::RVec3(value.point2.x, value.point2.y, value.point2.z);
+        s.mPoint1 = ToJoltRVec3(value.point1);
+        s.mPoint2 = ToJoltRVec3(value.point2);
         s.mMinDistance = value.minDistance;
         s.mMaxDistance = value.maxDistance;
         s.mLimitsSpringSettings = ToNative(value.limitsSpringSettings);
@@ -906,10 +892,10 @@ namespace vke_interop
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
         out.common = ToInterop(s);
-        out.point1 = {s.mPoint1.GetX(), s.mPoint1.GetY(), s.mPoint1.GetZ()};
-        out.twistAxis1 = {s.mTwistAxis1.GetX(), s.mTwistAxis1.GetY(), s.mTwistAxis1.GetZ()};
-        out.point2 = {s.mPoint2.GetX(), s.mPoint2.GetY(), s.mPoint2.GetZ()};
-        out.twistAxis2 = {s.mTwistAxis2.GetX(), s.mTwistAxis2.GetY(), s.mTwistAxis2.GetZ()};
+        out.point1 = ToInterop(s.mPoint1);
+        out.twistAxis1 = ToInterop(s.mTwistAxis1);
+        out.point2 = ToInterop(s.mPoint2);
+        out.twistAxis2 = ToInterop(s.mTwistAxis2);
         out.halfConeAngle = s.mHalfConeAngle;
         return out;
     }
@@ -920,10 +906,10 @@ namespace vke_interop
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
         static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
-        s.mPoint1 = JPH::RVec3(value.point1.x, value.point1.y, value.point1.z);
-        s.mTwistAxis1 = JPH::Vec3(value.twistAxis1.x, value.twistAxis1.y, value.twistAxis1.z);
-        s.mPoint2 = JPH::RVec3(value.point2.x, value.point2.y, value.point2.z);
-        s.mTwistAxis2 = JPH::Vec3(value.twistAxis2.x, value.twistAxis2.y, value.twistAxis2.z);
+        s.mPoint1 = ToJoltRVec3(value.point1);
+        s.mTwistAxis1 = ToJoltVec3(value.twistAxis1);
+        s.mPoint2 = ToJoltRVec3(value.point2);
+        s.mTwistAxis2 = ToJoltVec3(value.twistAxis2);
         s.mHalfConeAngle = value.halfConeAngle;
     }
 
@@ -934,12 +920,12 @@ namespace vke_interop
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
         out.common = ToInterop(s);
-        out.position1 = {s.mPosition1.GetX(), s.mPosition1.GetY(), s.mPosition1.GetZ()};
-        out.twistAxis1 = {s.mTwistAxis1.GetX(), s.mTwistAxis1.GetY(), s.mTwistAxis1.GetZ()};
-        out.planeAxis1 = {s.mPlaneAxis1.GetX(), s.mPlaneAxis1.GetY(), s.mPlaneAxis1.GetZ()};
-        out.position2 = {s.mPosition2.GetX(), s.mPosition2.GetY(), s.mPosition2.GetZ()};
-        out.twistAxis2 = {s.mTwistAxis2.GetX(), s.mTwistAxis2.GetY(), s.mTwistAxis2.GetZ()};
-        out.planeAxis2 = {s.mPlaneAxis2.GetX(), s.mPlaneAxis2.GetY(), s.mPlaneAxis2.GetZ()};
+        out.position1 = ToInterop(s.mPosition1);
+        out.twistAxis1 = ToInterop(s.mTwistAxis1);
+        out.planeAxis1 = ToInterop(s.mPlaneAxis1);
+        out.position2 = ToInterop(s.mPosition2);
+        out.twistAxis2 = ToInterop(s.mTwistAxis2);
+        out.planeAxis2 = ToInterop(s.mPlaneAxis2);
         out.swingType = static_cast<int32_t>(s.mSwingType);
         out.normalHalfConeAngle = s.mNormalHalfConeAngle;
         out.planeHalfConeAngle = s.mPlaneHalfConeAngle;
@@ -957,12 +943,12 @@ namespace vke_interop
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
         static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
-        s.mPosition1 = JPH::RVec3(value.position1.x, value.position1.y, value.position1.z);
-        s.mTwistAxis1 = JPH::Vec3(value.twistAxis1.x, value.twistAxis1.y, value.twistAxis1.z);
-        s.mPlaneAxis1 = JPH::Vec3(value.planeAxis1.x, value.planeAxis1.y, value.planeAxis1.z);
-        s.mPosition2 = JPH::RVec3(value.position2.x, value.position2.y, value.position2.z);
-        s.mTwistAxis2 = JPH::Vec3(value.twistAxis2.x, value.twistAxis2.y, value.twistAxis2.z);
-        s.mPlaneAxis2 = JPH::Vec3(value.planeAxis2.x, value.planeAxis2.y, value.planeAxis2.z);
+        s.mPosition1 = ToJoltRVec3(value.position1);
+        s.mTwistAxis1 = ToJoltVec3(value.twistAxis1);
+        s.mPlaneAxis1 = ToJoltVec3(value.planeAxis1);
+        s.mPosition2 = ToJoltRVec3(value.position2);
+        s.mTwistAxis2 = ToJoltVec3(value.twistAxis2);
+        s.mPlaneAxis2 = ToJoltVec3(value.planeAxis2);
         s.mSwingType = static_cast<JPH::ESwingType>(value.swingType);
         s.mNormalHalfConeAngle = value.normalHalfConeAngle;
         s.mPlaneHalfConeAngle = value.planeHalfConeAngle;
@@ -980,12 +966,12 @@ namespace vke_interop
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
         out.common = ToInterop(s);
-        out.position1 = {s.mPosition1.GetX(), s.mPosition1.GetY(), s.mPosition1.GetZ()};
-        out.axisX1 = {s.mAxisX1.GetX(), s.mAxisX1.GetY(), s.mAxisX1.GetZ()};
-        out.axisY1 = {s.mAxisY1.GetX(), s.mAxisY1.GetY(), s.mAxisY1.GetZ()};
-        out.position2 = {s.mPosition2.GetX(), s.mPosition2.GetY(), s.mPosition2.GetZ()};
-        out.axisX2 = {s.mAxisX2.GetX(), s.mAxisX2.GetY(), s.mAxisX2.GetZ()};
-        out.axisY2 = {s.mAxisY2.GetX(), s.mAxisY2.GetY(), s.mAxisY2.GetZ()};
+        out.position1 = ToInterop(s.mPosition1);
+        out.axisX1 = ToInterop(s.mAxisX1);
+        out.axisY1 = ToInterop(s.mAxisY1);
+        out.position2 = ToInterop(s.mPosition2);
+        out.axisX2 = ToInterop(s.mAxisX2);
+        out.axisY2 = ToInterop(s.mAxisY2);
         for (int i = 0; i < 6; ++i)
             out.maxFriction[i] = s.mMaxFriction[i];
         out.swingType = static_cast<int32_t>(s.mSwingType);
@@ -1006,12 +992,12 @@ namespace vke_interop
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
         static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
-        s.mPosition1 = JPH::RVec3(value.position1.x, value.position1.y, value.position1.z);
-        s.mAxisX1 = JPH::Vec3(value.axisX1.x, value.axisX1.y, value.axisX1.z);
-        s.mAxisY1 = JPH::Vec3(value.axisY1.x, value.axisY1.y, value.axisY1.z);
-        s.mPosition2 = JPH::RVec3(value.position2.x, value.position2.y, value.position2.z);
-        s.mAxisX2 = JPH::Vec3(value.axisX2.x, value.axisX2.y, value.axisX2.z);
-        s.mAxisY2 = JPH::Vec3(value.axisY2.x, value.axisY2.y, value.axisY2.z);
+        s.mPosition1 = ToJoltRVec3(value.position1);
+        s.mAxisX1 = ToJoltVec3(value.axisX1);
+        s.mAxisY1 = ToJoltVec3(value.axisY1);
+        s.mPosition2 = ToJoltRVec3(value.position2);
+        s.mAxisX2 = ToJoltVec3(value.axisX2);
+        s.mAxisY2 = ToJoltVec3(value.axisY2);
         for (int i = 0; i < 6; ++i)
             s.mMaxFriction[i] = value.maxFriction[i];
         s.mSwingType = static_cast<JPH::ESwingType>(value.swingType);
@@ -1034,8 +1020,8 @@ namespace vke_interop
         out.joint2 = static_cast<uint32_t>(data.joint2);
         const auto &s = data.settings;
         out.common = ToInterop(s);
-        out.hingeAxis1 = {s.mHingeAxis1.GetX(), s.mHingeAxis1.GetY(), s.mHingeAxis1.GetZ()};
-        out.hingeAxis2 = {s.mHingeAxis2.GetX(), s.mHingeAxis2.GetY(), s.mHingeAxis2.GetZ()};
+        out.hingeAxis1 = ToInterop(s.mHingeAxis1);
+        out.hingeAxis2 = ToInterop(s.mHingeAxis2);
         out.ratio = s.mRatio;
         return out;
     }
@@ -1048,8 +1034,8 @@ namespace vke_interop
         data.joint2 = static_cast<entt::entity>(value.joint2);
         auto &s = data.settings;
         static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
-        s.mHingeAxis1 = JPH::Vec3(value.hingeAxis1.x, value.hingeAxis1.y, value.hingeAxis1.z);
-        s.mHingeAxis2 = JPH::Vec3(value.hingeAxis2.x, value.hingeAxis2.y, value.hingeAxis2.z);
+        s.mHingeAxis1 = ToJoltVec3(value.hingeAxis1);
+        s.mHingeAxis2 = ToJoltVec3(value.hingeAxis2);
         s.mRatio = value.ratio;
     }
 
@@ -1062,8 +1048,8 @@ namespace vke_interop
         out.joint2 = static_cast<uint32_t>(data.joint2);
         const auto &s = data.settings;
         out.common = ToInterop(s);
-        out.hingeAxis = {s.mHingeAxis.GetX(), s.mHingeAxis.GetY(), s.mHingeAxis.GetZ()};
-        out.sliderAxis = {s.mSliderAxis.GetX(), s.mSliderAxis.GetY(), s.mSliderAxis.GetZ()};
+        out.hingeAxis = ToInterop(s.mHingeAxis);
+        out.sliderAxis = ToInterop(s.mSliderAxis);
         out.ratio = s.mRatio;
         return out;
     }
@@ -1076,8 +1062,8 @@ namespace vke_interop
         data.joint2 = static_cast<entt::entity>(value.joint2);
         auto &s = data.settings;
         static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
-        s.mHingeAxis = JPH::Vec3(value.hingeAxis.x, value.hingeAxis.y, value.hingeAxis.z);
-        s.mSliderAxis = JPH::Vec3(value.sliderAxis.x, value.sliderAxis.y, value.sliderAxis.z);
+        s.mHingeAxis = ToJoltVec3(value.hingeAxis);
+        s.mSliderAxis = ToJoltVec3(value.sliderAxis);
         s.mRatio = value.ratio;
     }
 
@@ -1088,10 +1074,10 @@ namespace vke_interop
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
         out.common = ToInterop(s);
-        out.bodyPoint1 = {s.mBodyPoint1.GetX(), s.mBodyPoint1.GetY(), s.mBodyPoint1.GetZ()};
-        out.fixedPoint1 = {s.mFixedPoint1.GetX(), s.mFixedPoint1.GetY(), s.mFixedPoint1.GetZ()};
-        out.bodyPoint2 = {s.mBodyPoint2.GetX(), s.mBodyPoint2.GetY(), s.mBodyPoint2.GetZ()};
-        out.fixedPoint2 = {s.mFixedPoint2.GetX(), s.mFixedPoint2.GetY(), s.mFixedPoint2.GetZ()};
+        out.bodyPoint1 = ToInterop(s.mBodyPoint1);
+        out.fixedPoint1 = ToInterop(s.mFixedPoint1);
+        out.bodyPoint2 = ToInterop(s.mBodyPoint2);
+        out.fixedPoint2 = ToInterop(s.mFixedPoint2);
         out.ratio = s.mRatio;
         out.minLength = s.mMinLength;
         out.maxLength = s.mMaxLength;
@@ -1104,10 +1090,10 @@ namespace vke_interop
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
         static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
-        s.mBodyPoint1 = JPH::RVec3(value.bodyPoint1.x, value.bodyPoint1.y, value.bodyPoint1.z);
-        s.mFixedPoint1 = JPH::RVec3(value.fixedPoint1.x, value.fixedPoint1.y, value.fixedPoint1.z);
-        s.mBodyPoint2 = JPH::RVec3(value.bodyPoint2.x, value.bodyPoint2.y, value.bodyPoint2.z);
-        s.mFixedPoint2 = JPH::RVec3(value.fixedPoint2.x, value.fixedPoint2.y, value.fixedPoint2.z);
+        s.mBodyPoint1 = ToJoltRVec3(value.bodyPoint1);
+        s.mFixedPoint1 = ToJoltRVec3(value.fixedPoint1);
+        s.mBodyPoint2 = ToJoltRVec3(value.bodyPoint2);
+        s.mFixedPoint2 = ToJoltRVec3(value.fixedPoint2);
         s.mRatio = value.ratio;
         s.mMinLength = value.minLength;
         s.mMaxLength = value.maxLength;
@@ -1264,8 +1250,7 @@ namespace vke_interop
                           {
             if constexpr (requires { joint.GetPoint1(); })
             {
-                const auto result = joint.GetPoint1();
-                *value = {result.GetX(), result.GetY(), result.GetZ()};
+                *value = ToInterop(joint.GetPoint1());
                 return 1;
             }
             return 0; });
@@ -1277,8 +1262,8 @@ namespace vke_interop
             return 0;
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
-            if constexpr (requires { joint.SetPoint1(JPH::RVec3(value->x, value->y, value->z)); })
-                return joint.SetPoint1(JPH::RVec3(value->x, value->y, value->z)).has_value();
+            if constexpr (requires { joint.SetPoint1(ToJoltRVec3(*value)); })
+                return joint.SetPoint1(ToJoltRVec3(*value)).has_value();
             return 0; });
     }
 
@@ -1290,8 +1275,7 @@ namespace vke_interop
                           {
             if constexpr (requires { joint.GetPoint2(); })
             {
-                const auto result = joint.GetPoint2();
-                *value = {result.GetX(), result.GetY(), result.GetZ()};
+                *value = ToInterop(joint.GetPoint2());
                 return 1;
             }
             return 0; });
@@ -1303,8 +1287,8 @@ namespace vke_interop
             return 0;
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
-            if constexpr (requires { joint.SetPoint2(JPH::RVec3(value->x, value->y, value->z)); })
-                return joint.SetPoint2(JPH::RVec3(value->x, value->y, value->z)).has_value();
+            if constexpr (requires { joint.SetPoint2(ToJoltRVec3(*value)); })
+                return joint.SetPoint2(ToJoltRVec3(*value)).has_value();
             return 0; });
     }
 
@@ -1972,8 +1956,7 @@ namespace vke_interop
                           {
             if constexpr (requires { joint.GetTargetPositionCS(); })
             {
-                const auto result = joint.GetTargetPositionCS();
-                *value = {result.GetX(), result.GetY(), result.GetZ()};
+                *value = ToInterop(joint.GetTargetPositionCS());
                 return 1;
             }
             return 0; });
@@ -1998,8 +1981,7 @@ namespace vke_interop
                           {
             if constexpr (requires { joint.GetTargetVelocityCS(); })
             {
-                const auto result = joint.GetTargetVelocityCS();
-                *value = {result.GetX(), result.GetY(), result.GetZ()};
+                *value = ToInterop(joint.GetTargetVelocityCS());
                 return 1;
             }
             return 0; });
@@ -2024,8 +2006,7 @@ namespace vke_interop
                           {
             if constexpr (requires { joint.GetTargetAngularVelocityCS(); })
             {
-                const auto result = joint.GetTargetAngularVelocityCS();
-                *value = {result.GetX(), result.GetY(), result.GetZ()};
+                *value = ToInterop(joint.GetTargetAngularVelocityCS());
                 return 1;
             }
             return 0; });
@@ -2050,8 +2031,7 @@ namespace vke_interop
                           {
             if constexpr (requires { joint.GetTargetOrientationCS(); })
             {
-                const auto result = joint.GetTargetOrientationCS();
-                *value = {result.GetX(), result.GetY(), result.GetZ(), result.GetW()};
+                *value = ToInterop(joint.GetTargetOrientationCS());
                 return 1;
             }
             return 0; });
@@ -2063,8 +2043,8 @@ namespace vke_interop
             return 0;
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
-            if constexpr (requires { joint.SetTargetOrientationCS(JPH::Quat(value->x, value->y, value->z, value->w)); })
-                return joint.SetTargetOrientationCS(JPH::Quat(value->x, value->y, value->z, value->w)).has_value();
+            if constexpr (requires { joint.SetTargetOrientationCS(ToJoltQuat(*value)); })
+                return joint.SetTargetOrientationCS(ToJoltQuat(*value)).has_value();
             return 0; });
     }
 

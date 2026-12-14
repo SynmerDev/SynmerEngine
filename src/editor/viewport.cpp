@@ -6,6 +6,7 @@
 #include <ImGuizmo/ImGuizmo.h>
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtc/quaternion.hpp>
+#include <math/glm_imgui.hpp>
 
 namespace vke_editor
 {
@@ -47,9 +48,11 @@ namespace vke_editor
                 ImTextureRef((ImTextureID)renderer->GetSceneTexture()),
                 viewportSize);
             const auto origin = ImGui::GetItemRectMin();
+            const auto sceneOrigin = vke_math::ToGlm(origin);
+            const auto sceneSize = vke_math::ToGlm(viewportSize);
             const bool hovered = ImGui::IsItemHovered();
             const bool handled = EditorStateManager::GetState() == EditorState::Edit &&
-                                 drawSceneTools(glm::vec2(origin.x, origin.y), glm::vec2(viewportSize.x, viewportSize.y), hovered);
+                                 drawSceneTools(sceneOrigin, sceneSize, hovered);
             if (!handled)
             {
                 ImGui::SetCursorScreenPos(origin);
@@ -57,8 +60,8 @@ namespace vke_editor
                                        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
             }
             const auto mouse = ImGui::GetMousePos();
-            pointer.position = glm::vec2(mouse.x - origin.x, mouse.y - origin.y) *
-                               glm::vec2(sceneRenderContext.width, sceneRenderContext.height) / glm::vec2(viewportSize.x, viewportSize.y);
+            pointer.position = (vke_math::ToGlm(mouse) - sceneOrigin) *
+                               glm::vec2(sceneRenderContext.width, sceneRenderContext.height) / sceneSize;
             pointer.inside = hovered && !handled;
         }
         else if (EditorStateManager::GetState() == EditorState::Edit)
@@ -85,7 +88,7 @@ namespace vke_editor
         const glm::mat4 viewProjection = camera.projection * camera.view;
         const float halfSize = 16.0f * ImGui::GetStyle().FontScaleDpi;
         auto *drawList = ImGui::GetWindowDrawList();
-        drawList->PushClipRect(ImVec2(origin.x, origin.y), ImVec2(origin.x + size.x, origin.y + size.y), true);
+        drawList->PushClipRect(vke_math::ToImVec2(origin), vke_math::ToImVec2(origin + size), true);
         entt::entity hoveredEntity = entt::null;
         const auto mouse = ImGui::GetMousePos();
         const auto drawIcon = [&](entt::entity entity, glm::vec3 position, VkDescriptorSet texture, ImU32 color)
@@ -96,8 +99,8 @@ namespace vke_editor
             if (clip.w <= 0.0f || clip.z < 0.0f || clip.z > clip.w)
                 return;
             const glm::vec2 center = origin + (glm::vec2(clip) / clip.w * 0.5f + 0.5f) * size;
-            const ImVec2 min(center.x - halfSize, center.y - halfSize);
-            const ImVec2 max(center.x + halfSize, center.y + halfSize);
+            const ImVec2 min = vke_math::ToImVec2(center - halfSize);
+            const ImVec2 max = vke_math::ToImVec2(center + halfSize);
             const ImU32 tint = entity == selectedEntity ? IM_COL32(255, 191, 51, 255) : color;
             drawList->AddImage(ImTextureRef((ImTextureID)texture), min, max, ImVec2(0, 0), ImVec2(1, 1), tint);
             if (mouse.x >= min.x && mouse.x <= max.x && mouse.y >= min.y && mouse.y <= max.y)
@@ -212,7 +215,7 @@ namespace vke_editor
             vke_common::TransformData before;
             transform.FillData(before);
             auto *drawList = ImGui::GetWindowDrawList();
-            drawList->PushClipRect(ImVec2(origin.x, origin.y), ImVec2(origin.x + size.x, origin.y + size.y), true);
+            drawList->PushClipRect(vke_math::ToImVec2(origin), vke_math::ToImVec2(origin + size), true);
             const bool changed = ImGuizmo::Manipulate(glm::value_ptr(camera.view), glm::value_ptr(projection),
                                                       operation, transformTool == 2 || localGizmo ? ImGuizmo::LOCAL : ImGuizmo::WORLD,
                                                       glm::value_ptr(gizmoMatrix));
@@ -258,7 +261,7 @@ namespace vke_editor
                 selectedEntity = hoveredIcon;
             }
             else
-                pickEntity(glm::vec2(mouse.x, mouse.y) - origin, size);
+                pickEntity(vke_math::ToGlm(mouse) - origin, size);
         }
         return handled;
     }

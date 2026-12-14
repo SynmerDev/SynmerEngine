@@ -1,18 +1,12 @@
 #include <interop/animation.hpp>
 #include <component/skeleton_animator.hpp>
 #include <scene.hpp>
+#include <math/glm_interop.hpp>
 
 namespace vke_interop
 {
-    static Vector3<float> toInterop(const glm::vec3 &value)
-    {
-        return {value.x, value.y, value.z};
-    }
-
-    static Quaternion<float> toInterop(const glm::quat &value)
-    {
-        return {value.x, value.y, value.z, value.w};
-    }
+    using vke_math::ToGlm;
+    using vke_math::ToInterop;
 
     static vke_component::SkeletonAnimator *getSkeletonAnimator(uint32_t entity)
     {
@@ -63,7 +57,7 @@ namespace vke_interop
         if (!ik)
             return 0;
         const auto &settings = ik->settings;
-        *state = {toInterop(settings.target), toInterop(settings.poleDirection),
+        *state = {ToInterop(settings.target), ToInterop(settings.poleDirection),
                   settings.weight, settings.soften, settings.twist,
                   static_cast<int32_t>(animator->skeleton->ik[ik->binding].definition.type), ik->reached};
         return 1;
@@ -73,14 +67,14 @@ namespace vke_interop
                                                            const Vector3<float> *target, const Vector3<float> *pole, float weight, float soften, float twist)
     {
         auto *animator = getSkeletonAnimator(entity);
-        return animator && target && pole && animator->SetTwoBoneIK(id, {target->x, target->y, target->z}, {pole->x, pole->y, pole->z}, weight, soften, twist).has_value();
+        return animator && target && pole && animator->SetTwoBoneIK(id, ToGlm(*target), ToGlm(*pole), weight, soften, twist).has_value();
     }
 
     int32_t VKE_INTEROP_CDECL SetSkeletonAnimatorAimIK(uint32_t entity, uint32_t id,
                                                        const Vector3<float> *target, const Vector3<float> *pole, float weight, float twist)
     {
         auto *animator = getSkeletonAnimator(entity);
-        return animator && target && pole && animator->SetAimIK(id, {target->x, target->y, target->z}, {pole->x, pole->y, pole->z}, weight, twist).has_value();
+        return animator && target && pole && animator->SetAimIK(id, ToGlm(*target), ToGlm(*pole), weight, twist).has_value();
     }
 
     int32_t VKE_INTEROP_CDECL GetSkeletonAnimatorJointModelPosition(uint32_t entity, uint32_t joint, Vector3<float> *position)
@@ -91,7 +85,7 @@ namespace vke_interop
         auto matrix = animator->GetJointModelTransform(joint);
         if (!matrix)
             return 0;
-        *position = toInterop(glm::vec3((*matrix)[3]));
+        *position = ToInterop(glm::vec3((*matrix)[3]));
         return 1;
     }
 
@@ -318,12 +312,12 @@ namespace vke_interop
     void VKE_INTEROP_CDECL GetSkeletonAnimatorRootMotionDeltaPosition(uint32_t entity, Vector3<float> *position)
     {
         vke_component::SkeletonAnimator *animator = getSkeletonAnimator(entity);
-        *position = animator == nullptr ? Vector3<float>{} : toInterop(animator->rootMotionDeltaPosition);
+        *position = animator == nullptr ? Vector3<float>{} : ToInterop(animator->rootMotionDeltaPosition);
     }
 
     void VKE_INTEROP_CDECL GetSkeletonAnimatorRootMotionDeltaRotation(uint32_t entity, Quaternion<float> *rotation)
     {
         vke_component::SkeletonAnimator *animator = getSkeletonAnimator(entity);
-        *rotation = animator == nullptr ? Quaternion<float>{0.0f, 0.0f, 0.0f, 1.0f} : toInterop(animator->rootMotionDeltaRotation);
+        *rotation = animator == nullptr ? Quaternion<float>{0.0f, 0.0f, 0.0f, 1.0f} : ToInterop(animator->rootMotionDeltaRotation);
     }
 }

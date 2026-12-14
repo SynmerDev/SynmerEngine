@@ -8,6 +8,7 @@
 #include <glm/geometric.hpp>
 #include <glm/trigonometric.hpp>
 #include <array>
+#include <math/glm_jolt.hpp>
 
 #ifdef near
 #undef near
@@ -224,16 +225,16 @@ namespace vke_editor
                 {
                     for (int t = 0; t < numTriangles; t++)
                     {
-                        JPH::Float3 &v0 = triangleVerts[t * 3 + 0];
-                        JPH::Float3 &v1 = triangleVerts[t * 3 + 1];
-                        JPH::Float3 &v2 = triangleVerts[t * 3 + 2];
+                        const auto v0 = vke_math::ToGlm(triangleVerts[t * 3 + 0]);
+                        const auto v1 = vke_math::ToGlm(triangleVerts[t * 3 + 1]);
+                        const auto v2 = vke_math::ToGlm(triangleVerts[t * 3 + 2]);
 
-                        outVertices.emplace_back(v0.x, v0.y, v0.z);
-                        outVertices.emplace_back(v1.x, v1.y, v1.z);
-                        outVertices.emplace_back(v1.x, v1.y, v1.z);
-                        outVertices.emplace_back(v2.x, v2.y, v2.z);
-                        outVertices.emplace_back(v2.x, v2.y, v2.z);
-                        outVertices.emplace_back(v0.x, v0.y, v0.z);
+                        outVertices.push_back(v0);
+                        outVertices.push_back(v1);
+                        outVertices.push_back(v1);
+                        outVertices.push_back(v2);
+                        outVertices.push_back(v2);
+                        outVertices.push_back(v0);
                     }
                 }
             }

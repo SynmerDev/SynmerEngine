@@ -3,6 +3,7 @@
 
 #include <component.hpp>
 #include <json_validation.hpp>
+#include <render/math_json.hpp>
 #include <component/transform.hpp>
 #include <render/render.hpp>
 
@@ -34,10 +35,10 @@ namespace vke_component
 
         DirectionalLightData() = default;
         DirectionalLightData(const nlohmann::json &json)
-            : color(json["color"][0], json["color"][1], json["color"][2]), intensity(json["intensity"]) {}
+            : color(json["color"].get<glm::vec3>()), intensity(json["intensity"]) {}
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::DirectionalLight.jsonName}, {"color", {color.r, color.g, color.b}}, {"intensity", intensity}};
+            return {{"type", vke_common::component_info::DirectionalLight.jsonName}, {"color", color}, {"intensity", intensity}};
         }
     };
 
@@ -62,11 +63,11 @@ namespace vke_component
 
         PointLightData() = default;
         PointLightData(const nlohmann::json &json)
-            : color(json["color"][0], json["color"][1], json["color"][2]),
+            : color(json["color"].get<glm::vec3>()),
               radius(json["radius"]), intensity(json["intensity"]), castShadow(json.value("castShadow", false)) {}
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::PointLight.jsonName}, {"color", {color.r, color.g, color.b}}, {"radius", radius}, {"intensity", intensity}, {"castShadow", castShadow}};
+            return {{"type", vke_common::component_info::PointLight.jsonName}, {"color", color}, {"radius", radius}, {"intensity", intensity}, {"castShadow", castShadow}};
         }
     };
 
@@ -103,14 +104,14 @@ namespace vke_component
 
         SpotLightData() = default;
         SpotLightData(const nlohmann::json &json)
-            : color(json["color"][0], json["color"][1], json["color"][2]),
+            : color(json["color"].get<glm::vec3>()),
               radius(json["radius"]), intensity(json["intensity"]),
               innerConeCos(glm::cos(glm::radians(json["innerCone"].get<float>()))),
               outerConeCos(glm::cos(glm::radians(json["outerCone"].get<float>()))),
               castShadow(json.value("castShadow", json.value("shadowSlot", 0u) != 0u)) {}
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::SpotLight.jsonName}, {"color", {color.r, color.g, color.b}}, {"radius", radius}, {"intensity", intensity}, {"innerCone", glm::degrees(glm::acos(glm::clamp(innerConeCos, -1.0f, 1.0f)))}, {"outerCone", glm::degrees(glm::acos(glm::clamp(outerConeCos, -1.0f, 1.0f)))}, {"castShadow", castShadow}};
+            return {{"type", vke_common::component_info::SpotLight.jsonName}, {"color", color}, {"radius", radius}, {"intensity", intensity}, {"innerCone", glm::degrees(glm::acos(glm::clamp(innerConeCos, -1.0f, 1.0f)))}, {"outerCone", glm::degrees(glm::acos(glm::clamp(outerConeCos, -1.0f, 1.0f)))}, {"castShadow", castShadow}};
         }
     };
 

@@ -5,7 +5,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
-#include <nlohmann/json.hpp>
+#include <render/math_json.hpp>
 #include <entt/entity/entity.hpp>
 #include <set>
 
@@ -37,19 +37,13 @@ namespace vke_common
         TransformData() = default;
         TransformData(const nlohmann::json &json)
         {
-            const auto &pos = json["pos"];
-            const auto &scl = json["scl"];
-            const auto &rot = json["rot"];
-            localPosition = glm::vec3(pos[0].get<float>(), pos[1].get<float>(), pos[2].get<float>());
-            localScale = glm::vec3(scl[0].get<float>(), scl[1].get<float>(), scl[2].get<float>());
-            localRotation = glm::quat(rot[3].get<float>(), rot[0].get<float>(), rot[1].get<float>(), rot[2].get<float>());
+            json["pos"].get_to(localPosition);
+            json["scl"].get_to(localScale);
+            json["rot"].get_to(localRotation);
         }
         nlohmann::json ToJSON() const
         {
-            return {
-                {"pos", {localPosition[0], localPosition[1], localPosition[2]}},
-                {"scl", {localScale[0], localScale[1], localScale[2]}},
-                {"rot", {localRotation[0], localRotation[1], localRotation[2], localRotation[3]}}};
+            return {{"pos", localPosition}, {"scl", localScale}, {"rot", localRotation}};
         }
     };
 

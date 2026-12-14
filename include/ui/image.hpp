@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ui/ui_renderable.hpp>
+#include <render/math_json.hpp>
 #include <asset/asset_manager.hpp>
 #include <asset/asset_ref.hpp>
 
@@ -18,12 +19,8 @@ namespace vke_ui
             : UINodeData(json), texture(json.value("texture", vke_common::AssetHandle{0})),
               preserveAspect(json.value("preserveAspect", false))
         {
-            if (json.contains("color"))
-                for (int i = 0; i < 4; ++i)
-                    color[i] = json["color"][i].get<float>();
-            if (json.contains("uvRect"))
-                for (int i = 0; i < 4; ++i)
-                    uvRect[i] = json["uvRect"][i].get<float>();
+            color = json.value("color", color);
+            uvRect = json.value("uvRect", uvRect);
         }
 
         static vke_common::Result<void> ValidateUVRect(const glm::vec4 &value)
@@ -95,8 +92,8 @@ namespace vke_ui
             auto json = UINodeData::ToJSON();
             json["type"] = "uiImage";
             json["texture"] = texture.Handle();
-            json["color"] = {color.r, color.g, color.b, color.a};
-            json["uvRect"] = {uvRect.x, uvRect.y, uvRect.z, uvRect.w};
+            json["color"] = color;
+            json["uvRect"] = uvRect;
             json["preserveAspect"] = preserveAspect;
             return json;
         }

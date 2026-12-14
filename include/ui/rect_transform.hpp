@@ -2,6 +2,7 @@
 #define RECT_TRANSFORM_H
 
 #include <glm/vec2.hpp>
+#include <render/math_json.hpp>
 #include <json_validation.hpp>
 
 namespace vke_ui
@@ -44,23 +45,18 @@ namespace vke_ui
         RectTransform() = default;
         explicit RectTransform(const nlohmann::json &json)
         {
-            auto read = [&](const char *name, glm::vec2 &value)
-            {
-                if (json.contains(name))
-                    value = {json[name][0].get<float>(), json[name][1].get<float>()};
-            };
-            read("anchorMin", anchorMin);
-            read("anchorMax", anchorMax);
-            read("offsetMin", offsetMin);
-            read("offsetMax", offsetMax);
-            read("pivot", pivot);
-            read("scale", scale);
+            anchorMin = json.value("anchorMin", anchorMin);
+            anchorMax = json.value("anchorMax", anchorMax);
+            offsetMin = json.value("offsetMin", offsetMin);
+            offsetMax = json.value("offsetMax", offsetMax);
+            pivot = json.value("pivot", pivot);
+            scale = json.value("scale", scale);
             rotation = json.value("rotation", 0.0f);
         }
 
         nlohmann::json ToJSON() const
         {
-            return {{"anchorMin", {anchorMin.x, anchorMin.y}}, {"anchorMax", {anchorMax.x, anchorMax.y}}, {"offsetMin", {offsetMin.x, offsetMin.y}}, {"offsetMax", {offsetMax.x, offsetMax.y}}, {"pivot", {pivot.x, pivot.y}}, {"scale", {scale.x, scale.y}}, {"rotation", rotation}};
+            return {{"anchorMin", anchorMin}, {"anchorMax", anchorMax}, {"offsetMin", offsetMin}, {"offsetMax", offsetMax}, {"pivot", pivot}, {"scale", scale}, {"rotation", rotation}};
         }
     };
 }

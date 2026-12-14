@@ -9,6 +9,7 @@
 #include <asset/asset_ref.hpp>
 #include <component/transform.hpp>
 #include <Jolt/Physics/Body/BodyLock.h>
+#include <math/glm_jolt.hpp>
 
 namespace vke_component
 {
@@ -143,8 +144,8 @@ namespace vke_component
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
             JPH::BodyCreationSettings settings(shapeAsset->shapeRef,
-                                               JPH::RVec3(position.x, position.y, position.z),
-                                               JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w), data.motionType, data.layer);
+                                               vke_math::ToJoltRVec3(position),
+                                               vke_math::ToJoltQuat(rotation), data.motionType, data.layer);
             settings.mUserData = static_cast<uint64_t>(entity);
             settings.mFriction = data.friction;
             settings.mRestitution = data.restitution;
@@ -198,8 +199,7 @@ namespace vke_component
             JPH::RVec3 position;
             JPH::Quat rotation;
             vke_physics::PhysicsManager::GetBodyInterface().GetPositionAndRotation(bodyID, position, rotation);
-            ResetInterpolation(glm::vec3(position.GetX(), position.GetY(), position.GetZ()),
-                               glm::quat(rotation.GetW(), rotation.GetX(), rotation.GetY(), rotation.GetZ()));
+            ResetInterpolation(vke_math::ToGlm(position), vke_math::ToGlm(rotation));
         }
 
         // Call after a teleport, including native changes made directly through Jolt.
@@ -306,8 +306,8 @@ namespace vke_component
             auto &interface = vke_physics::PhysicsManager::GetBodyInterface();
             if (interface.IsAdded(bodyID))
                 interface.SetPositionAndRotationWhenChanged(bodyID,
-                                                            JPH::RVec3(position.x, position.y, position.z),
-                                                            JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w), JPH::EActivation::Activate);
+                                                            vke_math::ToJoltRVec3(position),
+                                                            vke_math::ToJoltQuat(rotation), JPH::EActivation::Activate);
         }
 
     private:

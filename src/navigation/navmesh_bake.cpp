@@ -30,6 +30,7 @@
 #include <memory>
 #include <numeric>
 #include <string>
+#include <math/glm_jolt.hpp>
 
 namespace vke_navmesh
 {
@@ -113,13 +114,12 @@ namespace vke_navmesh
             int triangleCount = 0;
             while ((triangleCount = shape.GetTrianglesNext(context, batchSize, vertices, nullptr)) > 0)
                 for (int vertex = 0; vertex < triangleCount * 3; ++vertex)
-                    triangles.emplace_back(vertices[vertex].x, vertices[vertex].y, vertices[vertex].z);
+                    triangles.push_back(vke_math::ToGlm(vertices[vertex]));
         }
 
         vke_render::AABB toAABB(const JPH::AABox &bounds)
         {
-            return {{bounds.mMin.GetX(), bounds.mMin.GetY(), bounds.mMin.GetZ()},
-                    {bounds.mMax.GetX(), bounds.mMax.GetY(), bounds.mMax.GetZ()}};
+            return {vke_math::ToGlm(bounds.mMin), vke_math::ToGlm(bounds.mMax)};
         }
     }
 

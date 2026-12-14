@@ -1,6 +1,7 @@
 #pragma once
 #include <component.hpp>
 #include <json_validation.hpp>
+#include <render/math_json.hpp>
 #include <navigation/navmesh.hpp>
 
 namespace vke_component
@@ -15,11 +16,8 @@ namespace vke_component
         {
             navMeshId = json.value("navMeshId", 1u);
             link.id = json.value("linkId", 1u);
-            for (int i = 0; i < 3; ++i)
-            {
-                link.start[i] = json["start"][i];
-                link.end[i] = json["end"][i];
-            }
+            json["start"].get_to(link.start);
+            json["end"].get_to(link.end);
             link.radius = json.value("radius", 0.5f);
             link.surface.area = json.value("area", uint8_t(0));
             link.surface.flags = json.value("flags", uint16_t(1));
@@ -41,8 +39,8 @@ namespace vke_component
             return {{"type", vke_common::component_info::NavMeshLink.jsonName},
                     {"navMeshId", navMeshId},
                     {"linkId", link.id},
-                    {"start", {link.start.x, link.start.y, link.start.z}},
-                    {"end", {link.end.x, link.end.y, link.end.z}},
+                    {"start", link.start},
+                    {"end", link.end},
                     {"radius", link.radius},
                     {"area", link.surface.area},
                     {"flags", link.surface.flags},

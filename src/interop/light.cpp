@@ -4,9 +4,13 @@
 #include <scene.hpp>
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
+#include <math/glm_interop.hpp>
 
 namespace vke_interop
 {
+    using vke_math::ToGlm;
+    using vke_math::ToInterop;
+
     static inline entt::entity ToEntity(uint32_t entity)
     {
         return static_cast<entt::entity>(entity);
@@ -32,20 +36,10 @@ namespace vke_interop
             lightManager->UpdateSpotShadow(ToEntity(entity));
     }
 
-    static Vector3<float> ToInteropColor(const glm::vec4 &colorWithIntensity)
-    {
-        return Vector3<float>{colorWithIntensity.x, colorWithIntensity.y, colorWithIntensity.z};
-    }
-
-    static glm::vec3 ToGlm(const Vector3<float> &value)
-    {
-        return glm::vec3(value.x, value.y, value.z);
-    }
-
     template <vke_render::AllowedLightType T>
     static void GetLightColor(uint32_t entity, Vector3<float> *color)
     {
-        *color = ToInteropColor(GetLightWithoutCheckByEntity<T>(entity).colorWithIntensity);
+        *color = ToInterop(glm::vec3(GetLightWithoutCheckByEntity<T>(entity).colorWithIntensity));
     }
 
     template <vke_render::AllowedLightType T>

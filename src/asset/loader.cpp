@@ -16,6 +16,8 @@
 #include <ozz/base/io/archive.h>
 #include <ozz/base/io/stream.h>
 #include <ozz/animation/runtime/track_sampling_job.h>
+#include <math/glm_jolt.hpp>
+#include <math/glm_ozz.hpp>
 
 namespace vke_common
 {
@@ -660,11 +662,11 @@ namespace vke_common
             rotationJob.ratio = 1.0f;
             rotationJob.result = &endRotation;
             rotationJob.Run();
-            const glm::quat start = glm::normalize(glm::quat(startRotation.w, startRotation.x, startRotation.y, startRotation.z));
-            const glm::quat end = glm::normalize(glm::quat(endRotation.w, endRotation.x, endRotation.y, endRotation.z));
+            const glm::quat start = glm::normalize(vke_math::ToGlm(startRotation));
+            const glm::quat end = glm::normalize(vke_math::ToGlm(endRotation));
             ret->rootMotionCycleRotation = glm::normalize(end * glm::inverse(start));
-            ret->rootMotionCyclePosition = glm::vec3(endPosition.x, endPosition.y, endPosition.z) -
-                                           ret->rootMotionCycleRotation * glm::vec3(startPosition.x, startPosition.y, startPosition.z);
+            ret->rootMotionCyclePosition = vke_math::ToGlm(endPosition) -
+                                           ret->rootMotionCycleRotation * vke_math::ToGlm(startPosition);
         }
         return ret;
     }
@@ -881,8 +883,8 @@ namespace vke_common
                     auto shape = loadPhysicsShape(child, builtin);
                     if (!shape)
                         return std::unexpected(shape.error());
-                    settings.AddShape(JPH::Vec3(child.position.x, child.position.y, child.position.z),
-                                      JPH::Quat(child.rotation.x, child.rotation.y, child.rotation.z, child.rotation.w).Normalized(), *shape);
+                    settings.AddShape(vke_math::ToJoltVec3(child.position),
+                                      vke_math::ToJoltQuat(child.rotation).Normalized(), *shape);
                 }
                 auto result = settings.Create();
                 if (result.HasError())

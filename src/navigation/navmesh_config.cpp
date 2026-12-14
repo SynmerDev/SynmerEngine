@@ -1,6 +1,6 @@
 #include <navigation/navmesh_config.hpp>
 #include <json_validation.hpp>
-#include <nlohmann/json.hpp>
+#include <render/math_json.hpp>
 #include <cmath>
 
 namespace vke_navmesh
@@ -85,8 +85,8 @@ namespace vke_navmesh
 
     nlohmann::json NavMeshBuildSettings::ToJSON() const
     {
-        return {{"boundsMin", {boundsMin.x, boundsMin.y, boundsMin.z}},
-                {"boundsMax", {boundsMax.x, boundsMax.y, boundsMax.z}},
+        return {{"boundsMin", boundsMin},
+                {"boundsMax", boundsMax},
                 {"cellSize", cellSize},
                 {"cellHeight", cellHeight},
                 {"tileSize", tileSize},
@@ -101,10 +101,8 @@ namespace vke_navmesh
 
     NavMeshBuildSettings::NavMeshBuildSettings(const nlohmann::json &json)
     {
-        const auto &min = json["boundsMin"];
-        const auto &max = json["boundsMax"];
-        boundsMin = glm::vec3(min[0].get<float>(), min[1].get<float>(), min[2].get<float>());
-        boundsMax = glm::vec3(max[0].get<float>(), max[1].get<float>(), max[2].get<float>());
+        json["boundsMin"].get_to(boundsMin);
+        json["boundsMax"].get_to(boundsMax);
         cellSize = json["cellSize"].get<float>();
         cellHeight = json["cellHeight"].get<float>();
         tileSize = json["tileSize"].get<int>();

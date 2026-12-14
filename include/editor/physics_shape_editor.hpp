@@ -5,6 +5,7 @@
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
+#include <math/glm_jolt.hpp>
 
 namespace vke_editor
 {
@@ -95,14 +96,10 @@ namespace vke_editor
         case vke_physics::PHYSICS_SHAPE_BOX:
         {
             auto *box = static_cast<const JPH::BoxShape *>(shape.shapeRef.GetPtr());
-            const JPH::Vec3 &extent = box->GetHalfExtent();
-            float halfExtent[3] = {extent.GetX(), extent.GetY(), extent.GetZ()};
-            if (ImGui::InputFloat3("Half Extent", halfExtent, "%.3f"))
+            auto halfExtent = vke_math::ToGlm(box->GetHalfExtent());
+            if (ImGui::InputFloat3("Half Extent", &halfExtent.x, "%.3f"))
             {
-                halfExtent[0] = std::max(halfExtent[0], 0.001f);
-                halfExtent[1] = std::max(halfExtent[1], 0.001f);
-                halfExtent[2] = std::max(halfExtent[2], 0.001f);
-                shape.shapeRef = new JPH::BoxShape(JPH::Vec3(halfExtent[0], halfExtent[1], halfExtent[2]));
+                shape.shapeRef = new JPH::BoxShape(vke_math::ToJoltVec3(glm::max(halfExtent, 0.001f)));
             }
             break;
         }
@@ -139,18 +136,15 @@ namespace vke_editor
         case vke_physics::PHYSICS_SHAPE_TRIANGLE:
         {
             auto *triangle = static_cast<const JPH::TriangleShape *>(shape.shapeRef.GetPtr());
-            const JPH::Vec3 &vertex1 = triangle->GetVertex1();
-            const JPH::Vec3 &vertex2 = triangle->GetVertex2();
-            const JPH::Vec3 &vertex3 = triangle->GetVertex3();
-            float v1[3] = {vertex1.GetX(), vertex1.GetY(), vertex1.GetZ()};
-            float v2[3] = {vertex2.GetX(), vertex2.GetY(), vertex2.GetZ()};
-            float v3[3] = {vertex3.GetX(), vertex3.GetY(), vertex3.GetZ()};
-            bool valueChanged = ImGui::InputFloat3("V1", v1, "%.3f");
-            valueChanged |= ImGui::InputFloat3("V2", v2, "%.3f");
-            valueChanged |= ImGui::InputFloat3("V3", v3, "%.3f");
+            auto v1 = vke_math::ToGlm(triangle->GetVertex1());
+            auto v2 = vke_math::ToGlm(triangle->GetVertex2());
+            auto v3 = vke_math::ToGlm(triangle->GetVertex3());
+            bool valueChanged = ImGui::InputFloat3("V1", &v1.x, "%.3f");
+            valueChanged |= ImGui::InputFloat3("V2", &v2.x, "%.3f");
+            valueChanged |= ImGui::InputFloat3("V3", &v3.x, "%.3f");
             if (valueChanged)
             {
-                shape.shapeRef = new JPH::TriangleShape(JPH::Vec3(v1[0], v1[1], v1[2]), JPH::Vec3(v2[0], v2[1], v2[2]), JPH::Vec3(v3[0], v3[1], v3[2]));
+                shape.shapeRef = new JPH::TriangleShape(vke_math::ToJoltVec3(v1), vke_math::ToJoltVec3(v2), vke_math::ToJoltVec3(v3));
             }
             break;
         }
@@ -158,22 +152,15 @@ namespace vke_editor
         {
             auto *planeShape = static_cast<const JPH::PlaneShape *>(shape.shapeRef.GetPtr());
             const JPH::Plane &plane = planeShape->GetPlane();
-            const JPH::Vec3 &normalValue = plane.GetNormal();
-            float normal[3] = {normalValue.GetX(), normalValue.GetY(), normalValue.GetZ()};
+            auto normal = vke_math::ToGlm(plane.GetNormal());
             float constant = plane.GetConstant();
-            bool valueChanged = ImGui::InputFloat3("Normal", normal, "%.3f");
+            bool valueChanged = ImGui::InputFloat3("Normal", &normal.x, "%.3f");
             valueChanged |= ImGui::InputFloat("Constant", &constant, 0.05f, 0.25f, "%.3f");
             if (valueChanged)
             {
-                float length = std::sqrt(normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]);
-                if (length < 0.0001f)
-                {
-                    normal[0] = 0.0f;
-                    normal[1] = 1.0f;
-                    normal[2] = 0.0f;
-                    length = 1.0f;
-                }
-                shape.shapeRef = new JPH::PlaneShape(JPH::Plane(JPH::Vec3(normal[0] / length, normal[1] / length, normal[2] / length), constant));
+                const float length = glm::length(normal);
+                normal = length < 0.0001f ? glm::vec3(0, 1, 0) : normal / length;
+                shape.shapeRef = new JPH::PlaneShape(JPH::Plane(vke_math::ToJoltVec3(normal), constant));
             }
             break;
         }

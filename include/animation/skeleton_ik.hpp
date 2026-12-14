@@ -1,6 +1,7 @@
 #pragma once
 
 #include <json_validation.hpp>
+#include <render/math_json.hpp>
 #include <glm/glm.hpp>
 #include <cmath>
 #include <string>
@@ -21,20 +22,16 @@ namespace vke_anim
         std::string start, middle, end;
         glm::vec3 axis{0, 0, 1}, forward{1, 0, 0}, up{0, 1, 0}, offset{0};
 
-        static glm::vec3 ReadVector(const nlohmann::json &json, const char *key, glm::vec3 fallback)
-        {
-            if (!json.contains(key))
-                return fallback;
-            const auto &v = json[key];
-            return {v[0].get<float>(), v[1].get<float>(), v[2].get<float>()};
-        }
-
         SkeletonIKDefinition() = default;
         explicit SkeletonIKDefinition(const nlohmann::json &json)
             : name(json["name"]), type(json["type"] == "aim" ? SkeletonIKType::Aim : SkeletonIKType::TwoBone),
-              start(json["start"]), middle(json.value("middle", "")), end(json.value("end", "")),
-              axis(ReadVector(json, "midAxis", {0, 0, 1})), forward(ReadVector(json, "forward", {1, 0, 0})),
-              up(ReadVector(json, "up", {0, 1, 0})), offset(ReadVector(json, "offset", {0, 0, 0})) {}
+              start(json["start"]), middle(json.value("middle", "")), end(json.value("end", ""))
+        {
+            axis = json.value("midAxis", axis);
+            forward = json.value("forward", forward);
+            up = json.value("up", up);
+            offset = json.value("offset", offset);
+        }
 
         nlohmann::json ToJSON() const
         {
@@ -43,13 +40,13 @@ namespace vke_anim
             {
                 json["middle"] = middle;
                 json["end"] = end;
-                json["midAxis"] = {axis.x, axis.y, axis.z};
+                json["midAxis"] = axis;
             }
             else
             {
-                json["forward"] = {forward.x, forward.y, forward.z};
-                json["up"] = {up.x, up.y, up.z};
-                json["offset"] = {offset.x, offset.y, offset.z};
+                json["forward"] = forward;
+                json["up"] = up;
+                json["offset"] = offset;
             }
             return json;
         }
