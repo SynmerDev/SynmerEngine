@@ -60,7 +60,7 @@ namespace synmer::render
         std::vector<MeshInfo> infos;
     };
 
-    inline constexpr uint32_t MESH_MAGIC = 0x4d454b56; // VKEM
+    inline constexpr uint32_t MESH_MAGIC = 0x4d4e5953; // SYNM
     inline constexpr uint32_t MESH_VERSION = 1;
 
     template <typename T>

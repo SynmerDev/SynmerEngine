@@ -1,4 +1,4 @@
-# Working in vkEngine
+# Working in Synmer Engine
 
 ## Coding standards
 

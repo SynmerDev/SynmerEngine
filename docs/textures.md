@@ -8,7 +8,7 @@
 
 | 字节偏移 | 字段 | 含义 |
 |---|---|---|
-| 0 | magic | 四个 ASCII 字节 `VKET` |
+| 0 | magic | 四个 ASCII 字节 `SYNT` |
 | 4 | textureVersion | 文件格式版本，当前为 1 |
 | 8 | width | 基础级宽度 |
 | 12 | height | 基础级高度 |

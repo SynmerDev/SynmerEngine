@@ -4,7 +4,7 @@
 
 namespace synmer::navmesh
 {
-    inline constexpr uint32_t NavMeshFileMagic = 0x4E4D4B56; // "VKMN"
+    inline constexpr uint32_t NavMeshFileMagic = 0x4E4E5953; // "SYNN"
     inline constexpr uint32_t NavMeshFileVersion = 5;
     inline constexpr uint32_t MaxNavMeshTileBytes = 64u << 20;
 

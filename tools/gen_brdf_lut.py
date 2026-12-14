@@ -119,7 +119,7 @@ def main():
 
     texture_path = os.path.join(out_dir, "brdf_lut.texture")
     with open(texture_path, "wb") as output:
-        output.write(struct.pack("<4s5I", b"VKET", 1, size, size, 1, 91))
+        output.write(struct.pack("<4s5I", b"SYNT", 1, size, size, 1, 91))
         output.write(pixels)
 
 

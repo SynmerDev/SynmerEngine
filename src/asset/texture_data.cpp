@@ -7,6 +7,8 @@
 
 namespace synmer::common
 {
+    constexpr std::array<unsigned char, 4> TextureMagic{'S', 'Y', 'N', 'T'};
+
     bool IsTexturePath(const std::filesystem::path &path)
     {
         auto extension = path.extension().string();
@@ -82,7 +84,7 @@ namespace synmer::common
         std::array<unsigned char, TextureHeaderSize> header{};
         if (!ReadBytes(input, header.data(), header.size()))
             return std::unexpected("cannot read texture header");
-        if (header[0] != 'V' || header[1] != 'K' || header[2] != 'E' || header[3] != 'T')
+        if (!std::equal(TextureMagic.begin(), TextureMagic.end(), header.begin()))
             return std::unexpected("invalid texture magic");
         const auto field = [&](size_t offset)
         {
@@ -105,7 +107,7 @@ namespace synmer::common
 
     void TextureMetadata::WriteHeader(std::ostream &output) const
     {
-        WriteBytes(output, "VKET", 4);
+        WriteBytes(output, TextureMagic.data(), TextureMagic.size());
         for (uint32_t field : {textureVersion, width, height,
                                mipCount, static_cast<uint32_t>(format)})
         {
