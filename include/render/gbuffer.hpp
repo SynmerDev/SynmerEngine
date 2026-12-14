@@ -26,6 +26,7 @@ namespace vke_render
     public:
         static GBuffer *GetInstance()
         {
+            VKE_FATAL_IF(!instance, "GBuffer pass must be initialized before its consumers")
             return instance;
         }
 

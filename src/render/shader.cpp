@@ -1,4 +1,5 @@
 #include <render/shader.hpp>
+#include <render/environment.hpp>
 #include <algorithm>
 
 namespace vke_render
@@ -44,6 +45,12 @@ namespace vke_render
                 return std::unexpected(context + result.error());
             set->constructPushConstant(module.reflectInfo);
         }
+        const auto &limits = RenderEnvironment::GetInstance()->physicalDeviceProperties.limits;
+        if (!set->descriptorSetInfoMap.empty() && set->descriptorSetInfoMap.rbegin()->first >= limits.maxBoundDescriptorSets)
+            return std::unexpected("shader descriptor set index exceeds the device limit");
+        for (const auto &[name, range] : set->pushConstantRangeMap)
+            if (range.offset > limits.maxPushConstantsSize || range.size > limits.maxPushConstantsSize - range.offset)
+                return std::unexpected("push constant block '" + name + "' exceeds the device limit");
         set->constructDescriptorSetLayout();
         return set;
     }
@@ -107,15 +114,9 @@ namespace vke_render
         {
             SpvReflectBlockVariable &block = reflectInfo.push_constant_blocks[i];
 
-            auto it = pushConstantRangeMap.find(block.name);
-            if (it != pushConstantRangeMap.end())
-                continue;
-
-            VkPushConstantRange range{};
-            range.stageFlags = VK_SHADER_STAGE_ALL;
-            range.offset = block.offset;
-            range.size = block.padded_size;
-            pushConstantRangeMap[block.name] = range;
+            const char *name = block.name ? block.name : "";
+            pushConstantRangeMap.try_emplace(name, VkPushConstantRange{
+                                                       VK_SHADER_STAGE_ALL, block.offset, block.padded_size});
         }
     }
 

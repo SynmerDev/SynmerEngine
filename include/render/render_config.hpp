@@ -257,6 +257,8 @@ namespace vke_render
             auto valid = Object(json).Numbers({"maxDistance", "splitLambda", "depthMargin"}).Unsigneds({"mapSize", "cascadeCnt"}, UINT32_MAX).Result();
             if (!valid)
                 return valid;
+            if (json.value("mapSize", 1u) == 0)
+                return std::unexpected("mapSize must be positive");
             const auto count = json.value("cascadeCnt", MAX_DIRECTIONAL_SHADOW_CASCADE_CNT);
             if (count < 1 || count > MAX_DIRECTIONAL_SHADOW_CASCADE_CNT)
                 return std::unexpected("cascadeCnt must be between 1 and 4");

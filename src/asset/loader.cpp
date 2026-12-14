@@ -176,8 +176,11 @@ namespace vke_common
         auto *environment = RenderEnvironment::GetInstance();
         VkImageFormatProperties properties{};
         const auto usage = asset.usage | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-        if (vkGetPhysicalDeviceImageFormatProperties(environment->physicalDevice, metadata.format, VK_IMAGE_TYPE_2D,
-                                                     VK_IMAGE_TILING_OPTIMAL, usage, 0, &properties) != VK_SUCCESS ||
+        const VkResult result = vkGetPhysicalDeviceImageFormatProperties(environment->physicalDevice, metadata.format,
+                                                                         VK_IMAGE_TYPE_2D, VK_IMAGE_TILING_OPTIMAL, usage, 0, &properties);
+        if (result != VK_ERROR_FORMAT_NOT_SUPPORTED)
+            VKE_VK_CHECK(result, "Cannot query image format properties")
+        if (result == VK_ERROR_FORMAT_NOT_SUPPORTED ||
             metadata.width > properties.maxExtent.width || metadata.height > properties.maxExtent.height ||
             metadata.mipCount > properties.maxMipLevels)
             return std::unexpected(context + "texture dimensions or format/usage unsupported by device");

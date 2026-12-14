@@ -40,16 +40,18 @@ namespace vke_render
         layoutInfo.bindingCount = 1;
         layoutInfo.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
         layoutInfo.pBindings = bindingInfos.data();
-        vkCreateDescriptorSetLayout(globalLogicalDevice, &layoutInfo,
-                                    nullptr, &(globalDescriptorSetInfos[GLOBAL_DESCRIPTOR_SET_NO_LIGHT].layout));
+        VKE_VK_CHECK(vkCreateDescriptorSetLayout(globalLogicalDevice, &layoutInfo,
+                                                 nullptr, &(globalDescriptorSetInfos[GLOBAL_DESCRIPTOR_SET_NO_LIGHT].layout)),
+                     "Cannot create global descriptor set layout")
 
         // light
         globalDescriptorSetInfos[GLOBAL_DESCRIPTOR_SET_LIGHT].AddCnt(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1);
         lightManager->GetBindingInfos(bindingInfos, globalDescriptorSetInfos[GLOBAL_DESCRIPTOR_SET_LIGHT]);
         layoutInfo.bindingCount = bindingInfos.size();
         layoutInfo.pBindings = bindingInfos.data();
-        vkCreateDescriptorSetLayout(globalLogicalDevice, &layoutInfo,
-                                    nullptr, &(globalDescriptorSetInfos[GLOBAL_DESCRIPTOR_SET_LIGHT].layout));
+        VKE_VK_CHECK(vkCreateDescriptorSetLayout(globalLogicalDevice, &layoutInfo,
+                                                 nullptr, &(globalDescriptorSetInfos[GLOBAL_DESCRIPTOR_SET_LIGHT].layout)),
+                     "Cannot create global descriptor set layout")
 
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
         {

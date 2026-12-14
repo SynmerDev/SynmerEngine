@@ -30,7 +30,8 @@ namespace vke_render
                     signalInfo.semaphore = signalSemInfo.semaphore;
                     signalInfo.value = signalSemInfo.value;
                     VKE_LOG_DEBUG("submitCnt {} CPU SIGNAL {} {}", (*submitCnt), (void *)(signalSemInfo.semaphore), signalSemInfo.value)
-                    vkSignalSemaphore(device, &signalInfo);
+                    VKE_VK_CHECK(vkSignalSemaphore(device, &signalInfo),
+                                 "Cannot signal CPU queue timeline semaphore")
                 }
 
                 if (fence != nullptr && --(*submitCnt) == 0)
@@ -96,21 +97,22 @@ namespace vke_render
             semWaitInfo.pValues = vals.data();
             lock.unlock();
 
-            if (vkWaitSemaphores(device, &semWaitInfo, CPU_QUEUE_WAIT_TIMEOUT) == VK_SUCCESS)
+            const VkResult result = vkWaitSemaphores(device, &semWaitInfo, CPU_QUEUE_WAIT_TIMEOUT);
+            if (result != VK_TIMEOUT)
             {
+                VKE_VK_CHECK(result, "Cannot wait for CPU queue timeline semaphores")
                 lock.lock();
                 for (auto &[semaphore, infoQueue] : waitInfoMap)
                 {
                     uint64_t currentVal;
-                    if (vkGetSemaphoreCounterValue(device, semaphore, &currentVal) == VK_SUCCESS)
-                    {
-                        auto ub = infoQueue.upper_bound(currentVal);
-                        for (auto it = infoQueue.begin(); it != ub; ++it)
-                            if (--(*(it->counter)) == 0)
-                                callbacks.push_back(it->callback);
+                    VKE_VK_CHECK(vkGetSemaphoreCounterValue(device, semaphore, &currentVal),
+                                 "Cannot query CPU queue timeline semaphore")
+                    auto ub = infoQueue.upper_bound(currentVal);
+                    for (auto it = infoQueue.begin(); it != ub; ++it)
+                        if (--(*(it->counter)) == 0)
+                            callbacks.push_back(it->callback);
 
-                        infoQueue.erase(infoQueue.begin(), ub);
-                    }
+                    infoQueue.erase(infoQueue.begin(), ub);
                 }
                 lock.unlock();
 

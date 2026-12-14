@@ -115,8 +115,10 @@ namespace vke_editor
     uint32_t EditorRenderer::AcquireSceneNextImage(uint32_t currentFrame)
     {
         VkFence fence = instance->sceneInFlightFences[currentFrame];
-        vkWaitForFences(vke_render::globalLogicalDevice, 1, &fence, VK_TRUE, UINT64_MAX);
-        vkResetFences(vke_render::globalLogicalDevice, 1, &fence);
+        VKE_VK_CHECK(vkWaitForFences(vke_render::globalLogicalDevice, 1, &fence, VK_TRUE, UINT64_MAX),
+                     "Cannot wait for fence")
+        VKE_VK_CHECK(vkResetFences(vke_render::globalLogicalDevice, 1, &fence),
+                     "Cannot reset fence")
 
         VkSemaphoreSubmitInfo waitSemaphoreInfo{};
         waitSemaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
@@ -220,7 +222,8 @@ namespace vke_editor
         }
 
         VkCommandBuffer commandBuffer = commandBuffers[0];
-        vkResetCommandBuffer(commandBuffer, 0);
+        VKE_VK_CHECK(vkResetCommandBuffer(commandBuffer, 0),
+                     "Cannot reset editor command buffer")
 
         VkCommandBufferBeginInfo beginInfo{};
         beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -341,7 +344,8 @@ namespace vke_editor
         ImGui::Render();
 
         VkCommandBuffer commandBuffer = commandBuffers[currentFrame];
-        vkResetCommandBuffer(commandBuffer, 0);
+        VKE_VK_CHECK(vkResetCommandBuffer(commandBuffer, 0),
+                     "Cannot reset editor command buffer")
 
         VkCommandBufferBeginInfo beginInfo{};
         beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;

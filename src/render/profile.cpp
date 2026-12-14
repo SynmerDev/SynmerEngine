@@ -84,6 +84,8 @@ namespace vke_render
                 sizeof(queryResults), queryResults, sizeof(uint64_t) * 2,
                 VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
 
+            if (result != VK_NOT_READY)
+                VKE_VK_CHECK(result, "Cannot query frame graph timestamps")
             bool available = result == VK_SUCCESS;
             for (uint32_t query = 0; query < PROFILE_QUERY_COUNT_PER_TASK; ++query)
                 available = available && queryResults[query * 2 + 1] != 0;

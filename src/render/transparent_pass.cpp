@@ -184,8 +184,6 @@ namespace vke_render
     void TransparentPass::updateEnvironmentDescriptorSet(MaterialState &state, uint32_t currentFrame)
     {
         VkDescriptorSet descriptorSet = state.environmentDescriptorSets[currentFrame];
-        if (descriptorSet == VK_NULL_HANDLE)
-            return;
         CubeMap *irradiance = skyboxManager->GetSkyIrradianceLUT(currentFrame);
         CubeMap *specular = skyboxManager->GetSkySpecularLUT(currentFrame);
         VkDescriptorImageInfo imageInfos[3] = {
