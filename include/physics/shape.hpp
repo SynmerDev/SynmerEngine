@@ -18,7 +18,7 @@
 #include <optional>
 #include <math/glm_jolt.hpp>
 
-namespace vke_physics
+namespace synmer::physics
 {
     enum PhyscisShapeType
     {
@@ -50,9 +50,9 @@ namespace vke_physics
         std::filesystem::path geometryPath;
 
         // Call before constructing from JSON; asset checks happen in LoadAssets where applicable.
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json, unsigned int subShapeBits = 0)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json, unsigned int subShapeBits = 0)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             if (!json.is_object() || !json.contains("type") || !Unsigned(json["type"], PHYSICS_SHAPE_CONVEX))
                 return std::unexpected("invalid physics shape type");
             const int type = json["type"].get<int>();
@@ -132,7 +132,7 @@ namespace vke_physics
                 break;
             case PHYSICS_SHAPE_MESH:
             case PHYSICS_SHAPE_CONVEX:
-                geometryPath = vke_common::PathFromUTF8(json["path"].get<std::string>());
+                geometryPath = synmer::common::PathFromUTF8(json["path"].get<std::string>());
                 break;
             case PHYSICS_SHAPE_COMPOUND:
                 for (const auto &child : json["children"])
@@ -175,7 +175,7 @@ namespace vke_physics
                 break;
             case PHYSICS_SHAPE_MESH:
             case PHYSICS_SHAPE_CONVEX:
-                json["path"] = vke_common::PathToUTF8(geometryPath);
+                json["path"] = synmer::common::PathToUTF8(geometryPath);
                 break;
             case PHYSICS_SHAPE_COMPOUND:
                 json["children"] = nlohmann::json::array();
@@ -225,7 +225,7 @@ namespace vke_physics
     {
     public:
         PhyscisShapeType type = PHYSICS_SHAPE_BOX;
-        vke_common::AssetHandle handle = 0;
+        synmer::common::AssetHandle handle = 0;
         JPH::ShapeRefC shapeRef;
 
         PhyscisShape() : shapeRef(nullptr) {}
@@ -233,9 +233,9 @@ namespace vke_physics
 
         explicit PhyscisShape(const JPH::Shape *shape) : shapeRef(shape)
         {
-            VKE_FATAL_IF(shape == nullptr, "Physics shape is null")
+            SYNMER_FATAL_IF(shape == nullptr, "Physics shape is null")
             const auto shapeType = GetPhysicsShapeType(shape->GetSubType());
-            VKE_FATAL_IF(!shapeType, "Unsupported physics shape subtype {}", static_cast<int>(shape->GetSubType()))
+            SYNMER_FATAL_IF(!shapeType, "Unsupported physics shape subtype {}", static_cast<int>(shape->GetSubType()))
             type = *shapeType;
         }
 
@@ -247,7 +247,7 @@ namespace vke_physics
                 shapeRef = new JPH::SphereShape(data.radius);
                 break;
             case PHYSICS_SHAPE_BOX:
-                shapeRef = new JPH::BoxShape(vke_math::ToJoltVec3(data.halfExtent));
+                shapeRef = new JPH::BoxShape(synmer::math::ToJoltVec3(data.halfExtent));
                 break;
             case PHYSICS_SHAPE_CAPSULE:
                 shapeRef = new JPH::CapsuleShape(data.halfHeight, data.radius);
@@ -257,13 +257,13 @@ namespace vke_physics
                 break;
             case PHYSICS_SHAPE_TRIANGLE:
                 shapeRef = new JPH::TriangleShape(
-                    vke_math::ToJoltVec3(data.v1),
-                    vke_math::ToJoltVec3(data.v2),
-                    vke_math::ToJoltVec3(data.v3));
+                    synmer::math::ToJoltVec3(data.v1),
+                    synmer::math::ToJoltVec3(data.v2),
+                    synmer::math::ToJoltVec3(data.v3));
                 break;
             case PHYSICS_SHAPE_PLANE:
                 shapeRef = new JPH::PlaneShape(
-                    JPH::Plane(vke_math::ToJoltVec3(data.normal), data.c));
+                    JPH::Plane(synmer::math::ToJoltVec3(data.normal), data.c));
                 break;
             case PHYSICS_SHAPE_COMPOUND:
             {
@@ -271,11 +271,11 @@ namespace vke_physics
                 for (const auto &child : data.children)
                 {
                     PhyscisShape shape(child);
-                    settings.AddShape(vke_math::ToJoltVec3(child.position),
-                                      vke_math::ToJoltQuat(child.rotation).Normalized(), shape.shapeRef);
+                    settings.AddShape(synmer::math::ToJoltVec3(child.position),
+                                      synmer::math::ToJoltQuat(child.rotation).Normalized(), shape.shapeRef);
                 }
                 auto result = settings.Create();
-                VKE_FATAL_IF(result.HasError(), "Failed to create compound shape: {}", result.GetError().c_str())
+                SYNMER_FATAL_IF(result.HasError(), "Failed to create compound shape: {}", result.GetError().c_str())
                 shapeRef = result.Get();
                 break;
             }
@@ -301,7 +301,7 @@ namespace vke_physics
             {
                 const JPH::Vec3 extent =
                     static_cast<const JPH::BoxShape *>(shapeRef.GetPtr())->GetHalfExtent();
-                data.halfExtent = vke_math::ToGlm(extent);
+                data.halfExtent = synmer::math::ToGlm(extent);
                 break;
             }
             case PHYSICS_SHAPE_CAPSULE:
@@ -324,16 +324,16 @@ namespace vke_physics
             {
                 const auto *triangle =
                     static_cast<const JPH::TriangleShape *>(shapeRef.GetPtr());
-                data.v1 = vke_math::ToGlm(triangle->GetVertex1());
-                data.v2 = vke_math::ToGlm(triangle->GetVertex2());
-                data.v3 = vke_math::ToGlm(triangle->GetVertex3());
+                data.v1 = synmer::math::ToGlm(triangle->GetVertex1());
+                data.v2 = synmer::math::ToGlm(triangle->GetVertex2());
+                data.v3 = synmer::math::ToGlm(triangle->GetVertex3());
                 break;
             }
             case PHYSICS_SHAPE_PLANE:
             {
                 const JPH::Plane plane =
                     static_cast<const JPH::PlaneShape *>(shapeRef.GetPtr())->GetPlane();
-                data.normal = vke_math::ToGlm(plane.GetNormal());
+                data.normal = synmer::math::ToGlm(plane.GetNormal());
                 data.c = plane.GetConstant();
                 break;
             }
@@ -346,8 +346,8 @@ namespace vke_physics
                     PhyscisShape(child.mShape).FillData(childData);
                     const auto rotation = child.GetRotation();
                     const auto position = child.GetPositionCOM() + compound->GetCenterOfMass() - rotation * child.mShape->GetCenterOfMass();
-                    childData.position = vke_math::ToGlm(position);
-                    childData.rotation = vke_math::ToGlmVec4(rotation);
+                    childData.position = synmer::math::ToGlm(position);
+                    childData.rotation = synmer::math::ToGlmVec4(rotation);
                     data.children.push_back(std::move(childData));
                 }
                 break;

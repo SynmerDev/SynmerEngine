@@ -13,7 +13,7 @@
 #undef far
 #endif
 
-namespace vke_render
+namespace synmer::render
 {
     static float CalculateCascadeSplit(float cameraNear, float clipRange, float cameraFar, float splitProgress, float splitLambda)
     {
@@ -192,11 +192,11 @@ namespace vke_render
 
     void ShadowManager::createDescriptorSets()
     {
-        auto shadowShaderResult = vke_common::AssetManager::LoadVertFragShader(vke_common::BUILTIN_VFSHADER_SHADOW_ID);
-        VKE_FATAL_IF(!shadowShaderResult, "{}", shadowShaderResult.error())
+        auto shadowShaderResult = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_SHADOW_ID);
+        SYNMER_FATAL_IF(!shadowShaderResult, "{}", shadowShaderResult.error())
         std::shared_ptr<ShaderModuleSet> shadowShader = std::move(*shadowShaderResult);
-        auto lightingShaderResult = vke_common::AssetManager::LoadVertFragShader(vke_common::BUILTIN_VFSHADER_DEFERRED_LIGHTING_ID);
-        VKE_FATAL_IF(!lightingShaderResult, "{}", lightingShaderResult.error())
+        auto lightingShaderResult = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_DEFERRED_LIGHTING_ID);
+        SYNMER_FATAL_IF(!lightingShaderResult, "{}", lightingShaderResult.error())
         std::shared_ptr<ShaderModuleSet> lightingShader = std::move(*lightingShaderResult);
 
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)

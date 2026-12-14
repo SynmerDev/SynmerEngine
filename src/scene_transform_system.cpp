@@ -5,7 +5,7 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/matrix_decompose.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     void SceneTransformSystem::SetLocalTransform(entt::entity entity, const glm::mat4 &local, TransformUpdateFlags updateFlags)
     {
@@ -166,21 +166,21 @@ namespace vke_common
                                  {
             if constexpr (requires(Component &component) { component.OnTransformed(transform); })
             {
-                if constexpr (std::is_same_v<Component, vke_component::RigidBody> ||
-                              std::is_same_v<Component, vke_component::Sensor> ||
-                              std::is_same_v<Component, vke_component::CharacterController>)
-                    if ((updateFlags & VKE_TRANSFORM_UPDATE_PHYSICS) == 0)
+                if constexpr (std::is_same_v<Component, synmer::component::RigidBody> ||
+                              std::is_same_v<Component, synmer::component::Sensor> ||
+                              std::is_same_v<Component, synmer::component::CharacterController>)
+                    if ((updateFlags & SYNMER_TRANSFORM_UPDATE_PHYSICS) == 0)
                         return;
-                if constexpr (std::is_same_v<Component, vke_component::RenderableObject> ||
-                              std::is_same_v<Component, vke_component::SkeletonAnimator> ||
-                              std::is_same_v<Component, vke_component::Camera> ||
-                              std::is_same_v<Component, vke_component::Decal>)
+                if constexpr (std::is_same_v<Component, synmer::component::RenderableObject> ||
+                              std::is_same_v<Component, synmer::component::SkeletonAnimator> ||
+                              std::is_same_v<Component, synmer::component::Camera> ||
+                              std::is_same_v<Component, synmer::component::Decal>)
                     return;
                 if (auto *component = registry.try_get<Component>(entity))
                     component->OnTransformed(transform);
             } });
 
-        if (updateFlags & VKE_TRANSFORM_UPDATE_PRESENTATION)
+        if (updateFlags & SYNMER_TRANSFORM_UPDATE_PRESENTATION)
             updatePresentationComponents(entity, transform);
 
         for (auto &child : transform.children)
@@ -193,10 +193,10 @@ namespace vke_common
     void SceneTransformSystem::UpdateRigidBodyPresentation(float alpha)
     {
         // Each rigid body owns its world pose. Stop at nested bodies so each subtree is visited once.
-        for (auto entity : registry.view<Transform, vke_component::RigidBody>())
+        for (auto entity : registry.view<Transform, synmer::component::RigidBody>())
         {
             const auto &transform = registry.get<Transform>(entity);
-            const auto &body = registry.get<vke_component::RigidBody>(entity);
+            const auto &body = registry.get<synmer::component::RigidBody>(entity);
             Transform presentation(transform.localPosition, transform.localScale, transform.localRotation);
             presentation.model = body.GetPresentationMatrix(transform, alpha);
             updatePresentationSubtree(entity, presentation);
@@ -208,7 +208,7 @@ namespace vke_common
         updatePresentationComponents(entity, presentation);
         for (auto child : registry.get<Transform>(entity).children)
         {
-            if (registry.all_of<vke_component::RigidBody>(child))
+            if (registry.all_of<synmer::component::RigidBody>(child))
                 continue;
             const auto &transform = registry.get<Transform>(child);
             Transform childPresentation(transform.localPosition, transform.localScale, transform.localRotation);
@@ -219,39 +219,39 @@ namespace vke_common
 
     void SceneTransformSystem::updatePresentationComponents(entt::entity entity, Transform &transform)
     {
-        if (auto *component = registry.try_get<vke_component::RenderableObject>(entity))
+        if (auto *component = registry.try_get<synmer::component::RenderableObject>(entity))
             component->OnTransformed(transform);
-        if (auto *component = registry.try_get<vke_component::SkeletonAnimator>(entity))
+        if (auto *component = registry.try_get<synmer::component::SkeletonAnimator>(entity))
             component->OnTransformed(transform);
-        if (auto *component = registry.try_get<vke_component::Camera>(entity))
+        if (auto *component = registry.try_get<synmer::component::Camera>(entity))
             component->OnTransformed(transform);
-        if (auto *component = registry.try_get<vke_component::Decal>(entity))
+        if (auto *component = registry.try_get<synmer::component::Decal>(entity))
             component->OnTransformed(transform);
 
-        auto *lightManager = vke_render::Renderer::GetInstance()->lightManager.get();
+        auto *lightManager = synmer::render::Renderer::GetInstance()->lightManager.get();
 
-        if (lightManager->HasLight<vke_render::DirectionalLight>(entity))
+        if (lightManager->HasLight<synmer::render::DirectionalLight>(entity))
         {
-            auto &light = lightManager->GetLightWithoutCheckByEntity<vke_render::DirectionalLight>(entity);
+            auto &light = lightManager->GetLightWithoutCheckByEntity<synmer::render::DirectionalLight>(entity);
             light.direction = glm::vec4(glm::normalize(TransformForward(transform)), 0.0f);
-            lightManager->MarkDirty<vke_render::DirectionalLight>();
+            lightManager->MarkDirty<synmer::render::DirectionalLight>();
         }
 
-        if (lightManager->HasLight<vke_render::PointLight>(entity))
+        if (lightManager->HasLight<synmer::render::PointLight>(entity))
         {
-            auto &light = lightManager->GetLightWithoutCheckByEntity<vke_render::PointLight>(entity);
+            auto &light = lightManager->GetLightWithoutCheckByEntity<synmer::render::PointLight>(entity);
             light.positionWithRadius = glm::vec4(transform.GetGlobalPosition(), light.positionWithRadius.w);
-            lightManager->MarkDirty<vke_render::PointLight>();
+            lightManager->MarkDirty<synmer::render::PointLight>();
             if (light.CastShadow())
                 lightManager->UpdatePointShadow(entity);
         }
 
-        if (lightManager->HasLight<vke_render::SpotLight>(entity))
+        if (lightManager->HasLight<synmer::render::SpotLight>(entity))
         {
-            auto &light = lightManager->GetLightWithoutCheckByEntity<vke_render::SpotLight>(entity);
+            auto &light = lightManager->GetLightWithoutCheckByEntity<synmer::render::SpotLight>(entity);
             light.positionWithRadius = glm::vec4(transform.GetGlobalPosition(), light.positionWithRadius.w);
             light.direction = glm::vec4(glm::normalize(TransformForward(transform)), 0.0f);
-            lightManager->MarkDirty<vke_render::SpotLight>();
+            lightManager->MarkDirty<synmer::render::SpotLight>();
             if (light.CastShadow())
                 lightManager->UpdateSpotShadow(entity);
         }

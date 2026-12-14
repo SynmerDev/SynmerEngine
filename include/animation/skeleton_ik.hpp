@@ -7,7 +7,7 @@
 #include <string>
 #include <unordered_set>
 
-namespace vke_anim
+namespace synmer::anim
 {
     enum class SkeletonIKType
     {
@@ -51,9 +51,9 @@ namespace vke_anim
             return json;
         }
 
-        static vke_common::Result<void> ValidateList(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateList(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             if (!json.is_array())
                 return std::unexpected("ik must be an array");
             std::unordered_set<std::string> names;

@@ -7,7 +7,7 @@
 #include <common.hpp>
 #include <memory>
 
-namespace vke_audio
+namespace synmer::audio
 {
     AudioManager *AudioManager::instance = nullptr;
 
@@ -30,7 +30,7 @@ namespace vke_audio
         config.channels = 2;
         config.sampleRate = 48000;
         const auto result = ma_engine_init(&config, engine.get());
-        VKE_FATAL_IF(result != MA_SUCCESS, "Cannot initialize audio engine: {}", static_cast<int>(result))
+        SYNMER_FATAL_IF(result != MA_SUCCESS, "Cannot initialize audio engine: {}", static_cast<int>(result))
         instance = new AudioManager();
         instance->engine = engine.release();
         return instance;
@@ -66,9 +66,9 @@ namespace vke_audio
         if (instance == nullptr || instance->engine == nullptr)
             return;
 
-        vke_common::SceneManager *scene = vke_common::SceneManager::GetInstance();
+        synmer::common::SceneManager *scene = synmer::common::SceneManager::GetInstance();
 
-        auto srcView = scene->registry.view<vke_common::Transform, vke_component::AudioSource>();
+        auto srcView = scene->registry.view<synmer::common::Transform, synmer::component::AudioSource>();
         for (auto [entity, transform, src] : srcView.each())
         {
             if (!src.sound)
@@ -81,7 +81,7 @@ namespace vke_audio
             }
         }
 
-        auto lisView = scene->registry.view<vke_common::Transform, vke_component::AudioListener>();
+        auto lisView = scene->registry.view<synmer::common::Transform, synmer::component::AudioListener>();
         for (auto [entity, transform, listener] : lisView.each())
         {
             if (!listener.enabled || !listener.listenerLoaded)

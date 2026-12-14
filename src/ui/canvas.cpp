@@ -1,18 +1,18 @@
 #include <component/canvas.hpp>
 #include <script.hpp>
 
-namespace vke_component
+namespace synmer::component
 {
-    bool Canvas::needsLayout(const vke_ui::UIComponent &node)
+    bool Canvas::needsLayout(const synmer::ui::UIComponent &node)
     {
         return node.layoutDirty || std::any_of(node.children.begin(), node.children.end(),
                                                [](const auto &child)
                                                { return needsLayout(*child); });
     }
 
-    void Canvas::measureAxis(vke_ui::UIComponent &node, int axis)
+    void Canvas::measureAxis(synmer::ui::UIComponent &node, int axis)
     {
-        using namespace vke_ui;
+        using namespace synmer::ui;
         for (auto &child : node.children)
             measureAxis(*child, axis);
         const auto &options = node.groupLayout;
@@ -46,9 +46,9 @@ namespace vke_component
         node.measuredSize[axis] = size;
     }
 
-    void Canvas::resolveWidths(vke_ui::UIComponent &node, float parentWidth, const vke_ui::UIGroupLayoutOptions *group)
+    void Canvas::resolveWidths(synmer::ui::UIComponent &node, float parentWidth, const synmer::ui::UIGroupLayoutOptions *group)
     {
-        using namespace vke_ui;
+        using namespace synmer::ui;
         const auto &options = node.selfLayout;
         const auto &rect = node.rectTransform;
         if (group && !options.ignoreLayout)
@@ -64,10 +64,10 @@ namespace vke_component
             resolveWidths(*child, node.measuredSize.x, node.groupLayout.direction == LayoutDirection::None ? nullptr : &node.groupLayout);
     }
 
-    void Canvas::arrangeSubtree(vke_ui::UIComponent &node, const glm::vec2 &minimum, const glm::vec2 &size,
+    void Canvas::arrangeSubtree(synmer::ui::UIComponent &node, const glm::vec2 &minimum, const glm::vec2 &size,
                                 const glm::vec2 &parentSize, const glm::vec2 &parentPivot, const glm::mat4 &parentMatrix)
     {
-        using namespace vke_ui;
+        using namespace synmer::ui;
         const auto &rect = node.rectTransform;
         if (node.resolvedSize != size)
         {
@@ -131,7 +131,7 @@ namespace vke_component
         }
     }
 
-    void Canvas::updateRenderSubtree(vke_ui::UIComponent &node, uint32_t &drawOrder)
+    void Canvas::updateRenderSubtree(synmer::ui::UIComponent &node, uint32_t &drawOrder)
     {
         node.updateRenderTransform(glm::translate(node.layoutMatrix, glm::vec3(-node.rectTransform.pivot * node.resolvedSize, 0)),
                                    static_cast<float>(drawOrder++));
@@ -139,12 +139,12 @@ namespace vke_component
             updateRenderSubtree(*child, drawOrder);
     }
 
-    void Canvas::unloadSubtree(vke_ui::UIComponent &node)
+    void Canvas::unloadSubtree(synmer::ui::UIComponent &node)
     {
         for (auto &child : node.children)
             unloadSubtree(*child);
         node.unload();
         nodes.erase(node.handle);
-        vke_common::ScriptManager::GetUIFunctions().unregisterNodeCallbacks(node.handle);
+        synmer::common::ScriptManager::GetUIFunctions().unregisterNodeCallbacks(node.handle);
     }
 }

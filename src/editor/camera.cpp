@@ -5,13 +5,13 @@
 #include <algorithm>
 #include <cmath>
 
-namespace vke_editor
+namespace synmer::editor
 {
     void EditorCamera::stopNavigation()
     {
         if (navigating)
         {
-            vke_common::InputManager::SetCursorMode(GLFW_CURSOR_NORMAL);
+            synmer::common::InputManager::SetCursorMode(GLFW_CURSOR_NORMAL);
             navigating = false;
         }
     }
@@ -21,16 +21,16 @@ namespace vke_editor
         stopNavigation();
         if (cameraId == 0)
             return;
-        vke_render::Renderer::RemoveCamera(cameraId);
-        vke_render::Renderer::SetCurrentCamera(previousCameraId);
+        synmer::render::Renderer::RemoveCamera(cameraId);
+        synmer::render::Renderer::SetCurrentCamera(previousCameraId);
         cameraId = 0;
     }
 
     void EditorCamera::Update(uint32_t width, uint32_t height, bool viewportHovered, float deltaTime)
     {
-        using vke_common::InputManager;
-        using vke_render::Renderer;
-        auto *window = vke_render::RenderEnvironment::GetInstance()->window;
+        using synmer::common::InputManager;
+        using synmer::render::Renderer;
+        auto *window = synmer::render::RenderEnvironment::GetInstance()->window;
         const bool focused = glfwGetWindowAttrib(window, GLFW_FOCUSED) &&
                              !glfwGetWindowAttrib(window, GLFW_ICONIFIED) &&
                              !InputManager::IsFocusLostThisFrame();
@@ -79,7 +79,7 @@ namespace vke_editor
         {
             glm::mat4 projection = glm::perspective(glm::radians(60.0f), aspect, 0.1f, 1000.0f);
             projection[1][1] *= -1.0f;
-            cameraInfo = vke_render::CameraInfo(0.1f, 1000.0f, glm::radians(60.0f), aspect,
+            cameraInfo = synmer::render::CameraInfo(0.1f, 1000.0f, glm::radians(60.0f), aspect,
                 glm::lookAt(position, position + forward, glm::vec3(0.0f, 1.0f, 0.0f)), projection, position);
             if (cameraId != 0)
                 Renderer::UpdateCameraInfo(cameraInfo);

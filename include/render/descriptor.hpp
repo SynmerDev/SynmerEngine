@@ -6,7 +6,7 @@
 #include <vector>
 #include <stdexcept>
 
-namespace vke_render
+namespace synmer::render
 {
 
     const uint32_t DEFAULT_BINDLESS_CNT = 1024;

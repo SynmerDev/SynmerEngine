@@ -5,7 +5,7 @@
 
 struct dtNavMeshCreateParams;
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
     using NavLinksByTile = std::map<NavTileKey, std::vector<NavOffMeshLink>>;
 

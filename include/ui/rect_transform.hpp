@@ -5,7 +5,7 @@
 #include <render/math_json.hpp>
 #include <json_validation.hpp>
 
-namespace vke_ui
+namespace synmer::ui
 {
     struct RectTransform
     {
@@ -17,7 +17,7 @@ namespace vke_ui
         glm::vec2 scale{1.0f};
         float rotation = 0.0f;
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             if (!std::isfinite(rotation))
                 return std::unexpected("UI rotation must be finite");
@@ -34,9 +34,9 @@ namespace vke_ui
             return {};
         }
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            return vke_common::json_validation::Object(json)
+            return synmer::common::json_validation::Object(json)
                 .Vectors({"anchorMin", "anchorMax", "offsetMin", "offsetMax", "pivot", "scale"}, 2)
                 .Numbers({"rotation"})
                 .Result();

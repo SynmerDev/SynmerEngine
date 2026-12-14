@@ -12,7 +12,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace vke_render
+namespace synmer::render
 {
     enum class LightType
     {

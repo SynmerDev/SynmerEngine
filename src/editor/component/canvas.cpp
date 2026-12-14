@@ -3,7 +3,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <cfloat>
 
-namespace vke_editor
+namespace synmer::editor
 {
     static int textResizeCallback(ImGuiInputTextCallbackData *data)
     {
@@ -25,8 +25,8 @@ namespace vke_editor
 
     void Editor::drawCanvasComponent()
     {
-        using namespace vke_component;
-        using namespace vke_ui;
+        using namespace synmer::component;
+        using namespace synmer::ui;
         auto *canvas = sceneManager->registry.try_get<Canvas>(selectedEntity);
         if (!canvas || !ImGui::TreeNodeEx("Canvas", ImGuiTreeNodeFlags_DefaultOpen))
             return;
@@ -35,7 +35,7 @@ namespace vke_editor
         auto resolution = canvas->GetReferenceResolution();
         if (ImGui::InputFloat2("Reference resolution", glm::value_ptr(resolution)))
             if (auto result = canvas->SetReferenceResolution(resolution); !result)
-                VKE_LOG_ERROR("Invalid Canvas resolution: {}", result.error());
+                SYNMER_LOG_ERROR("Invalid Canvas resolution: {}", result.error());
         ImGui::InputInt("Sort order", &canvas->sortOrder);
 
         auto addNode = [&](UIHandle parent, UIType type)
@@ -78,7 +78,7 @@ namespace vke_editor
             }
             data->rectTransform.offsetMax = {400, 80};
             if (auto result = canvas->Add(*data, parent); !result)
-                VKE_LOG_ERROR("Failed to add UI node: {}", result.error());
+                SYNMER_LOG_ERROR("Failed to add UI node: {}", result.error());
         };
         if (ImGui::Button("Add Container"))
             addNode(0, UIType::Container);
@@ -141,7 +141,7 @@ namespace vke_editor
                 }
                 if (changed)
                     if (auto result = node.SetRectTransform(rect); !result)
-                        VKE_LOG_ERROR("Invalid UI rectangle: {}", result.error());
+                        SYNMER_LOG_ERROR("Invalid UI rectangle: {}", result.error());
                 const auto &size = node.resolvedSize;
                 ImGui::Text("Resolved size: %.1f x %.1f", size.x, size.y);
                 if (ImGui::TreeNode("Self layout"))
@@ -155,7 +155,7 @@ namespace vke_editor
                     options.height = static_cast<SizeMode>(height);
                     if (layoutChanged)
                         if (auto result = node.SetSelfLayout(options); !result)
-                            VKE_LOG_ERROR("Invalid UI self layout: {}", result.error());
+                            SYNMER_LOG_ERROR("Invalid UI self layout: {}", result.error());
                     ImGui::TreePop();
                 }
                 if (ImGui::TreeNode("Group layout"))
@@ -176,7 +176,7 @@ namespace vke_editor
                     options.crossAlignment = static_cast<LayoutAlignment>(cross);
                     if (layoutChanged)
                         if (auto result = node.SetGroupLayout(options); !result)
-                            VKE_LOG_ERROR("Invalid UI group layout: {}", result.error());
+                            SYNMER_LOG_ERROR("Invalid UI group layout: {}", result.error());
                     ImGui::TextDisabled("Layout groups own child positions. Rect sizes use offset max - min.");
                     ImGui::TreePop();
                 }
@@ -192,16 +192,16 @@ namespace vke_editor
                     if (ImGui::ColorEdit4("Color", glm::value_ptr(color)))
                         text.SetColor(color);
                     const auto font = text.GetFont();
-                    const auto *fontAsset = ShowAssetReadResult(vke_common::AssetManager::GetFontAssetReadOnly(font));
+                    const auto *fontAsset = ShowAssetReadResult(synmer::common::AssetManager::GetFontAssetReadOnly(font));
                     const std::string fontLabel = std::to_string(font) + "  " + (fontAsset ? fontAsset->name : "<missing>");
                     if (ImGui::BeginCombo("Font", fontLabel.c_str()))
                     {
-                        ShowAssetIterationResult(vke_common::AssetManager::IterateFontAsset([&](const vke_common::FontAsset &entry)
+                        ShowAssetIterationResult(synmer::common::AssetManager::IterateFontAsset([&](const synmer::common::FontAsset &entry)
                                                                                             {
                             const auto choice = std::to_string(entry.id) + "  " + entry.name;
                             if (ImGui::Selectable(choice.c_str(), entry.id == font))
                                 if (auto result = text.SetFont(entry.id); !result)
-                                    VKE_LOG_ERROR("Cannot set text font: {}", result.error());
+                                    SYNMER_LOG_ERROR("Cannot set text font: {}", result.error());
                             if (entry.id == font) ImGui::SetItemDefaultFocus(); }));
                         ImGui::EndCombo();
                     }
@@ -216,7 +216,7 @@ namespace vke_editor
                     options.verticalAlignment = static_cast<TextVerticalAlignment>(vertical);
                     if (layoutChanged)
                         if (auto result = text.SetLayoutOptions(options); !result)
-                            VKE_LOG_ERROR("Invalid text layout: {}", result.error());
+                            SYNMER_LOG_ERROR("Invalid text layout: {}", result.error());
                     const auto naturalSize = text.Measure();
                     const auto textSize = text.GetTextSize();
                     ImGui::Text("Natural size: %.1f x %.1f", naturalSize.x, naturalSize.y);
@@ -228,20 +228,20 @@ namespace vke_editor
                 {
                     auto &image = static_cast<UIImage &>(node);
                     const auto texture = image.GetTexture();
-                    const auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetTextureAssetReadOnly(texture));
+                    const auto *asset = ShowAssetReadResult(synmer::common::AssetManager::GetTextureAssetReadOnly(texture));
                     const std::string label = texture == 0 ? "0  <white>" : std::to_string(texture) + "  " + (asset ? asset->name : "<missing>");
                     if (ImGui::BeginCombo("Texture", label.c_str()))
                     {
-                        auto selectTexture = [&](vke_common::AssetHandle handle, const char *name)
+                        auto selectTexture = [&](synmer::common::AssetHandle handle, const char *name)
                         {
                             if (ImGui::Selectable(name, handle == texture))
                                 if (auto result = image.SetTexture(handle); !result)
-                                    VKE_LOG_ERROR("Cannot set image texture: {}", result.error());
+                                    SYNMER_LOG_ERROR("Cannot set image texture: {}", result.error());
                             if (handle == texture)
                                 ImGui::SetItemDefaultFocus();
                         };
                         selectTexture(0, "0  <white>");
-                        ShowAssetIterationResult(vke_common::AssetManager::IterateTextureAsset([&](const vke_common::TextureAsset &entry)
+                        ShowAssetIterationResult(synmer::common::AssetManager::IterateTextureAsset([&](const synmer::common::TextureAsset &entry)
                                                                                                {
                             const auto choice = std::to_string(entry.id) + "  " + entry.name;
                             selectTexture(entry.id, choice.c_str()); }));
@@ -250,7 +250,7 @@ namespace vke_editor
                     auto color = image.GetColor();
                     if (ImGui::ColorEdit4("Color", glm::value_ptr(color)))
                         if (auto result = image.SetColor(color); !result)
-                            VKE_LOG_ERROR("Invalid image color: {}", result.error());
+                            SYNMER_LOG_ERROR("Invalid image color: {}", result.error());
                     if (type == UIType::Button)
                     {
                         auto &button = static_cast<UIButton &>(node);
@@ -260,13 +260,13 @@ namespace vke_editor
                             auto stateColor = button.GetStateColor(i);
                             if (ImGui::ColorEdit4(labels[i - 1], glm::value_ptr(stateColor)))
                                 if (auto result = button.SetStateColor(i, stateColor); !result)
-                                    VKE_LOG_ERROR("Cannot set button color: {}", result.error());
+                                    SYNMER_LOG_ERROR("Cannot set button color: {}", result.error());
                         }
                     }
                     auto uv = image.GetUVRect();
                     if (ImGui::InputFloat4("UV min/max", glm::value_ptr(uv)))
                         if (auto result = image.SetUVRect(uv); !result)
-                            VKE_LOG_ERROR("Invalid image UV rectangle: {}", result.error());
+                            SYNMER_LOG_ERROR("Invalid image UV rectangle: {}", result.error());
                     auto preserveAspect = image.GetPreserveAspect();
                     if (ImGui::Checkbox("Preserve aspect", &preserveAspect))
                         image.SetPreserveAspect(preserveAspect);
@@ -283,7 +283,7 @@ namespace vke_editor
                         pendingEdit = [canvas, handle, target]()
                         {
                             if (auto result = canvas->SetParent(handle, target); !result)
-                                VKE_LOG_ERROR("Cannot reparent UI node: {}", result.error());
+                                SYNMER_LOG_ERROR("Cannot reparent UI node: {}", result.error());
                         };
                     };
                     if (ImGui::Selectable("Canvas", !parent))

@@ -6,7 +6,7 @@
 #include <render/camera.hpp>
 #include <glm/trigonometric.hpp>
 
-namespace vke_editor
+namespace synmer::editor
 {
     class EditorCamera
     {
@@ -19,9 +19,9 @@ namespace vke_editor
         void Deactivate();
 
     private:
-        vke_ds::id32_t cameraId = 0;
-        vke_ds::id32_t previousCameraId = 0;
-        vke_render::CameraInfo cameraInfo;
+        synmer::ds::id32_t cameraId = 0;
+        synmer::ds::id32_t previousCameraId = 0;
+        synmer::render::CameraInfo cameraInfo;
         glm::vec3 position = glm::vec3(0.0f, 2.0f, 5.0f);
         float yaw = 0.0f;
         float pitch = glm::radians(-15.0f);

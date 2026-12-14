@@ -9,7 +9,7 @@
 #include <ds/id_allocator.hpp>
 #include <optional>
 
-namespace vke_render
+namespace synmer::render
 {
     struct RenderUnit
     {
@@ -146,7 +146,7 @@ namespace vke_render
         std::shared_ptr<Material> material;
         std::unique_ptr<GraphicsPipeline> renderPipeline;
         VkDescriptorSet commonDescriptorSet;
-        std::map<vke_ds::id64_t, RenderUnit *> units;
+        std::map<synmer::ds::id64_t, RenderUnit *> units;
 
         RenderInfo(std::shared_ptr<Material> &mat)
             : material(mat),
@@ -172,14 +172,14 @@ namespace vke_render
                 material->shader, vertexAttributeSizes, vertexInputRate, pipelineInfo);
         }
 
-        vke_ds::id64_t AddUnit(RenderUnit *unit)
+        synmer::ds::id64_t AddUnit(RenderUnit *unit)
         {
-            vke_ds::id64_t id = allocator.Alloc();
+            synmer::ds::id64_t id = allocator.Alloc();
             units[id] = unit;
             return id;
         }
 
-        RenderUnit *GetUnit(vke_ds::id64_t id)
+        RenderUnit *GetUnit(synmer::ds::id64_t id)
         {
             const auto &kv = units.find(id);
             if (kv == units.end())
@@ -187,7 +187,7 @@ namespace vke_render
             return kv->second;
         }
 
-        void RemoveUnit(vke_ds::id64_t id)
+        void RemoveUnit(synmer::ds::id64_t id)
         {
             units.erase(id);
         }
@@ -231,7 +231,7 @@ namespace vke_render
         }
 
     private:
-        vke_ds::NaiveIDAllocator<vke_ds::id64_t> allocator;
+        synmer::ds::NaiveIDAllocator<synmer::ds::id64_t> allocator;
     };
 }
 

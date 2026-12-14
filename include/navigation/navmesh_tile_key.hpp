@@ -2,7 +2,7 @@
 #include <compare>
 #include <cstdint>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
     class NavTileKey
     {

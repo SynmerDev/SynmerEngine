@@ -7,9 +7,9 @@
 #include <component/transform.hpp>
 #include <render/render.hpp>
 
-namespace vke_component
+namespace synmer::component
 {
-    inline vke_common::Result<void> validateLight(const glm::vec3 &color, float intensity)
+    inline synmer::common::Result<void> validateLight(const glm::vec3 &color, float intensity)
     {
         if (!std::isfinite(color.r) || !std::isfinite(color.g) || !std::isfinite(color.b))
             return std::unexpected("light color must be finite");
@@ -22,13 +22,13 @@ namespace vke_component
     {
         glm::vec3 color{1.0f};
         float intensity = 1.0f;
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             return Object(json).Require({"color", "intensity"}).Vectors({"color"}, 3).Numbers({"intensity"}).Result();
         }
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             return validateLight(color, intensity);
         }
@@ -38,7 +38,7 @@ namespace vke_component
             : color(json["color"].get<glm::vec3>()), intensity(json["intensity"]) {}
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::DirectionalLight.jsonName}, {"color", color}, {"intensity", intensity}};
+            return {{"type", synmer::common::component_info::DirectionalLight.jsonName}, {"color", color}, {"intensity", intensity}};
         }
     };
 
@@ -48,13 +48,13 @@ namespace vke_component
         float radius = 5.0f;
         float intensity = 1.0f;
         bool castShadow = false;
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             return Object(json).Require({"color", "intensity", "radius"}).Vectors({"color"}, 3).Numbers({"intensity", "radius"}).Booleans({"castShadow"}).Result();
         }
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             if (!std::isfinite(radius) || radius < 0)
                 return std::unexpected("light radius must be finite and nonnegative");
@@ -67,7 +67,7 @@ namespace vke_component
               radius(json["radius"]), intensity(json["intensity"]), castShadow(json.value("castShadow", false)) {}
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::PointLight.jsonName}, {"color", color}, {"radius", radius}, {"intensity", intensity}, {"castShadow", castShadow}};
+            return {{"type", synmer::common::component_info::PointLight.jsonName}, {"color", color}, {"radius", radius}, {"intensity", intensity}, {"castShadow", castShadow}};
         }
     };
 
@@ -79,9 +79,9 @@ namespace vke_component
         float innerConeCos = glm::cos(glm::radians(15.0f));
         float outerConeCos = glm::cos(glm::radians(30.0f));
         bool castShadow = false;
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             auto result = Object(json).Require({"color", "intensity", "radius", "innerCone", "outerCone"}).Vectors({"color"}, 3).Numbers({"intensity", "radius", "innerCone", "outerCone"}).Booleans({"castShadow"}).Unsigneds({"shadowSlot"}, UINT32_MAX).Result();
             if (!result)
                 return result;
@@ -92,7 +92,7 @@ namespace vke_component
             return {};
         }
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             if (!std::isfinite(radius) || radius < 0)
                 return std::unexpected("light radius must be finite and nonnegative");
@@ -111,7 +111,7 @@ namespace vke_component
               castShadow(json.value("castShadow", json.value("shadowSlot", 0u) != 0u)) {}
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::SpotLight.jsonName}, {"color", color}, {"radius", radius}, {"intensity", intensity}, {"innerCone", glm::degrees(glm::acos(glm::clamp(innerConeCos, -1.0f, 1.0f)))}, {"outerCone", glm::degrees(glm::acos(glm::clamp(outerConeCos, -1.0f, 1.0f)))}, {"castShadow", castShadow}};
+            return {{"type", synmer::common::component_info::SpotLight.jsonName}, {"color", color}, {"radius", radius}, {"intensity", intensity}, {"innerCone", glm::degrees(glm::acos(glm::clamp(innerConeCos, -1.0f, 1.0f)))}, {"outerCone", glm::degrees(glm::acos(glm::clamp(outerConeCos, -1.0f, 1.0f)))}, {"castShadow", castShadow}};
         }
     };
 
@@ -123,12 +123,12 @@ namespace vke_component
         DirectionalLight(DirectionalLight &&) noexcept = default;
         DirectionalLight &operator=(DirectionalLight &&) noexcept = default;
 
-        DirectionalLight(entt::entity entity, const vke_common::Transform &transform,
+        DirectionalLight(entt::entity entity, const synmer::common::Transform &transform,
                          const DirectionalLightData &componentData)
         {
             glm::vec3 forward =
                 transform.GetGlobalRotation() * glm::vec3(0.0f, 0.0f, -1.0f);
-            vke_render::Renderer::GetInstance()->lightManager->AddLight<vke_render::DirectionalLight>(
+            synmer::render::Renderer::GetInstance()->lightManager->AddLight<synmer::render::DirectionalLight>(
                 entity,
                 glm::vec4(glm::normalize(forward), 0.0f),
                 glm::vec4(componentData.color, componentData.intensity));
@@ -136,12 +136,12 @@ namespace vke_component
 
         static void Unload(entt::entity entity)
         {
-            vke_render::Renderer::GetInstance()->lightManager->RemoveLight<vke_render::DirectionalLight>(entity);
+            synmer::render::Renderer::GetInstance()->lightManager->RemoveLight<synmer::render::DirectionalLight>(entity);
         }
 
         static void FillData(entt::entity entity, DirectionalLightData &data)
         {
-            const auto &light = vke_render::Renderer::GetInstance()->lightManager->GetLightWithoutCheckByEntity<vke_render::DirectionalLight>(entity);
+            const auto &light = synmer::render::Renderer::GetInstance()->lightManager->GetLightWithoutCheckByEntity<synmer::render::DirectionalLight>(entity);
             data.color = glm::vec3(light.colorWithIntensity);
             data.intensity = light.colorWithIntensity.w;
         }
@@ -154,10 +154,10 @@ namespace vke_component
         PointLight(PointLight &&) noexcept = default;
         PointLight &operator=(PointLight &&) noexcept = default;
 
-        PointLight(entt::entity entity, const vke_common::Transform &transform,
+        PointLight(entt::entity entity, const synmer::common::Transform &transform,
                    const PointLightData &componentData)
         {
-            vke_render::Renderer::GetInstance()->lightManager->AddLight<vke_render::PointLight>(
+            synmer::render::Renderer::GetInstance()->lightManager->AddLight<synmer::render::PointLight>(
                 entity,
                 glm::vec4(transform.GetGlobalPosition(), componentData.radius),
                 glm::vec4(componentData.color, componentData.intensity), componentData.castShadow);
@@ -165,12 +165,12 @@ namespace vke_component
 
         static void Unload(entt::entity entity)
         {
-            vke_render::Renderer::GetInstance()->lightManager->RemoveLight<vke_render::PointLight>(entity);
+            synmer::render::Renderer::GetInstance()->lightManager->RemoveLight<synmer::render::PointLight>(entity);
         }
 
         static void FillData(entt::entity entity, PointLightData &data)
         {
-            const auto &light = vke_render::Renderer::GetInstance()->lightManager->GetLightWithoutCheckByEntity<vke_render::PointLight>(entity);
+            const auto &light = synmer::render::Renderer::GetInstance()->lightManager->GetLightWithoutCheckByEntity<synmer::render::PointLight>(entity);
             data.color = glm::vec3(light.colorWithIntensity);
             data.radius = light.positionWithRadius.w;
             data.intensity = light.colorWithIntensity.w;
@@ -185,12 +185,12 @@ namespace vke_component
         SpotLight(SpotLight &&) noexcept = default;
         SpotLight &operator=(SpotLight &&) noexcept = default;
 
-        SpotLight(entt::entity entity, const vke_common::Transform &transform,
+        SpotLight(entt::entity entity, const synmer::common::Transform &transform,
                   const SpotLightData &componentData)
         {
             glm::vec3 forward =
                 transform.GetGlobalRotation() * glm::vec3(0.0f, 0.0f, -1.0f);
-            vke_render::Renderer::GetInstance()->lightManager->AddLight<vke_render::SpotLight>(
+            synmer::render::Renderer::GetInstance()->lightManager->AddLight<synmer::render::SpotLight>(
                 entity,
                 glm::vec4(transform.GetGlobalPosition(), componentData.radius),
                 glm::vec4(glm::normalize(forward), 0.0f),
@@ -201,12 +201,12 @@ namespace vke_component
 
         static void Unload(entt::entity entity)
         {
-            vke_render::Renderer::GetInstance()->lightManager->RemoveLight<vke_render::SpotLight>(entity);
+            synmer::render::Renderer::GetInstance()->lightManager->RemoveLight<synmer::render::SpotLight>(entity);
         }
 
         static void FillData(entt::entity entity, SpotLightData &data)
         {
-            const auto &light = vke_render::Renderer::GetInstance()->lightManager->GetLightWithoutCheckByEntity<vke_render::SpotLight>(entity);
+            const auto &light = synmer::render::Renderer::GetInstance()->lightManager->GetLightWithoutCheckByEntity<synmer::render::SpotLight>(entity);
             data.color = glm::vec3(light.colorWithIntensity);
             data.radius = light.positionWithRadius.w;
             data.intensity = light.colorWithIntensity.w;

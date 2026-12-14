@@ -10,12 +10,12 @@
 #include <system_error>
 #include <unordered_set>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
-    using vke_common::PathToUTF8;
-    using vke_common::ReadBytes;
-    using vke_common::Result;
-    using vke_common::WriteBytes;
+    using synmer::common::PathToUTF8;
+    using synmer::common::ReadBytes;
+    using synmer::common::Result;
+    using synmer::common::WriteBytes;
 
     Result<void> WriteNavMeshFile(const std::filesystem::path &path, const std::vector<NavMeshTile> &tiles)
     {

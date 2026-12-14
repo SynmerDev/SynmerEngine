@@ -9,14 +9,14 @@
 #include <utility>
 #include <vector>
 
-namespace vke_ui
+namespace synmer::ui
 {
     class UIManager
     {
     public:
         static UIManager *GetInstance()
         {
-            VKE_FATAL_IF(instance == nullptr, "UIManager not initialized!")
+            SYNMER_FATAL_IF(instance == nullptr, "UIManager not initialized!")
             return instance;
         }
         static UIManager *Init(entt::registry &registry);
@@ -54,10 +54,10 @@ namespace vke_ui
         static UIComponent *hitSubtree(UIComponent &node, const glm::vec2 &point);
         void dispatch(Target target, PointerEvent event,
                       const glm::vec2 &point, const glm::vec2 &viewportSize);
-        std::vector<std::pair<entt::entity, vke_component::Canvas *>> orderedCanvases()
+        std::vector<std::pair<entt::entity, synmer::component::Canvas *>> orderedCanvases()
         {
-            std::vector<std::pair<entt::entity, vke_component::Canvas *>> canvases;
-            for (auto [entity, canvas] : registry.view<vke_component::Canvas>().each())
+            std::vector<std::pair<entt::entity, synmer::component::Canvas *>> canvases;
+            for (auto [entity, canvas] : registry.view<synmer::component::Canvas>().each())
                 canvases.emplace_back(entity, &canvas);
             std::sort(canvases.begin(), canvases.end(), [](const auto &a, const auto &b)
             {

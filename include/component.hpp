@@ -4,7 +4,7 @@
 #include <cstdint>
 
 // Entries carry the stable interop ID, scene JSON name, editor label and default-add capability.
-#define VKE_SCENE_COMPONENT_TYPES(X)                                              \
+#define SYNMER_SCENE_COMPONENT_TYPES(X)                                           \
     X(Camera, 1, "camera", "Camera", true)                                        \
     X(RenderableObject, 2, "renderableObject", "RenderableObject", true)          \
     X(Canvas, 14, "canvas", "Canvas", true)                                       \
@@ -26,7 +26,7 @@
     X(Decal, 32, "decal", "Decal", true)                                          \
     X(SpotLight, 9, "spotLight", "SpotLight", true)
 
-#define VKE_JOINT_TYPES(X)                                                       \
+#define SYNMER_JOINT_TYPES(X)                                                    \
     X(FixedJoint, 18, "fixedJoint", "Fixed Joint", true)                         \
     X(PointJoint, 19, "pointJoint", "Point Joint", true)                         \
     X(HingeJoint, 20, "hingeJoint", "Hinge Joint", true)                         \
@@ -39,16 +39,16 @@
     X(RackAndPinionJoint, 27, "rackAndPinionJoint", "RackAndPinion Joint", true) \
     X(PulleyJoint, 28, "pulleyJoint", "Pulley Joint", true)
 
-namespace vke_common
+namespace synmer::common
 {
     enum class ComponentType : int32_t
     {
         Transform = 0,
         Script = 10,
-#define VKE_COMPONENT_ID(name, id, json, label, canAdd) name = id,
-        VKE_SCENE_COMPONENT_TYPES(VKE_COMPONENT_ID)
-        VKE_JOINT_TYPES(VKE_COMPONENT_ID)
-#undef VKE_COMPONENT_ID
+#define SYNMER_COMPONENT_ID(name, id, json, label, canAdd) name = id,
+        SYNMER_SCENE_COMPONENT_TYPES(SYNMER_COMPONENT_ID)
+        SYNMER_JOINT_TYPES(SYNMER_COMPONENT_ID)
+#undef SYNMER_COMPONENT_ID
     };
 
     struct ComponentInfo
@@ -61,11 +61,11 @@ namespace vke_common
 
     namespace component_info
     {
-#define VKE_COMPONENT_INFO(name, id, json, label, canAdd) \
+#define SYNMER_COMPONENT_INFO(name, id, json, label, canAdd) \
     inline constexpr ComponentInfo name{ComponentType::name, json, label, canAdd};
-        VKE_SCENE_COMPONENT_TYPES(VKE_COMPONENT_INFO)
-        VKE_JOINT_TYPES(VKE_COMPONENT_INFO)
-#undef VKE_COMPONENT_INFO
+        SYNMER_SCENE_COMPONENT_TYPES(SYNMER_COMPONENT_INFO)
+        SYNMER_JOINT_TYPES(SYNMER_COMPONENT_INFO)
+#undef SYNMER_COMPONENT_INFO
     }
 }
 

@@ -13,7 +13,7 @@
 #include <script.hpp>
 #include <ui/ui_manager.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     class Engine
     {
@@ -29,39 +29,39 @@ namespace vke_common
     public:
         static Engine *GetInstance()
         {
-            VKE_FATAL_IF(instance == nullptr, "Engine not initialized!")
+            SYNMER_FATAL_IF(instance == nullptr, "Engine not initialized!")
             return instance;
         }
 
         static Engine *Init(GLFWwindow *window,
                             const GameConfig &gameConfig,
-                            vke_render::RenderContext *ctx,
-                            std::vector<vke_render::PassType> &passes,
-                            std::vector<std::unique_ptr<vke_render::RenderPassBase>> &customPasses)
+                            synmer::render::RenderContext *ctx,
+                            std::vector<synmer::render::PassType> &passes,
+                            std::vector<std::unique_ptr<synmer::render::RenderPassBase>> &customPasses)
         {
             instance = new Engine();
             EventSystem::Init();
             TimeManager::Init();
             InputManager::Init(window);
             EngineStateManager::Init();
-            vke_audio::AudioManager::Init();
-            vke_render::RenderEnvironment::Init(window, gameConfig.enableVulkanValidationLayers);
-            vke_render::VulkanResourceManager::Init();
+            synmer::audio::AudioManager::Init();
+            synmer::render::RenderEnvironment::Init(window, gameConfig.enableVulkanValidationLayers);
+            synmer::render::VulkanResourceManager::Init();
             AssetManager::Init(std::make_unique<AssetDBJSON>(Paths::Project(PathFromUTF8(gameConfig.assetLUTPath)), CUSTOM_ASSET_ID_ST));
-            vke_physics::PhysicsManager::Init(gameConfig.physicsConfig);
+            synmer::physics::PhysicsManager::Init(gameConfig.physicsConfig);
             if (ctx == nullptr)
-                ctx = &(vke_render::RenderEnvironment::GetInstance()->rootRenderContext);
-            vke_render::Renderer::Init(ctx, passes, customPasses, gameConfig.renderConfig);
+                ctx = &(synmer::render::RenderEnvironment::GetInstance()->rootRenderContext);
+            synmer::render::Renderer::Init(ctx, passes, customPasses, gameConfig.renderConfig);
             ScriptManager::Init();
-            vke_navmesh::NavMeshManager::Init();
+            synmer::navmesh::NavMeshManager::Init();
             SceneManager::Init();
-            vke_ui::UIManager::Init(SceneManager::GetInstance()->registry);
+            synmer::ui::UIManager::Init(SceneManager::GetInstance()->registry);
             return instance;
         }
 
         static void Shutdown()
         {
-            vke_render::Renderer::Shutdown();
+            synmer::render::Renderer::Shutdown();
         }
 
         // Call between frames. Resume explicitly after loading the next scene.
@@ -75,21 +75,21 @@ namespace vke_common
 
         static void WaitIdle()
         {
-            vke_render::Renderer::WaitIdle();
+            synmer::render::Renderer::WaitIdle();
         }
 
         static void Dispose()
         {
-            vke_ui::UIManager::Dispose();
+            synmer::ui::UIManager::Dispose();
             SceneManager::Dispose();
-            vke_navmesh::NavMeshManager::Dispose();
+            synmer::navmesh::NavMeshManager::Dispose();
             ScriptManager::Dispose();
-            vke_render::Renderer::Dispose();
-            vke_physics::PhysicsManager::Dispose();
+            synmer::render::Renderer::Dispose();
+            synmer::physics::PhysicsManager::Dispose();
             AssetManager::Dispose();
-            vke_render::VulkanResourceManager::Dispose();
-            vke_render::RenderEnvironment::Dispose();
-            vke_audio::AudioManager::Dispose();
+            synmer::render::VulkanResourceManager::Dispose();
+            synmer::render::RenderEnvironment::Dispose();
+            synmer::audio::AudioManager::Dispose();
             EngineStateManager::Dispose();
             InputManager::Dispose();
             TimeManager::Dispose();
@@ -105,7 +105,7 @@ namespace vke_common
         bool Update();
 
         static void UpdateSimulation(float deltaTime, float &fixedUpdateAccumulator);
-        static void UpdatePresentation(const vke_ui::UIPointerInput *pointer = nullptr);
+        static void UpdatePresentation(const synmer::ui::UIPointerInput *pointer = nullptr);
         static void FixedUpdate(float deltaTime);
 
         void MainLoop();

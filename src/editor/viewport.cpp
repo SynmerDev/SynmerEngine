@@ -8,7 +8,7 @@
 #include <glm/gtc/quaternion.hpp>
 #include <math/glm_imgui.hpp>
 
-namespace vke_editor
+namespace synmer::editor
 {
     namespace
     {
@@ -17,7 +17,7 @@ namespace vke_editor
             glm::quat rotation(1.0f, 0.0f, 0.0f, 0.0f);
             while (entity != entt::null)
             {
-                const auto &transform = registry.get<vke_common::Transform>(entity);
+                const auto &transform = registry.get<synmer::common::Transform>(entity);
                 rotation = transform.localRotation * rotation;
                 entity = transform.parent;
             }
@@ -25,10 +25,10 @@ namespace vke_editor
         }
     }
 
-    void Editor::drawSceneViewport(vke_ui::UIPointerInput &pointer)
+    void Editor::drawSceneViewport(synmer::ui::UIPointerInput &pointer)
     {
         auto *renderer = EditorRenderer::GetInstance();
-        const auto *context = &vke_render::RenderEnvironment::GetInstance()->rootRenderContext;
+        const auto *context = &synmer::render::RenderEnvironment::GetInstance()->rootRenderContext;
         const auto &sceneRenderContext = *renderer->GetSceneRenderContext();
         ImGui::SetNextWindowSize(
             ImVec2(static_cast<float>(context->width) * 0.75f,
@@ -48,8 +48,8 @@ namespace vke_editor
                 ImTextureRef((ImTextureID)renderer->GetSceneTexture()),
                 viewportSize);
             const auto origin = ImGui::GetItemRectMin();
-            const auto sceneOrigin = vke_math::ToGlm(origin);
-            const auto sceneSize = vke_math::ToGlm(viewportSize);
+            const auto sceneOrigin = synmer::math::ToGlm(origin);
+            const auto sceneSize = synmer::math::ToGlm(viewportSize);
             const bool hovered = ImGui::IsItemHovered();
             const bool handled = EditorStateManager::GetState() == EditorState::Edit &&
                                  drawSceneTools(sceneOrigin, sceneSize, hovered);
@@ -60,7 +60,7 @@ namespace vke_editor
                                        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
             }
             const auto mouse = ImGui::GetMousePos();
-            pointer.position = (vke_math::ToGlm(mouse) - sceneOrigin) *
+            pointer.position = (synmer::math::ToGlm(mouse) - sceneOrigin) *
                                glm::vec2(sceneRenderContext.width, sceneRenderContext.height) / sceneSize;
             pointer.inside = hovered && !handled;
         }
@@ -84,11 +84,11 @@ namespace vke_editor
 
     entt::entity Editor::drawSceneIcons(glm::vec2 origin, glm::vec2 size)
     {
-        const auto &camera = vke_render::Renderer::GetCameraInfo();
+        const auto &camera = synmer::render::Renderer::GetCameraInfo();
         const glm::mat4 viewProjection = camera.projection * camera.view;
         const float halfSize = 16.0f * ImGui::GetStyle().FontScaleDpi;
         auto *drawList = ImGui::GetWindowDrawList();
-        drawList->PushClipRect(vke_math::ToImVec2(origin), vke_math::ToImVec2(origin + size), true);
+        drawList->PushClipRect(synmer::math::ToImVec2(origin), synmer::math::ToImVec2(origin + size), true);
         entt::entity hoveredEntity = entt::null;
         const auto mouse = ImGui::GetMousePos();
         const auto drawIcon = [&](entt::entity entity, glm::vec3 position, VkDescriptorSet texture, ImU32 color)
@@ -99,31 +99,31 @@ namespace vke_editor
             if (clip.w <= 0.0f || clip.z < 0.0f || clip.z > clip.w)
                 return;
             const glm::vec2 center = origin + (glm::vec2(clip) / clip.w * 0.5f + 0.5f) * size;
-            const ImVec2 min = vke_math::ToImVec2(center - halfSize);
-            const ImVec2 max = vke_math::ToImVec2(center + halfSize);
+            const ImVec2 min = synmer::math::ToImVec2(center - halfSize);
+            const ImVec2 max = synmer::math::ToImVec2(center + halfSize);
             const ImU32 tint = entity == selectedEntity ? IM_COL32(255, 191, 51, 255) : color;
             drawList->AddImage(ImTextureRef((ImTextureID)texture), min, max, ImVec2(0, 0), ImVec2(1, 1), tint);
             if (mouse.x >= min.x && mouse.x <= max.x && mouse.y >= min.y && mouse.y <= max.y)
                 hoveredEntity = entity;
         };
-        const auto iconDescriptor = [&](vke_common::AssetHandle icon)
+        const auto iconDescriptor = [&](synmer::common::AssetHandle icon)
         {
-            auto texture = vke_common::AssetManager::LoadTexture2D(icon);
-            VKE_FATAL_IF(!texture, "{}", texture.error())
+            auto texture = synmer::common::AssetManager::LoadTexture2D(icon);
+            SYNMER_FATAL_IF(!texture, "{}", texture.error())
             return getTexturePreviewDescriptorSet(**texture);
         };
         const auto cameraTexture = iconDescriptor(BUILTIN_TEXTURE_CAMERA_ICON_ID);
-        for (auto [entity, sceneCamera] : sceneManager->registry.view<vke_component::Camera>().each())
+        for (auto [entity, sceneCamera] : sceneManager->registry.view<synmer::component::Camera>().each())
             drawIcon(entity, glm::vec3(sceneCamera.cameraInfo.invView[3]), cameraTexture, IM_COL32(102, 204, 255, 255));
-        const auto drawLights = [&]<typename T>(vke_common::AssetHandle icon)
+        const auto drawLights = [&]<typename T>(synmer::common::AssetHandle icon)
         {
             const auto texture = iconDescriptor(icon);
-            for (auto [entity, transform] : sceneManager->registry.view<T, vke_common::Transform>().each())
+            for (auto [entity, transform] : sceneManager->registry.view<T, synmer::common::Transform>().each())
                 drawIcon(entity, transform.GetGlobalPosition(), texture, IM_COL32(255, 240, 160, 255));
         };
-        drawLights.operator()<vke_component::DirectionalLight>(BUILTIN_TEXTURE_DIRECTIONAL_LIGHT_ICON_ID);
-        drawLights.operator()<vke_component::PointLight>(BUILTIN_TEXTURE_POINT_LIGHT_ICON_ID);
-        drawLights.operator()<vke_component::SpotLight>(BUILTIN_TEXTURE_SPOT_LIGHT_ICON_ID);
+        drawLights.operator()<synmer::component::DirectionalLight>(BUILTIN_TEXTURE_DIRECTIONAL_LIGHT_ICON_ID);
+        drawLights.operator()<synmer::component::PointLight>(BUILTIN_TEXTURE_POINT_LIGHT_ICON_ID);
+        drawLights.operator()<synmer::component::SpotLight>(BUILTIN_TEXTURE_SPOT_LIGHT_ICON_ID);
         drawList->PopClipRect();
         return hoveredEntity;
     }
@@ -136,7 +136,7 @@ namespace vke_editor
         if (!entityPicker)
             entityPicker = std::make_unique<EntityPicker>(context->depthFormat);
         clearSelectedAsset();
-        selectedEntity = entityPicker->Pick(*sceneManager, vke_render::Renderer::GetCameraInfo(), extent, pixel);
+        selectedEntity = entityPicker->Pick(*sceneManager, synmer::render::Renderer::GetCameraInfo(), extent, pixel);
     }
 
     void Editor::cancelGizmo()
@@ -148,25 +148,25 @@ namespace vke_editor
         {
             auto &transforms = sceneManager->transformSystem;
             if (transformTool == 0)
-                transforms.SetLocalPosition(gizmoEntity, gizmoStart.localPosition, VKE_TRANSFORM_UPDATE_ALL);
+                transforms.SetLocalPosition(gizmoEntity, gizmoStart.localPosition, SYNMER_TRANSFORM_UPDATE_ALL);
             else if (transformTool == 1)
-                transforms.SetLocalRotation(gizmoEntity, gizmoStart.localRotation, VKE_TRANSFORM_UPDATE_ALL);
+                transforms.SetLocalRotation(gizmoEntity, gizmoStart.localRotation, SYNMER_TRANSFORM_UPDATE_ALL);
             else
-                transforms.SetLocalScale(gizmoEntity, gizmoStart.localScale, VKE_TRANSFORM_UPDATE_ALL);
+                transforms.SetLocalScale(gizmoEntity, gizmoStart.localScale, SYNMER_TRANSFORM_UPDATE_ALL);
         }
         gizmoEntity = entt::null;
     }
 
     bool Editor::drawSceneTools(glm::vec2 origin, glm::vec2 size, bool hovered)
     {
-        using vke_common::InputManager;
+        using synmer::common::InputManager;
         const auto *context = EditorRenderer::GetInstance()->GetSceneRenderContext();
         editorCamera.Update(context->width, context->height,
                             hovered && !ImGuizmo::IsOver() && gizmoEntity == entt::null,
-                            vke_common::TimeManager::GetDeltaTime());
+                            synmer::common::TimeManager::GetDeltaTime());
         ensureSelectedEntityValid();
         const bool visible = size.x > 1.0f && size.y > 1.0f;
-        auto *window = vke_render::RenderEnvironment::GetInstance()->window;
+        auto *window = synmer::render::RenderEnvironment::GetInstance()->window;
         const bool focused = glfwGetWindowAttrib(window, GLFW_FOCUSED) &&
                              !InputManager::IsFocusLostThisFrame();
         const auto hoveredIcon = visible ? drawSceneIcons(origin, size) : entt::null;
@@ -193,16 +193,16 @@ namespace vke_editor
         bool handled = false;
         if (selectedEntity != entt::null && !sceneManager->IsPendingDestroy(selectedEntity))
         {
-            auto &transform = sceneManager->registry.get<vke_common::Transform>(selectedEntity);
+            auto &transform = sceneManager->registry.get<synmer::common::Transform>(selectedEntity);
             const glm::quat parentRotation = worldOrientation(sceneManager->registry, transform.parent);
             const bool singularParent = transform.parent != entt::null &&
-                                        glm::determinant(sceneManager->registry.get<vke_common::Transform>(transform.parent).model) == 0.0f;
+                                        glm::determinant(sceneManager->registry.get<synmer::common::Transform>(transform.parent).model) == 0.0f;
             if (gizmoEntity == entt::null)
             {
                 gizmoMatrix = glm::translate(glm::mat4(1.0f), transform.GetGlobalPosition()) *
                               glm::mat4_cast(parentRotation * transform.localRotation);
             }
-            const auto &camera = vke_render::Renderer::GetCameraInfo();
+            const auto &camera = synmer::render::Renderer::GetCameraInfo();
             glm::mat4 projection = camera.projection;
             projection[1][1] *= -1.0f;
             const ImGuizmo::OPERATION operation = transformTool == 0 ? ImGuizmo::TRANSLATE : transformTool == 1 ? ImGuizmo::ROTATE
@@ -212,10 +212,10 @@ namespace vke_editor
             ImGuizmo::SetOrthographic(false);
             ImGuizmo::AllowAxisFlip(false);
             ImGuizmo::Enable(!navigating && !singularParent && (hovered || gizmoEntity != entt::null));
-            vke_common::TransformData before;
+            synmer::common::TransformData before;
             transform.FillData(before);
             auto *drawList = ImGui::GetWindowDrawList();
-            drawList->PushClipRect(vke_math::ToImVec2(origin), vke_math::ToImVec2(origin + size), true);
+            drawList->PushClipRect(synmer::math::ToImVec2(origin), synmer::math::ToImVec2(origin + size), true);
             const bool changed = ImGuizmo::Manipulate(glm::value_ptr(camera.view), glm::value_ptr(projection),
                                                       operation, transformTool == 2 || localGizmo ? ImGuizmo::LOCAL : ImGuizmo::WORLD,
                                                       glm::value_ptr(gizmoMatrix));
@@ -231,16 +231,16 @@ namespace vke_editor
             {
                 auto &transforms = sceneManager->transformSystem;
                 if (transformTool == 0)
-                    transforms.SetGlobalPosition(gizmoEntity, glm::vec3(gizmoMatrix[3]), VKE_TRANSFORM_UPDATE_ALL);
+                    transforms.SetGlobalPosition(gizmoEntity, glm::vec3(gizmoMatrix[3]), SYNMER_TRANSFORM_UPDATE_ALL);
                 else if (transformTool == 1)
                     transforms.SetLocalRotation(gizmoEntity,
-                                                glm::inverse(parentRotation) * glm::normalize(glm::quat_cast(glm::mat3(gizmoMatrix))), VKE_TRANSFORM_UPDATE_ALL);
+                                                glm::inverse(parentRotation) * glm::normalize(glm::quat_cast(glm::mat3(gizmoMatrix))), SYNMER_TRANSFORM_UPDATE_ALL);
                 else
                 {
                     const glm::vec3 factor(glm::length(glm::vec3(gizmoMatrix[0])),
                                            glm::length(glm::vec3(gizmoMatrix[1])),
                                            glm::length(glm::vec3(gizmoMatrix[2])));
-                    transforms.SetLocalScale(gizmoEntity, gizmoStart.localScale * factor, VKE_TRANSFORM_UPDATE_ALL);
+                    transforms.SetLocalScale(gizmoEntity, gizmoStart.localScale * factor, SYNMER_TRANSFORM_UPDATE_ALL);
                 }
             }
             if (!usingGizmo)
@@ -261,7 +261,7 @@ namespace vke_editor
                 selectedEntity = hoveredIcon;
             }
             else
-                pickEntity(vke_math::ToGlm(mouse) - origin, size);
+                pickEntity(synmer::math::ToGlm(mouse) - origin, size);
         }
         return handled;
     }

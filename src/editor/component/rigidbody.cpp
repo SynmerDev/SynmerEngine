@@ -5,7 +5,7 @@
 #include <physics/physics.hpp>
 #include <algorithm>
 
-namespace vke_editor
+namespace synmer::editor
 {
     static void DrawReadOnlyUInt(const char *label, uint32_t value)
     {
@@ -18,14 +18,14 @@ namespace vke_editor
     void Editor::drawRigidBodyComponent()
     {
         if (selectedEntity == entt::null ||
-            !sceneManager->registry.all_of<vke_component::RigidBody>(selectedEntity))
+            !sceneManager->registry.all_of<synmer::component::RigidBody>(selectedEntity))
             return;
 
         if (!ImGui::TreeNodeEx("RigidBody", ImGuiTreeNodeFlags_DefaultOpen))
             return;
 
-        vke_component::RigidBody &body = sceneManager->registry.get<vke_component::RigidBody>(selectedEntity);
-        JPH::BodyInterface &bodyInterface = vke_physics::PhysicsManager::GetBodyInterface();
+        synmer::component::RigidBody &body = sceneManager->registry.get<synmer::component::RigidBody>(selectedEntity);
+        JPH::BodyInterface &bodyInterface = synmer::physics::PhysicsManager::GetBodyInterface();
         auto settings = body.GetSettings();
         const JPH::EMotionType currentMotionType = settings.mMotionType;
 
@@ -43,7 +43,7 @@ namespace vke_editor
             if (auto result = body.SetShapeAsset(shape); result)
                 settings.SetShape(shape->shapeRef.GetPtr());
             else
-                VKE_LOG_ERROR("Cannot set shape: {}", result.error())
+                SYNMER_LOG_ERROR("Cannot set shape: {}", result.error())
         }
 
         float restitution = settings.mRestitution;
@@ -91,10 +91,10 @@ namespace vke_editor
             if (editMode)
             {
                 if (auto result = RebuildRigidBodyMotionType(body, newMotionType); !result)
-                    vke_common::Logger::Warn("Cannot change rigid body motion type: {}", result.error());
+                    synmer::common::Logger::Warn("Cannot change rigid body motion type: {}", result.error());
             }
-            else if (auto result = vke_physics::PhysicsManager::SetMotionType(body.bodyID, newMotionType, JPH::EActivation::Activate); !result)
-                VKE_LOG_ERROR("Cannot change motion type: {}", result.error())
+            else if (auto result = synmer::physics::PhysicsManager::SetMotionType(body.bodyID, newMotionType, JPH::EActivation::Activate); !result)
+                SYNMER_LOG_ERROR("Cannot change motion type: {}", result.error())
             settings = body.GetSettings();
         }
         ImGui::EndDisabled();

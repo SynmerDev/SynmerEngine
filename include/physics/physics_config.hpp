@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <string>
 
-namespace vke_physics
+namespace synmer::physics
 {
     static constexpr uint32_t MaxObjectLayers = 32;
     static constexpr uint32_t MaxBroadPhaseLayers = 32;
@@ -56,7 +56,7 @@ namespace vke_physics
         void SetObjectLayerBroadPhaseLayer(JPH::ObjectLayer objectLayer, JPH::BroadPhaseLayer broadPhaseLayer);
         void SetObjectLayerCollision(JPH::ObjectLayer layer1, JPH::ObjectLayer layer2, bool shouldCollide);
         void SetObjectVsBroadPhaseLayerCollision(JPH::ObjectLayer objectLayer, JPH::BroadPhaseLayer broadPhaseLayer, bool shouldCollide);
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json);
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json);
         void LoadJSON(const nlohmann::json &json);
 
     private:

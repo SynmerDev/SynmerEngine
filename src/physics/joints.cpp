@@ -1,10 +1,10 @@
 #include <scene.hpp>
 #include <component/joint.hpp>
 
-namespace vke_physics
+namespace synmer::physics
 {
-    using namespace vke_component;
-    using vke_common::ComponentType;
+    using namespace synmer::component;
+    using synmer::common::ComponentType;
     namespace
     {
         uint64_t JointKey(entt::entity entity, ComponentType type)
@@ -65,14 +65,14 @@ namespace vke_physics
         if (auto it = instance->jointDependents.find(JointKey(entity, type)); it != instance->jointDependents.end())
             for (auto dependent : it->second)
                 SuspendJoint(JointEntity(dependent), JointType(dependent));
-        auto &registry = vke_common::SceneManager::GetInstance()->registry;
+        auto &registry = synmer::common::SceneManager::GetInstance()->registry;
         if (auto *joint = FindJoint(registry, entity, type))
             joint->unloadConstraint();
     }
 
     void PhysicsManager::RefreshJoint(entt::entity entity, ComponentType type)
     {
-        auto &registry = vke_common::SceneManager::GetInstance()->registry;
+        auto &registry = synmer::common::SceneManager::GetInstance()->registry;
         if (auto *joint = FindJoint(registry, entity, type))
             joint->loadConstraint();
         if (auto it = instance->jointDependents.find(JointKey(entity, type)); it != instance->jointDependents.end())
@@ -94,18 +94,18 @@ namespace vke_physics
                 RefreshJoint(JointEntity(key), JointType(key));
     }
 
-    vke_common::Result<void> PhysicsManager::ValidateJointReferences(const entt::registry &registry,
-                                                                     entt::entity entity, ComponentType type, const JointReferences &data)
+    synmer::common::Result<void> PhysicsManager::ValidateJointReferences(const entt::registry &registry,
+                                                                         entt::entity entity, ComponentType type, const JointReferences &data)
     {
         for (auto body : {data.body1, data.body2})
-            if (body != entt::null && (!registry.valid(body) || vke_common::SceneManager::GetInstance()->IsPendingDestroy(body)))
+            if (body != entt::null && (!registry.valid(body) || synmer::common::SceneManager::GetInstance()->IsPendingDestroy(body)))
                 return std::unexpected("invalid or pending-destroy body entity");
         if (data.joint1 != entt::null)
         {
             const auto *a = registry.try_get<HingeJoint>(data.joint1);
             const Joint *b = type == ComponentType::GearJoint ? static_cast<const Joint *>(registry.try_get<HingeJoint>(data.joint2)) : registry.try_get<SliderJoint>(data.joint2);
-            if (!a || !b || vke_common::SceneManager::GetInstance()->IsPendingDestroy(data.joint1) ||
-                vke_common::SceneManager::GetInstance()->IsPendingDestroy(data.joint2))
+            if (!a || !b || synmer::common::SceneManager::GetInstance()->IsPendingDestroy(data.joint1) ||
+                synmer::common::SceneManager::GetInstance()->IsPendingDestroy(data.joint2))
                 return std::unexpected("missing transmission joint");
             if (data.body1 == entt::null || a->GetReferences().body2 != data.body1 || b->GetReferences().body2 != data.body2)
                 return std::unexpected("transmission joints must have the corresponding gear/rack as body2");

@@ -19,7 +19,7 @@
 #include <render/camera.hpp>
 #include <event.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     const uint32_t GLOBAL_DESCRIPTOR_SET_NO_LIGHT = 0;
     const uint32_t GLOBAL_DESCRIPTOR_SET_LIGHT = 1;
@@ -37,13 +37,13 @@ namespace vke_render
         uint32_t currentFrame;
         uint32_t passcnt;
 
-        vke_ds::id32_t currentCamera;
+        synmer::ds::id32_t currentCamera;
         std::unique_ptr<LightManager> lightManager;
-        vke_common::EventHub<glm::vec2> resizeEventHub;
+        synmer::common::EventHub<glm::vec2> resizeEventHub;
 
         static Renderer *GetInstance()
         {
-            VKE_FATAL_IF(instance == nullptr, "Renderer not initialized!")
+            SYNMER_FATAL_IF(instance == nullptr, "Renderer not initialized!")
             return instance;
         }
 
@@ -59,7 +59,7 @@ namespace vke_render
             instance->passcnt = passes.size();
 
             ctx->resizeEventHub->AddEventListener(instance,
-                                                  vke_common::EventHub<RenderContext>::callback_t(OnWindowResize));
+                                                  synmer::common::EventHub<RenderContext>::callback_t(OnWindowResize));
 
             for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
                 instance->camInfoBuffers.emplace_back(sizeof(CameraInfo), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
@@ -88,8 +88,8 @@ namespace vke_render
                 {
                 case CUSTOM_RENDERER:
                 {
-                    VKE_FATAL_IF(customPassID >= customPasses.size() || !customPasses[customPassID],
-                                 "Missing custom renderer for pass {}", i)
+                    SYNMER_FATAL_IF(customPassID >= customPasses.size() || !customPasses[customPassID],
+                                    "Missing custom renderer for pass {}", i)
                     std::unique_ptr<RenderPassBase> &customPass = customPasses[customPassID++];
                     customPass->Init(i, *(instance->frameGraph), instance->blackboard, instance->currentResourceNodeID);
                     instance->subPasses.push_back(std::move(customPass));
@@ -221,7 +221,7 @@ namespace vke_render
                 }
 
                 default:
-                    VKE_FATAL("Invalid render pass {} at index {}", static_cast<int>(pass), i)
+                    SYNMER_FATAL("Invalid render pass {} at index {}", static_cast<int>(pass), i)
                 }
             }
             instance->frameGraph->Compile();
@@ -236,12 +236,12 @@ namespace vke_render
 
         static void WaitIdle()
         {
-            VKE_LOG_INFO("WAIT_IDLE0")
+            SYNMER_LOG_INFO("WAIT_IDLE0")
             RenderEnvironment::WaitIdle();
-            VKE_LOG_INFO("WAIT_IDLE1")
+            SYNMER_LOG_INFO("WAIT_IDLE1")
             CPUCommandQueue *cpuQueue = (CPUCommandQueue *)RenderEnvironment::GetInstance()->commandQueues[CPU_QUEUE].get();
             cpuQueue->WaitIdle();
-            VKE_LOG_INFO("WAIT_IDLE2")
+            SYNMER_LOG_INFO("WAIT_IDLE2")
         }
 
         static void Dispose()
@@ -250,9 +250,9 @@ namespace vke_render
             delete instance;
         }
 
-        static vke_ds::id32_t RegisterCamera(std::function<void()> callback, std::function<CameraInfo()> logicalCamera = {})
+        static synmer::ds::id32_t RegisterCamera(std::function<void()> callback, std::function<CameraInfo()> logicalCamera = {})
         {
-            vke_ds::id32_t ret = instance->cameraIDAllocator.Alloc();
+            synmer::ds::id32_t ret = instance->cameraIDAllocator.Alloc();
             instance->cameras[ret] = {callback, std::move(logicalCamera)};
             if (instance->cameras.size() == 1 || ret == instance->currentCamera)
             {
@@ -263,7 +263,7 @@ namespace vke_render
             return ret;
         }
 
-        static void RemoveCamera(vke_ds::id32_t id)
+        static void RemoveCamera(synmer::ds::id32_t id)
         {
             instance->cameras.erase(id);
             if (instance->currentCamera == id)
@@ -272,13 +272,13 @@ namespace vke_render
                     SetCurrentCamera(instance->cameras.begin()->first);
                 else
                 {
-                    instance->currentCamera = std::numeric_limits<vke_ds::id32_t>::max();
+                    instance->currentCamera = std::numeric_limits<synmer::ds::id32_t>::max();
                     ResetTemporalHistory();
                 }
             }
         }
 
-        static void SetCurrentCamera(vke_ds::id32_t id)
+        static void SetCurrentCamera(synmer::ds::id32_t id)
         {
             if (id != instance->currentCamera)
             {
@@ -312,12 +312,12 @@ namespace vke_render
                 taaPass->Reset();
         }
 
-        static void AddRenderUpdateCallback(vke_ds::id64_t id, std::function<void(uint32_t)> callback)
+        static void AddRenderUpdateCallback(synmer::ds::id64_t id, std::function<void(uint32_t)> callback)
         {
             instance->renderUpdateCallbacks[id] = callback;
         }
 
-        static void RemoveRenderUpdateCallback(vke_ds::id64_t id)
+        static void RemoveRenderUpdateCallback(synmer::ds::id64_t id)
         {
             instance->renderUpdateCallbacks.erase(id);
         }
@@ -325,14 +325,14 @@ namespace vke_render
         static DecalPass *GetDecalPass()
         {
             auto it = instance->subPassMap.find(DECAL_PASS);
-            VKE_FATAL_IF(it == instance->subPassMap.end(), "Decal requires the decal pass")
+            SYNMER_FATAL_IF(it == instance->subPassMap.end(), "Decal requires the decal pass")
             return static_cast<DecalPass *>(instance->subPasses[it->second].get());
         }
 
         static GBufferPass *GetGBufferPass()
         {
             auto it = instance->subPassMap.find(GBUFFER_PASS);
-            VKE_FATAL_IF(it == instance->subPassMap.end(), "Opaque mesh rendering requires the GBuffer pass")
+            SYNMER_FATAL_IF(it == instance->subPassMap.end(), "Opaque mesh rendering requires the GBuffer pass")
             return static_cast<GBufferPass *>(instance->subPasses[it->second].get());
         }
 
@@ -355,7 +355,7 @@ namespace vke_render
         static Layered2DRenderer *GetLayered2DRenderer()
         {
             auto it = instance->subPassMap.find(LAYERED_2D_RENDERER);
-            VKE_FATAL_IF(it == instance->subPassMap.end(), "UI rendering requires the layered 2D renderer")
+            SYNMER_FATAL_IF(it == instance->subPassMap.end(), "UI rendering requires the layered 2D renderer")
             return static_cast<Layered2DRenderer *>(instance->subPasses[it->second].get());
         }
 
@@ -387,8 +387,8 @@ namespace vke_render
         void Update();
 
     private:
-        vke_ds::id32_t colorAttachmentResourceID;
-        vke_ds::id32_t depthAttachmentResourceID;
+        synmer::ds::id32_t colorAttachmentResourceID;
+        synmer::ds::id32_t depthAttachmentResourceID;
         DescriptorSetInfo globalDescriptorSetInfos[2]; // 0 no light, 1 light
         VkDescriptorSet globalDescriptorSets[2][MAX_FRAMES_IN_FLIGHT];
         std::vector<std::unique_ptr<RenderPassBase>> subPasses;
@@ -397,22 +397,22 @@ namespace vke_render
         std::unique_ptr<SkyboxManager> skyboxManager;
         std::unique_ptr<HDRColorManager> hdrColorManager;
         QuadManager quadManager;
-        std::map<std::string, vke_ds::id32_t> blackboard;
+        std::map<std::string, synmer::ds::id32_t> blackboard;
         ResourceNodeIDMap currentResourceNodeID;
 
         uint32_t cameraInfoUpdateCnt;
         CameraInfo hostCameraInfo;
         CameraInfo renderCameraInfo;
-        std::vector<vke_render::HostCoherentBuffer> camInfoBuffers;
-        vke_ds::NaiveIDAllocator<vke_ds::id32_t> cameraIDAllocator;
+        std::vector<synmer::render::HostCoherentBuffer> camInfoBuffers;
+        synmer::ds::NaiveIDAllocator<synmer::ds::id32_t> cameraIDAllocator;
         struct CameraRegistration
         {
             std::function<void()> update;
             std::function<CameraInfo()> logicalCamera;
         };
-        std::unordered_map<vke_ds::id32_t, CameraRegistration> cameras;
+        std::unordered_map<synmer::ds::id32_t, CameraRegistration> cameras;
 
-        std::unordered_map<vke_ds::id64_t, std::function<void(uint32_t)>> renderUpdateCallbacks;
+        std::unordered_map<synmer::ds::id64_t, std::function<void(uint32_t)>> renderUpdateCallbacks;
 
         TAAPass *getTAAPass() const
         {
@@ -423,7 +423,7 @@ namespace vke_render
         }
 
         void initDescriptorSet();
-        void constructFrameGraph(std::map<std::string, vke_ds::id32_t> &blackboard,
+        void constructFrameGraph(std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void cleanup();
         void recreate(RenderContext *ctx);

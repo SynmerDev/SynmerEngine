@@ -15,7 +15,7 @@
 #include <iostream>
 #include <math/glm_ozz.hpp>
 
-namespace vke_component
+namespace synmer::component
 {
     static void applyCorrection(ozz::vector<ozz::math::SoaTransform> &locals, int joint,
                                 const ozz::math::SimdQuaternion &correction)
@@ -63,12 +63,12 @@ namespace vke_component
         return packed;
     }
 
-    vke_common::Result<void> SkeletonAnimationData::ValidateJSON(const nlohmann::json &json)
+    synmer::common::Result<void> SkeletonAnimationData::ValidateJSON(const nlohmann::json &json)
     {
-        using namespace vke_common::json_validation;
+        using namespace synmer::common::json_validation;
         auto result = Object(json).Require({"animation"}).Unsigneds({"animation"}).Numbers({"weight", "speed", "timeRatio"}).Booleans({"playing", "loop", "eventsEnabled"}).Result();
         if (result && json.contains("events"))
-            result = vke_anim::AnimationEventTrack::ValidateJSON(json["events"]);
+            result = synmer::anim::AnimationEventTrack::ValidateJSON(json["events"]);
         if (!result || !json.contains("jointMask"))
             return result;
         const auto &mask = json["jointMask"];
@@ -91,7 +91,7 @@ namespace vke_component
         return {};
     }
 
-    vke_common::Result<void> SkeletonAnimationData::Validate() const
+    synmer::common::Result<void> SkeletonAnimationData::Validate() const
     {
         if (!std::isfinite(weight) || !std::isfinite(playbackSpeed) || !std::isfinite(timeRatio))
             return std::unexpected("animation weight, speed and time ratio must be finite");
@@ -110,7 +110,7 @@ namespace vke_component
         return {};
     }
 
-    vke_common::Result<void> SkeletonAnimationData::ResolveJointWeights(const vke_anim::Skeleton &skeleton)
+    synmer::common::Result<void> SkeletonAnimationData::ResolveJointWeights(const synmer::anim::Skeleton &skeleton)
     {
         const size_t count = skeleton.skeleton.num_joints();
         if (jointMask)
@@ -164,7 +164,7 @@ namespace vke_component
         {
             if (renderUnit)
             {
-                vke_render::Renderer::WaitIdle();
+                synmer::render::Renderer::WaitIdle();
                 Unload();
             }
             releaseDescriptorSets();
@@ -192,7 +192,7 @@ namespace vke_component
         return *this;
     }
 
-    SkeletonAnimator::SkeletonAnimator(vke_common::Transform &transform, const SkeletonAnimatorData &componentData)
+    SkeletonAnimator::SkeletonAnimator(synmer::common::Transform &transform, const SkeletonAnimatorData &componentData)
         : material(componentData.material.Get()), skeleton(componentData.skeleton.Get()),
           castsShadow(componentData.castsShadow),
           shadowRenderID(0)
@@ -205,14 +205,14 @@ namespace vke_component
             if (animation.events)
                 animations.back().events = *animation.events;
         }
-        std::shared_ptr<const vke_render::Mesh> mesh = componentData.mesh.Get();
+        std::shared_ptr<const synmer::render::Mesh> mesh = componentData.mesh.Get();
         int numSOAJoints = skeleton->skeleton.num_soa_joints();
         int numJoints = skeleton->skeleton.num_joints();
         blendedLocals.resize(numSOAJoints);
         models.resize(numJoints);
         skinningMatrices.resize(mesh->joints.size());
 
-        for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
+        for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
             skeletonBuffers.emplace_back(sizeof(float) * 16 * MAX_BONE_PER_SKELETON * 2, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
 
         VkDescriptorSetLayoutBinding layoutBinding{};
@@ -221,30 +221,30 @@ namespace vke_component
         layoutBinding.descriptorCount = 1;
         layoutBinding.stageFlags = VK_SHADER_STAGE_ALL;
 
-        vke_render::DescriptorSetInfo descriptorSetInfo;
+        synmer::render::DescriptorSetInfo descriptorSetInfo;
         descriptorSetInfo.AddCnt(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1);
 
         VkDescriptorSetLayoutCreateInfo layoutInfo{};
         layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
         layoutInfo.bindingCount = 1;
         layoutInfo.pBindings = &layoutBinding;
-        VKE_VK_CHECK(vkCreateDescriptorSetLayout(vke_render::globalLogicalDevice, &layoutInfo, nullptr, &descriptorSetInfo.layout),
-                     "Failed to create skeleton descriptor set layout")
+        SYNMER_VK_CHECK(vkCreateDescriptorSetLayout(synmer::render::globalLogicalDevice, &layoutInfo, nullptr, &descriptorSetInfo.layout),
+                        "Failed to create skeleton descriptor set layout")
 
-        descriptorSets.resize(vke_render::MAX_FRAMES_IN_FLIGHT);
-        for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
-            descriptorSets[i] = vke_render::VulkanResourceManager::AllocateDescriptorSet(descriptorSetInfo);
+        descriptorSets.resize(synmer::render::MAX_FRAMES_IN_FLIGHT);
+        for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
+            descriptorSets[i] = synmer::render::VulkanResourceManager::AllocateDescriptorSet(descriptorSetInfo);
 
         VkWriteDescriptorSet descriptorSetWrite{};
-        for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
+        for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
         {
             VkDescriptorBufferInfo bufferInfo = skeletonBuffers[i].GetDescriptorBufferInfo();
-            vke_render::ConstructDescriptorSetWrite(descriptorSetWrite, descriptorSets[i], 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfo);
-            vkUpdateDescriptorSets(vke_render::globalLogicalDevice, 1, &descriptorSetWrite, 0, nullptr);
+            synmer::render::ConstructDescriptorSetWrite(descriptorSetWrite, descriptorSets[i], 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfo);
+            vkUpdateDescriptorSets(synmer::render::globalLogicalDevice, 1, &descriptorSetWrite, 0, nullptr);
         }
 
-        renderUnit = std::make_unique<vke_render::RenderUnit>(mesh, transform.model, descriptorSets[0], false);
-        shadowRenderUnit = std::make_unique<vke_render::RenderUnit>(mesh, transform.model, descriptorSets[0], false);
+        renderUnit = std::make_unique<synmer::render::RenderUnit>(mesh, transform.model, descriptorSets[0], false);
+        shadowRenderUnit = std::make_unique<synmer::render::RenderUnit>(mesh, transform.model, descriptorSets[0], false);
 
         const auto &names = skeleton->skeleton.joint_names();
         for (auto &n : names)
@@ -252,11 +252,11 @@ namespace vke_component
             std::cout << std::string(n) << "\n";
         }
 
-        vke_render::Renderer *renderer = vke_render::Renderer::GetInstance();
+        synmer::render::Renderer *renderer = synmer::render::Renderer::GetInstance();
         renderID = renderer->GetGBufferPass()->AddUnit(material, renderUnit.get(), true);
         if (castsShadow)
         {
-            vke_render::ShadowPass *shadowPass = renderer->GetShadowPass();
+            synmer::render::ShadowPass *shadowPass = renderer->GetShadowPass();
             if (shadowPass != nullptr)
                 shadowRenderID = shadowPass->AddUnit(shadowRenderUnit.get(), true);
         }
@@ -271,7 +271,7 @@ namespace vke_component
         releaseDescriptorSets();
     }
 
-    void SkeletonAnimator::OnTransformed(const vke_common::Transform &transform)
+    void SkeletonAnimator::OnTransformed(const synmer::common::Transform &transform)
     {
         renderUnit->modelMatrix = transform.model;
         shadowRenderUnit->modelMatrix = transform.model;
@@ -308,11 +308,11 @@ namespace vke_component
 
     void SkeletonAnimator::Unload()
     {
-        vke_render::Renderer *renderer = vke_render::Renderer::GetInstance();
+        synmer::render::Renderer *renderer = synmer::render::Renderer::GetInstance();
         renderer->GetGBufferPass()->RemoveUnit(material.get(), renderID);
         if (castsShadow && shadowRenderID != 0)
         {
-            vke_render::ShadowPass *shadowPass = renderer->GetShadowPass();
+            synmer::render::ShadowPass *shadowPass = renderer->GetShadowPass();
             if (shadowPass != nullptr)
                 shadowPass->RemoveUnit(shadowRenderID);
             shadowRenderID = 0;
@@ -323,7 +323,7 @@ namespace vke_component
     glm::mat4 SkeletonAnimator::GetSocketTransform(size_t index) const
     {
         const auto &socket = skeleton->sockets[index];
-        return vke_math::ToGlm(models[socket.joint]) * socket.offset;
+        return synmer::math::ToGlm(models[socket.joint]) * socket.offset;
     }
 
     void SkeletonAnimator::Start()
@@ -340,8 +340,8 @@ namespace vke_component
         return {skinningMatrices.data(), skinningMatrices.size()};
     }
 
-    vke_common::Result<void> SkeletonAnimator::AddAnimation(
-        std::shared_ptr<vke_anim::Animation> anim,
+    synmer::common::Result<void> SkeletonAnimator::AddAnimation(
+        std::shared_ptr<synmer::anim::Animation> anim,
         float weight,
         float speed,
         float ratio,
@@ -363,7 +363,7 @@ namespace vke_component
         return static_cast<uint32_t>(animations.size());
     }
 
-    vke_common::Result<void> SkeletonAnimator::SetAnimationSpeed(size_t index, float speed)
+    synmer::common::Result<void> SkeletonAnimator::SetAnimationSpeed(size_t index, float speed)
     {
         if (index >= animations.size())
             return std::unexpected("animation index out of range");
@@ -373,14 +373,14 @@ namespace vke_component
         return {};
     }
 
-    vke_common::Result<float> SkeletonAnimator::GetAnimationSpeed(size_t index) const
+    synmer::common::Result<float> SkeletonAnimator::GetAnimationSpeed(size_t index) const
     {
         if (index >= animations.size())
             return std::unexpected("animation index out of range");
         return animations[index].playbackSpeed;
     }
 
-    vke_common::Result<void> SkeletonAnimator::SetAnimationTimeRatio(size_t index, float ratio)
+    synmer::common::Result<void> SkeletonAnimator::SetAnimationTimeRatio(size_t index, float ratio)
     {
         if (index >= animations.size())
             return std::unexpected("animation index out of range");
@@ -391,14 +391,14 @@ namespace vke_component
         return {};
     }
 
-    vke_common::Result<float> SkeletonAnimator::GetAnimationTimeRatio(size_t index) const
+    synmer::common::Result<float> SkeletonAnimator::GetAnimationTimeRatio(size_t index) const
     {
         if (index >= animations.size())
             return std::unexpected("animation index out of range");
         return animations[index].timeRatio;
     }
 
-    vke_common::Result<void> SkeletonAnimator::SetAnimationLoop(size_t index, bool loop)
+    synmer::common::Result<void> SkeletonAnimator::SetAnimationLoop(size_t index, bool loop)
     {
         if (index >= animations.size())
             return std::unexpected("animation index out of range");
@@ -408,14 +408,14 @@ namespace vke_component
         return {};
     }
 
-    vke_common::Result<bool> SkeletonAnimator::GetAnimationLoop(size_t index) const
+    synmer::common::Result<bool> SkeletonAnimator::GetAnimationLoop(size_t index) const
     {
         if (index >= animations.size())
             return std::unexpected("animation index out of range");
         return animations[index].loop;
     }
 
-    vke_common::Result<void> SkeletonAnimator::SetAnimationPlaying(size_t index, bool playing)
+    synmer::common::Result<void> SkeletonAnimator::SetAnimationPlaying(size_t index, bool playing)
     {
         if (index >= animations.size())
             return std::unexpected("animation index out of range");
@@ -423,14 +423,14 @@ namespace vke_component
         return {};
     }
 
-    vke_common::Result<bool> SkeletonAnimator::GetAnimationPlaying(size_t index) const
+    synmer::common::Result<bool> SkeletonAnimator::GetAnimationPlaying(size_t index) const
     {
         if (index >= animations.size())
             return std::unexpected("animation index out of range");
         return animations[index].playing;
     }
 
-    vke_common::Result<void> SkeletonAnimator::SetAnimationWeight(size_t index, float weight)
+    synmer::common::Result<void> SkeletonAnimator::SetAnimationWeight(size_t index, float weight)
     {
         if (index >= animations.size())
             return std::unexpected("animation index out of range");
@@ -440,14 +440,14 @@ namespace vke_component
         return {};
     }
 
-    vke_common::Result<float> SkeletonAnimator::GetAnimationWeight(size_t index) const
+    synmer::common::Result<float> SkeletonAnimator::GetAnimationWeight(size_t index) const
     {
         if (index >= animations.size())
             return std::unexpected("animation index out of range");
         return animations[index].weight;
     }
 
-    vke_common::Result<void> SkeletonAnimator::SetBlendWeights(const float *weights, size_t count)
+    synmer::common::Result<void> SkeletonAnimator::SetBlendWeights(const float *weights, size_t count)
     {
         if (count > animations.size())
             return std::unexpected("weight count exceeds animation count");
@@ -461,7 +461,7 @@ namespace vke_component
         return {};
     }
 
-    void SkeletonAnimator::addAnimation(std::shared_ptr<vke_anim::Animation> anim, float weight, float speed,
+    void SkeletonAnimator::addAnimation(std::shared_ptr<synmer::anim::Animation> anim, float weight, float speed,
                                         float ratio, bool loop, bool playing, std::span<const float> jointWeights)
     {
         AnimationState state;
@@ -488,7 +488,7 @@ namespace vke_component
         return skeleton->FindJoint(name);
     }
 
-    vke_common::Result<void> SkeletonAnimator::SetJointWeight(size_t index, size_t joint, float weight)
+    synmer::common::Result<void> SkeletonAnimator::SetJointWeight(size_t index, size_t joint, float weight)
     {
         if (index >= animations.size() || joint >= GetJointCount())
             return std::unexpected("animation or joint index is out of range");
@@ -501,7 +501,7 @@ namespace vke_component
         return {};
     }
 
-    vke_common::Result<void> SkeletonAnimator::SetSubtreeWeight(size_t index, size_t rootJoint, float weight)
+    synmer::common::Result<void> SkeletonAnimator::SetSubtreeWeight(size_t index, size_t rootJoint, float weight)
     {
         if (auto result = SetJointWeight(index, rootJoint, weight); !result)
             return result;
@@ -511,7 +511,7 @@ namespace vke_component
         return {};
     }
 
-    vke_common::Result<void> SkeletonAnimator::SetJointWeights(size_t index, std::span<const float> weights)
+    synmer::common::Result<void> SkeletonAnimator::SetJointWeights(size_t index, std::span<const float> weights)
     {
         if (index >= animations.size())
             return std::unexpected("animation index is out of range");
@@ -523,7 +523,7 @@ namespace vke_component
         return {};
     }
 
-    vke_common::Result<void> SkeletonAnimator::ResetJointWeights(size_t index)
+    synmer::common::Result<void> SkeletonAnimator::ResetJointWeights(size_t index)
     {
         if (index >= animations.size())
             return std::unexpected("animation index is out of range");
@@ -531,7 +531,7 @@ namespace vke_component
         return {};
     }
 
-    vke_common::Result<float> SkeletonAnimator::GetJointWeight(size_t index, size_t joint) const
+    synmer::common::Result<float> SkeletonAnimator::GetJointWeight(size_t index, size_t joint) const
     {
         if (index >= animations.size() || joint >= GetJointCount())
             return std::unexpected("animation or joint index is out of range");
@@ -540,41 +540,41 @@ namespace vke_component
 
     void SkeletonAnimator::bindRenderUpdateCallback()
     {
-        vke_render::Renderer::AddRenderUpdateCallback(
+        synmer::render::Renderer::AddRenderUpdateCallback(
             renderID, std::bind(&SkeletonAnimator::upload, this, std::placeholders::_1));
     }
 
     void SkeletonAnimator::releaseDescriptorSets()
     {
         for (auto set : descriptorSets)
-            vke_render::VulkanResourceManager::FreeDescriptorSet(set);
+            synmer::render::VulkanResourceManager::FreeDescriptorSet(set);
         descriptorSets.clear();
     }
 
-    glm::vec3 SkeletonAnimator::sampleRootMotionPosition(const vke_anim::Animation &animation, float ratio)
+    glm::vec3 SkeletonAnimator::sampleRootMotionPosition(const synmer::anim::Animation &animation, float ratio)
     {
         ozz::math::Float3 result(0.0f, 0.0f, 0.0f);
         ozz::animation::Float3TrackSamplingJob job;
         job.track = &animation.rootMotionPosition;
         job.ratio = ratio;
         job.result = &result;
-        VKE_FATAL_IF(!job.Run(), "ROOT MOTION POSITION SAMPLING FAIL")
-        return vke_math::ToGlm(result);
+        SYNMER_FATAL_IF(!job.Run(), "ROOT MOTION POSITION SAMPLING FAIL")
+        return synmer::math::ToGlm(result);
     }
 
-    glm::quat SkeletonAnimator::sampleRootMotionRotation(const vke_anim::Animation &animation, float ratio)
+    glm::quat SkeletonAnimator::sampleRootMotionRotation(const synmer::anim::Animation &animation, float ratio)
     {
         ozz::math::Quaternion result = ozz::math::Quaternion::identity();
         ozz::animation::QuaternionTrackSamplingJob job;
         job.track = &animation.rootMotionRotation;
         job.ratio = ratio;
         job.result = &result;
-        VKE_FATAL_IF(!job.Run(), "ROOT MOTION ROTATION SAMPLING FAIL")
-        return glm::normalize(vke_math::ToGlm(result));
+        SYNMER_FATAL_IF(!job.Run(), "ROOT MOTION ROTATION SAMPLING FAIL")
+        return glm::normalize(synmer::math::ToGlm(result));
     }
 
     SkeletonAnimator::RootMotionDelta SkeletonAnimator::calculateRootMotionDelta(
-        const vke_anim::Animation &animation, float previousRatio, float currentRatio, double loops)
+        const synmer::anim::Animation &animation, float previousRatio, float currentRatio, double loops)
     {
         const glm::vec3 previousPosition = sampleRootMotionPosition(animation, previousRatio);
         const glm::vec3 currentPosition = sampleRootMotionPosition(animation, currentRatio);
@@ -637,7 +637,7 @@ namespace vke_component
                 const double newRatio = previousRatio + static_cast<double>(deltaTime) * state.playbackSpeed / state.animation->Duration();
                 if (!std::isfinite(newRatio) || std::abs(newRatio) >= 0x1p52)
                 {
-                    VKE_LOG_ERROR("Animation time advance exceeds the supported finite cycle range")
+                    SYNMER_LOG_ERROR("Animation time advance exceeds the supported finite cycle range")
                     continue;
                 }
                 if (state.loop)
@@ -658,13 +658,13 @@ namespace vke_component
                 const int32_t direction = eventTarget > previousRatio ? 1 : -1;
                 if (state.eventsEnabled && state.weight > 0.0f)
                     state.events.Collect(previousRatio, eventTarget, state.loop,
-                                         [&](const vke_anim::AnimationEventMarker &marker, double stepRatio)
+                                         [&](const synmer::anim::AnimationEventMarker &marker, double stepRatio)
                                          {
                                              notifications.push_back({animationIndex, state.animation->handle, marker.id,
                                                                       marker.timeRatio, state.weight, direction, false,
                                                                       std::min(1.0, stepRatio * (eventTarget - previousRatio) / (newRatio - previousRatio)), marker.name});
                                          });
-                if (vke_anim::AnimationEventTrack::ReachedEnd(previousRatio, eventTarget, state.loop))
+                if (synmer::anim::AnimationEventTrack::ReachedEnd(previousRatio, eventTarget, state.loop))
                 {
                     const float endpoint = direction > 0 ? 1.0f : 0.0f;
                     notifications.push_back({animationIndex, state.animation->handle, 0, endpoint, state.weight, direction, true, std::min(1.0, (endpoint - previousRatio) / (newRatio - previousRatio)), {}});
@@ -681,7 +681,7 @@ namespace vke_component
                 sampling_job.context = state.context.get();
                 sampling_job.ratio = state.timeRatio;
                 sampling_job.output = make_span(state.locals);
-                VKE_FATAL_IF(!sampling_job.Run(), "Animation sampling job failed")
+                SYNMER_FATAL_IF(!sampling_job.Run(), "Animation sampling job failed")
             }
 
             {
@@ -735,18 +735,18 @@ namespace vke_component
         blending_job.additive_layers = make_span(additiveLayers);
         blending_job.rest_pose = skeleton->skeleton.joint_rest_poses();
         blending_job.output = make_span(blendedLocals);
-        VKE_FATAL_IF(!blending_job.Run(), "Animation blending job failed")
+        SYNMER_FATAL_IF(!blending_job.Run(), "Animation blending job failed")
 
         ozz::animation::LocalToModelJob ltm_job;
         ltm_job.skeleton = &(skeleton->skeleton);
         ltm_job.input = make_span(blendedLocals);
         ltm_job.output = make_span(models);
-        VKE_FATAL_IF(!ltm_job.Run(), "Animation local-to-model job failed")
+        SYNMER_FATAL_IF(!ltm_job.Run(), "Animation local-to-model job failed")
 
         updateSkinningMatrices();
     }
 
-    vke_common::Result<vke_ds::id32_t> SkeletonAnimator::AddIK(std::string_view name)
+    synmer::common::Result<synmer::ds::id32_t> SkeletonAnimator::AddIK(std::string_view name)
     {
         const auto binding = std::find_if(skeleton->ik.begin(), skeleton->ik.end(),
                                           [&](const auto &entry)
@@ -762,33 +762,33 @@ namespace vke_component
         return id;
     }
 
-    vke_common::Result<void> SkeletonAnimator::RemoveIK(vke_ds::id32_t id)
+    synmer::common::Result<void> SkeletonAnimator::RemoveIK(synmer::ds::id32_t id)
     {
         if (ikStates.erase(id) == 0)
             return std::unexpected("unknown IK ID");
         return {};
     }
 
-    const SkeletonAnimator::IKState *SkeletonAnimator::GetIK(vke_ds::id32_t id) const
+    const SkeletonAnimator::IKState *SkeletonAnimator::GetIK(synmer::ds::id32_t id) const
     {
         const auto found = ikStates.find(id);
         return found != ikStates.end() ? &found->second : nullptr;
     }
 
-    vke_common::Result<void> SkeletonAnimator::SetTwoBoneIK(vke_ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
-                                                            float weight, float soften, float twist)
+    synmer::common::Result<void> SkeletonAnimator::SetTwoBoneIK(synmer::ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
+                                                                float weight, float soften, float twist)
     {
-        return setIK(id, vke_anim::SkeletonIKType::TwoBone, target, poleDirection, weight, soften, twist);
+        return setIK(id, synmer::anim::SkeletonIKType::TwoBone, target, poleDirection, weight, soften, twist);
     }
 
-    vke_common::Result<void> SkeletonAnimator::SetAimIK(vke_ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
-                                                        float weight, float twist)
+    synmer::common::Result<void> SkeletonAnimator::SetAimIK(synmer::ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
+                                                            float weight, float twist)
     {
-        return setIK(id, vke_anim::SkeletonIKType::Aim, target, poleDirection, weight, 1.0f, twist);
+        return setIK(id, synmer::anim::SkeletonIKType::Aim, target, poleDirection, weight, 1.0f, twist);
     }
 
-    vke_common::Result<void> SkeletonAnimator::setIK(vke_ds::id32_t id, vke_anim::SkeletonIKType type,
-                                                     glm::vec3 target, glm::vec3 poleDirection, float weight, float soften, float twist)
+    synmer::common::Result<void> SkeletonAnimator::setIK(synmer::ds::id32_t id, synmer::anim::SkeletonIKType type,
+                                                         glm::vec3 target, glm::vec3 poleDirection, float weight, float soften, float twist)
     {
         const auto found = ikStates.find(id);
         if (found == ikStates.end())
@@ -808,11 +808,11 @@ namespace vke_component
         return {};
     }
 
-    vke_common::Result<glm::mat4> SkeletonAnimator::GetJointModelTransform(size_t joint) const
+    synmer::common::Result<glm::mat4> SkeletonAnimator::GetJointModelTransform(size_t joint) const
     {
         if (joint >= models.size())
             return std::unexpected("joint index out of range");
-        return vke_math::ToGlm(models[joint]);
+        return synmer::math::ToGlm(models[joint]);
     }
 
     void SkeletonAnimator::updateIKModels(int from)
@@ -822,7 +822,7 @@ namespace vke_component
         job.input = make_span(solvedLocals);
         job.output = make_span(models);
         job.from = from;
-        VKE_FATAL_IF(!job.Run(), "IK local-to-model job failed")
+        SYNMER_FATAL_IF(!job.Run(), "IK local-to-model job failed")
     }
 
     void SkeletonAnimator::PrepareIK()
@@ -831,7 +831,7 @@ namespace vke_component
         job.skeleton = &skeleton->skeleton;
         job.input = make_span(blendedLocals);
         job.output = make_span(models);
-        VKE_FATAL_IF(!job.Run(), "IK local-to-model job failed")
+        SYNMER_FATAL_IF(!job.Run(), "IK local-to-model job failed")
     }
 
     void SkeletonAnimator::SolveIK()
@@ -846,7 +846,7 @@ namespace vke_component
                 continue;
             const auto &binding = skeleton->ik[state.binding];
             const auto &definition = binding.definition;
-            const glm::vec3 direction = settings.target - vke_math::ToGlmVec3(models[binding.start].cols[3]);
+            const glm::vec3 direction = settings.target - synmer::math::ToGlmVec3(models[binding.start].cols[3]);
             const auto plane = glm::cross(direction, settings.poleDirection);
             // A collinear pole cannot define the bend/up plane. Preserve the input pose.
             if (glm::dot(direction, direction) < 1e-12f ||
@@ -854,38 +854,38 @@ namespace vke_component
                 continue;
 
             ozz::math::SimdQuaternion startCorrection, middleCorrection;
-            if (definition.type == vke_anim::SkeletonIKType::TwoBone)
+            if (definition.type == synmer::anim::SkeletonIKType::TwoBone)
             {
                 ozz::animation::IKTwoBoneJob job;
                 job.start_joint = &models[binding.start];
                 job.mid_joint = &models[binding.middle];
                 job.end_joint = &models[binding.end];
-                job.target = vke_math::ToOzzSimd(settings.target);
-                job.pole_vector = vke_math::ToOzzSimd(settings.poleDirection);
-                job.mid_axis = vke_math::ToOzzSimd(definition.axis);
+                job.target = synmer::math::ToOzzSimd(settings.target);
+                job.pole_vector = synmer::math::ToOzzSimd(settings.poleDirection);
+                job.mid_axis = synmer::math::ToOzzSimd(definition.axis);
                 job.weight = settings.weight;
                 job.soften = settings.soften;
                 job.twist_angle = settings.twist;
                 job.start_joint_correction = &startCorrection;
                 job.mid_joint_correction = &middleCorrection;
                 job.reached = &state.reached;
-                VKE_FATAL_IF(!job.Run(), "IK solver job failed")
+                SYNMER_FATAL_IF(!job.Run(), "IK solver job failed")
                 applyCorrection(solvedLocals, binding.middle, middleCorrection);
             }
             else
             {
                 ozz::animation::IKAimJob job;
                 job.joint = &models[binding.start];
-                job.target = vke_math::ToOzzSimd(settings.target);
-                job.pole_vector = vke_math::ToOzzSimd(settings.poleDirection);
-                job.forward = vke_math::ToOzzSimd(definition.forward);
-                job.up = vke_math::ToOzzSimd(definition.up);
-                job.offset = vke_math::ToOzzSimd(definition.offset);
+                job.target = synmer::math::ToOzzSimd(settings.target);
+                job.pole_vector = synmer::math::ToOzzSimd(settings.poleDirection);
+                job.forward = synmer::math::ToOzzSimd(definition.forward);
+                job.up = synmer::math::ToOzzSimd(definition.up);
+                job.offset = synmer::math::ToOzzSimd(definition.offset);
                 job.weight = settings.weight;
                 job.twist_angle = settings.twist;
                 job.joint_correction = &startCorrection;
                 job.reached = &state.reached;
-                VKE_FATAL_IF(!job.Run(), "IK solver job failed")
+                SYNMER_FATAL_IF(!job.Run(), "IK solver job failed")
             }
             applyCorrection(solvedLocals, binding.start, startCorrection);
             updateIKModels(binding.start);
@@ -895,7 +895,7 @@ namespace vke_component
 
     void SkeletonAnimator::updateSkinningMatrices()
     {
-        const vke_render::Mesh &mesh = *(renderUnit->mesh);
+        const synmer::render::Mesh &mesh = *(renderUnit->mesh);
         for (int i = 0; i < skinningMatrices.size(); ++i)
         {
             int idx = mesh.joints[i];
@@ -912,7 +912,7 @@ namespace vke_component
         float *previousPalette = bufferp + MAX_BONE_PER_SKELETON * 16;
         if (renderUnit->motionHistoryValid)
         {
-            const uint32_t previousFrame = (currentFrame + vke_render::MAX_FRAMES_IN_FLIGHT - 1) % vke_render::MAX_FRAMES_IN_FLIGHT;
+            const uint32_t previousFrame = (currentFrame + synmer::render::MAX_FRAMES_IN_FLIGHT - 1) % synmer::render::MAX_FRAMES_IN_FLIGHT;
             std::memcpy(previousPalette, skeletonBuffers[previousFrame].data, paletteSize);
         }
         for (int i = 0; i < skinningMatrices.size(); ++i)

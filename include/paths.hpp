@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace vke_common
+namespace synmer::common
 {
     std::filesystem::path PathFromUTF8(std::string_view text);
     std::string PathToUTF8(const std::filesystem::path &path);

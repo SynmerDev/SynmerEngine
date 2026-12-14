@@ -1,6 +1,6 @@
 #include <time.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     TimeManager *TimeManager::instance;
 }

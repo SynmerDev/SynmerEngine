@@ -2,7 +2,7 @@
 #include <logger.hpp>
 #include <algorithm>
 
-namespace vke_render
+namespace synmer::render
 {
     Renderer *Renderer::instance;
 
@@ -12,8 +12,8 @@ namespace vke_render
         instance->renderUpdateCallbacks.clear();
         instance->cameras.clear();
         instance->resizeEventHub.Reset();
-        instance->cameraIDAllocator = vke_ds::NaiveIDAllocator<vke_ds::id32_t>(1);
-        instance->currentCamera = std::numeric_limits<vke_ds::id32_t>::max();
+        instance->cameraIDAllocator = synmer::ds::NaiveIDAllocator<synmer::ds::id32_t>(1);
+        instance->currentCamera = std::numeric_limits<synmer::ds::id32_t>::max();
         for (auto &pass : instance->subPasses)
             pass->Reset();
         instance->lightManager->Reset();
@@ -40,8 +40,8 @@ namespace vke_render
         layoutInfo.bindingCount = 1;
         layoutInfo.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
         layoutInfo.pBindings = bindingInfos.data();
-        VKE_VK_CHECK(vkCreateDescriptorSetLayout(globalLogicalDevice, &layoutInfo,
-                                                 nullptr, &(globalDescriptorSetInfos[GLOBAL_DESCRIPTOR_SET_NO_LIGHT].layout)),
+        SYNMER_VK_CHECK(vkCreateDescriptorSetLayout(globalLogicalDevice, &layoutInfo,
+                                                    nullptr, &(globalDescriptorSetInfos[GLOBAL_DESCRIPTOR_SET_NO_LIGHT].layout)),
                      "Cannot create global descriptor set layout")
 
         // light
@@ -49,8 +49,8 @@ namespace vke_render
         lightManager->GetBindingInfos(bindingInfos, globalDescriptorSetInfos[GLOBAL_DESCRIPTOR_SET_LIGHT]);
         layoutInfo.bindingCount = bindingInfos.size();
         layoutInfo.pBindings = bindingInfos.data();
-        VKE_VK_CHECK(vkCreateDescriptorSetLayout(globalLogicalDevice, &layoutInfo,
-                                                 nullptr, &(globalDescriptorSetInfos[GLOBAL_DESCRIPTOR_SET_LIGHT].layout)),
+        SYNMER_VK_CHECK(vkCreateDescriptorSetLayout(globalLogicalDevice, &layoutInfo,
+                                                    nullptr, &(globalDescriptorSetInfos[GLOBAL_DESCRIPTOR_SET_LIGHT].layout)),
                      "Cannot create global descriptor set layout")
 
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
@@ -82,7 +82,7 @@ namespace vke_render
         lightManager->SetGlobalDescriptorSets(globalDescriptorSets[GLOBAL_DESCRIPTOR_SET_LIGHT]);
     }
 
-    void Renderer::constructFrameGraph(std::map<std::string, vke_ds::id32_t> &blackboard,
+    void Renderer::constructFrameGraph(std::map<std::string, synmer::ds::id32_t> &blackboard,
                                        ResourceNodeIDMap &currentResourceNodeID)
     {
         instance->frameGraph = std::make_unique<FrameGraph>(MAX_FRAMES_IN_FLIGHT, context);
@@ -97,8 +97,8 @@ namespace vke_render
         blackboard["colorAttachment"] = colorAttachmentResourceID;
         blackboard["depthAttachment"] = depthAttachmentResourceID;
 
-        vke_ds::id32_t oriColorResourceNodeID = frameGraph->AllocResourceNode("oriColor", colorAttachmentResourceID);
-        vke_ds::id32_t oriDepthResourceNodeID = frameGraph->AllocResourceNode("oriDepth", depthAttachmentResourceID);
+        synmer::ds::id32_t oriColorResourceNodeID = frameGraph->AllocResourceNode("oriColor", colorAttachmentResourceID);
+        synmer::ds::id32_t oriDepthResourceNodeID = frameGraph->AllocResourceNode("oriDepth", depthAttachmentResourceID);
 
         currentResourceNodeID[colorAttachmentResourceID] = oriColorResourceNodeID;
         currentResourceNodeID[depthAttachmentResourceID] = oriDepthResourceNodeID;
@@ -125,7 +125,7 @@ namespace vke_render
         uint32_t imageIndex = context->AcquireNextImage(currentFrame);
 
         frameGraph->Sync(currentFrame);
-#ifdef VKE_ENABLE_FRAME_GRAPH_PROFILING
+#ifdef SYNMER_ENABLE_FRAME_GRAPH_PROFILING
         frameGraph->LogProfile(currentFrame);
 #endif
 
@@ -135,7 +135,7 @@ namespace vke_render
         bool cameraUpdated = cameraInfoUpdateCnt > 0;
         if (cameraUpdated)
         {
-            VKE_LOG_DEBUG("CAM INFO UPD {}", cameraInfoUpdateCnt)
+            SYNMER_LOG_DEBUG("CAM INFO UPD {}", cameraInfoUpdateCnt)
             --cameraInfoUpdateCnt;
         }
 

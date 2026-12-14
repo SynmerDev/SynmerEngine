@@ -7,7 +7,7 @@
 #include <cstring>
 #include <math/glm_ozz.hpp>
 
-namespace vke_editor
+namespace synmer::editor
 {
     namespace
     {
@@ -21,16 +21,16 @@ namespace vke_editor
 
             PickingImage(glm::uvec2 extent, VkFormat format, VkImageUsageFlags usage, VkImageAspectFlags aspect)
             {
-                vke_render::VulkanResourceManager::CreateImage(extent.x, extent.y, format,
-                                                               VK_IMAGE_TILING_OPTIMAL, usage, 1, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
-                                                               &image, &allocation, nullptr);
-                view = vke_render::VulkanResourceManager::CreateImageView(image, format, aspect);
+                synmer::render::VulkanResourceManager::CreateImage(extent.x, extent.y, format,
+                                                                   VK_IMAGE_TILING_OPTIMAL, usage, 1, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+                                                                   &image, &allocation, nullptr);
+                view = synmer::render::VulkanResourceManager::CreateImageView(image, format, aspect);
             }
 
             ~PickingImage()
             {
-                vkDestroyImageView(vke_render::globalLogicalDevice, view, nullptr);
-                vmaDestroyImage(vke_render::RenderEnvironment::GetInstance()->vmaAllocator, image, allocation);
+                vkDestroyImageView(synmer::render::globalLogicalDevice, view, nullptr);
+                vmaDestroyImage(synmer::render::RenderEnvironment::GetInstance()->vmaAllocator, image, allocation);
             }
 
             PickingImage(const PickingImage &) = delete;
@@ -47,7 +47,7 @@ namespace vke_editor
         struct PickDraw
         {
             entt::entity entity;
-            const vke_render::Mesh *mesh;
+            const synmer::render::Mesh *mesh;
             glm::mat4 model;
             bool skinned;
             uint32_t jointOffset;
@@ -57,15 +57,15 @@ namespace vke_editor
 
     EntityPicker::EntityPicker(VkFormat depthFormat) : depthFormat(depthFormat)
     {
-        auto shaderResult = vke_common::AssetManager::LoadVertFragShaderUnique(BUILTIN_VFSHADER_ENTITY_PICKING_ID);
-        VKE_FATAL_IF(!shaderResult, "{}", shaderResult.error())
+        auto shaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(BUILTIN_VFSHADER_ENTITY_PICKING_ID);
+        SYNMER_FATAL_IF(!shaderResult, "{}", shaderResult.error())
         shaders[0] = std::move(*shaderResult);
-        auto skinShaderResult = vke_common::AssetManager::LoadVertFragShaderUnique(BUILTIN_VFSHADER_ENTITY_PICKING_SKIN_ID);
-        VKE_FATAL_IF(!skinShaderResult, "{}", skinShaderResult.error())
+        auto skinShaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(BUILTIN_VFSHADER_ENTITY_PICKING_SKIN_ID);
+        SYNMER_FATAL_IF(!skinShaderResult, "{}", skinShaderResult.error())
         shaders[1] = std::move(*skinShaderResult);
     }
 
-    vke_render::GraphicsPipeline &EntityPicker::getPipeline(bool skinned, uint32_t stride)
+    synmer::render::GraphicsPipeline &EntityPicker::getPipeline(bool skinned, uint32_t stride)
     {
         auto [it, inserted] = pipelines.try_emplace({skinned, stride});
         if (!inserted)
@@ -74,8 +74,8 @@ namespace vke_editor
         VkVertexInputBindingDescription binding{0, stride, VK_VERTEX_INPUT_RATE_VERTEX};
         VkVertexInputAttributeDescription attributes[] = {
             {0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0},
-            {1, 0, VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(vke_render::SkinVertex, weights)},
-            {2, 0, VK_FORMAT_R32G32B32A32_UINT, offsetof(vke_render::SkinVertex, jointIDs)}};
+            {1, 0, VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(synmer::render::SkinVertex, weights)},
+            {2, 0, VK_FORMAT_R32G32B32A32_UINT, offsetof(synmer::render::SkinVertex, jointIDs)}};
         VkPipelineVertexInputStateCreateInfo vertexInput{VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
         vertexInput.vertexBindingDescriptionCount = 1;
         vertexInput.pVertexBindingDescriptions = &binding;
@@ -94,25 +94,25 @@ namespace vke_editor
         info.pNext = &rendering;
         info.pVertexInputState = &vertexInput;
         info.pDepthStencilState = &depth;
-        it->second = std::make_unique<vke_render::GraphicsPipeline>(shaders[skinned],
-                                                                    std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, info);
+        it->second = std::make_unique<synmer::render::GraphicsPipeline>(shaders[skinned],
+                                                                        std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, info);
         return *it->second;
     }
 
-    entt::entity EntityPicker::Pick(vke_common::SceneManager &scene, const vke_render::CameraInfo &camera,
+    entt::entity EntityPicker::Pick(synmer::common::SceneManager &scene, const synmer::render::CameraInfo &camera,
                                     glm::uvec2 extent, glm::uvec2 pixel)
     {
-        using namespace vke_render;
+        using namespace synmer::render;
         const glm::mat4 viewProjection = camera.projection * camera.view;
         const Frustum frustum(viewProjection);
         std::vector<PickDraw> draws;
         std::vector<glm::mat4> joints;
-        for (auto [entity, renderable] : scene.registry.view<vke_component::RenderableObject>().each())
+        for (auto [entity, renderable] : scene.registry.view<synmer::component::RenderableObject>().each())
         {
             if (!scene.IsPendingDestroy(entity) && renderable.renderUnit->IsVisible(frustum))
                 draws.push_back({entity, renderable.renderUnit->mesh.get(), renderable.renderUnit->modelMatrix, false, 0, renderable.renderUnit->selectedLod});
         }
-        for (auto [entity, animator] : scene.registry.view<vke_component::SkeletonAnimator>().each())
+        for (auto [entity, animator] : scene.registry.view<synmer::component::SkeletonAnimator>().each())
         {
             if (scene.IsPendingDestroy(entity))
                 continue;
@@ -121,7 +121,7 @@ namespace vke_editor
             draws.push_back({entity, animator.renderUnit->mesh.get(), animator.renderUnit->modelMatrix, true, offset});
             joints.resize(joints.size() + pose.size());
             for (size_t i = 0; i < pose.size(); ++i)
-                joints[offset + i] = vke_math::ToGlm(pose[i]);
+                joints[offset + i] = synmer::math::ToGlm(pose[i]);
         }
         if (draws.empty())
             return entt::null;
@@ -139,8 +139,8 @@ namespace vke_editor
             const size_t bytes = joints.size() * sizeof(glm::mat4);
             poseBuffer = std::make_unique<HostCoherentBuffer>(bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
             poseBuffer->ToBuffer(0, joints.data(), bytes);
-            VKE_VK_CHECK(vmaFlushAllocation(environment->vmaAllocator, poseBuffer->vmaAllocation, 0, bytes),
-                         "Failed to flush picking pose!")
+            SYNMER_VK_CHECK(vmaFlushAllocation(environment->vmaAllocator, poseBuffer->vmaAllocation, 0, bytes),
+                            "Failed to flush picking pose!")
             poseSet = shaders[1]->CreateDescriptorSet(0);
             const auto bufferInfo = poseBuffer->GetDescriptorBufferInfo();
             VkWriteDescriptorSet write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
@@ -223,8 +223,8 @@ namespace vke_editor
         vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0,
                              0, nullptr, 1, &hostRead, 0, nullptr);
         RenderEnvironment::EndSingleTimeCommands(RenderEnvironment::GetGraphicsQueue(), environment->commandPool, command);
-        VKE_VK_CHECK(vmaInvalidateAllocation(environment->vmaAllocator, readback.vmaAllocation, 0, sizeof(uint32_t)),
-                     "Failed to invalidate picking readback!")
+        SYNMER_VK_CHECK(vmaInvalidateAllocation(environment->vmaAllocator, readback.vmaAllocation, 0, sizeof(uint32_t)),
+                        "Failed to invalidate picking readback!")
         uint32_t id;
         std::memcpy(&id, readback.vmaAllocationInfo.pMappedData, sizeof(id));
         if (poseSet != VK_NULL_HANDLE)

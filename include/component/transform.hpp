@@ -9,7 +9,7 @@
 #include <entt/entity/entity.hpp>
 #include <set>
 
-namespace vke_common
+namespace synmer::common
 {
     struct TransformData
     {
@@ -17,9 +17,9 @@ namespace vke_common
         glm::vec3 localPosition = glm::vec3(0);
         glm::vec3 localScale = glm::vec3(1);
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             return Object(json).Require({"pos", "scl", "rot"}).Vectors({"pos", "scl"}, 3).Vectors({"rot"}, 4).Result();
         }
 

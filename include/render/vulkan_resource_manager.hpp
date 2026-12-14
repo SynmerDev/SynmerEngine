@@ -7,7 +7,7 @@
 #include <compare>
 #include <mutex>
 
-namespace vke_render
+namespace synmer::render
 {
     struct SamplerDesc
     {
@@ -136,7 +136,7 @@ namespace vke_render
                 if (set)
                     return *set;
                 if (set.error() != VK_ERROR_FRAGMENTED_POOL && set.error() != VK_ERROR_OUT_OF_POOL_MEMORY)
-                    VKE_VK_CHECK(set.error(), "Cannot allocate descriptor set")
+                    SYNMER_VK_CHECK(set.error(), "Cannot allocate descriptor set")
             }
 
             std::map<VkDescriptorType, uint32_t> descriptorCntMap;
@@ -147,7 +147,7 @@ namespace vke_render
             VkDescriptorPool pool = instance->createDescriptorPool(poolInfo);
             auto set = instance->allocateDescriptorSet(pool, poolInfo, info);
             if (!set)
-                VKE_VK_CHECK(set.error(), "Cannot allocate descriptor set from a fresh pool")
+                SYNMER_VK_CHECK(set.error(), "Cannot allocate descriptor set from a fresh pool")
             instance->descriptorSetPools.emplace(pool, std::move(poolInfo));
             return *set;
         }
@@ -157,10 +157,10 @@ namespace vke_render
             if (set == VK_NULL_HANDLE)
                 return;
             auto it = instance->allocations.find(set);
-            VKE_FATAL_IF(it == instance->allocations.end(), "Cannot free an untracked descriptor set")
+            SYNMER_FATAL_IF(it == instance->allocations.end(), "Cannot free an untracked descriptor set")
             auto &allocation = it->second;
-            VKE_VK_CHECK(vkFreeDescriptorSets(globalLogicalDevice, allocation.pool, 1, &set),
-                         "failed to free descriptor set!")
+            SYNMER_VK_CHECK(vkFreeDescriptorSets(globalLogicalDevice, allocation.pool, 1, &set),
+                            "failed to free descriptor set!")
             auto &pool = instance->descriptorSetPools.at(allocation.pool);
             ++pool.setCnt;
             for (const auto &[type, count] : allocation.counts)
@@ -197,11 +197,11 @@ namespace vke_render
             poolInfo.maxSets = info.setCnt;
 
             VkDescriptorPool ret;
-            VKE_VK_CHECK(vkCreateDescriptorPool(globalLogicalDevice, &poolInfo, nullptr, &ret), "failed to create descriptor pool!")
+            SYNMER_VK_CHECK(vkCreateDescriptorPool(globalLogicalDevice, &poolInfo, nullptr, &ret), "failed to create descriptor pool!")
             return ret;
         }
 
-        vke_common::Result<VkDescriptorSet, VkResult> allocateDescriptorSet(
+        synmer::common::Result<VkDescriptorSet, VkResult> allocateDescriptorSet(
             VkDescriptorPool pool, DescriptorSetPoolInfo &poolInfo, DescriptorSetInfo &info)
         {
             VkDescriptorSetAllocateInfo allocInfo{};

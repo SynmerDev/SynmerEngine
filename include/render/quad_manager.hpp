@@ -8,7 +8,7 @@
 #include <memory>
 #include <vector>
 
-namespace vke_render
+namespace synmer::render
 {
     using QuadID = uint32_t;
     static constexpr QuadID INVALID_QUAD_ID = std::numeric_limits<QuadID>::max();

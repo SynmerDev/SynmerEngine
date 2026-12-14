@@ -4,7 +4,7 @@
 #include <render/math_json.hpp>
 #include <array>
 
-namespace vke_ui
+namespace synmer::ui
 {
     struct UIButtonData final : UIImageData
     {
@@ -20,16 +20,16 @@ namespace vke_ui
             pressedColor = json.value("pressedColor", pressedColor);
             disabledColor = json.value("disabledColor", disabledColor);
         }
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            if (auto valid = vke_common::json_validation::Object(json)
+            if (auto valid = synmer::common::json_validation::Object(json)
                                  .Vectors({"hoverColor", "pressedColor", "disabledColor"}, 4)
                                  .Result();
                 !valid)
                 return valid;
             return UIImageData::ValidateJSON(json);
         }
-        vke_common::Result<void> Validate() const override
+        synmer::common::Result<void> Validate() const override
         {
             if (!isFiniteColor(hoverColor) || !isFiniteColor(pressedColor) || !isFiniteColor(disabledColor))
                 return std::unexpected("button colors must be finite");
@@ -64,9 +64,9 @@ namespace vke_ui
             return data;
         }
         glm::vec4 GetColor() const override { return colors[0]; }
-        vke_common::Result<void> SetColor(const glm::vec4 &value) override { return SetStateColor(0, value); }
+        synmer::common::Result<void> SetColor(const glm::vec4 &value) override { return SetStateColor(0, value); }
         const glm::vec4 &GetStateColor(size_t state) const { return colors[state]; }
-        vke_common::Result<void> SetStateColor(size_t state, const glm::vec4 &value)
+        synmer::common::Result<void> SetStateColor(size_t state, const glm::vec4 &value)
         {
             if (quadIDs.empty())
                 return std::unexpected("button quad is not allocated");

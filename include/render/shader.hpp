@@ -10,7 +10,7 @@
 #include <map>
 #include <spirv_reflect.h>
 
-namespace vke_render
+namespace synmer::render
 {
     class ShaderModule
     {
@@ -20,7 +20,7 @@ namespace vke_render
 
         ShaderModule() : module(nullptr) {}
 
-        static vke_common::Result<ShaderModule> Create(std::span<const char> code, VkShaderStageFlagBits stage);
+        static synmer::common::Result<ShaderModule> Create(std::span<const char> code, VkShaderStageFlagBits stage);
 
         ShaderModule(const ShaderModule &) = delete;
         ShaderModule &operator=(const ShaderModule &) = delete;
@@ -104,24 +104,24 @@ namespace vke_render
             return *this;
         }
 
-        static vke_common::Result<std::unique_ptr<ShaderModuleSet>> Create(
+        static synmer::common::Result<std::unique_ptr<ShaderModuleSet>> Create(
             std::initializer_list<std::pair<VkShaderStageFlagBits, std::span<const char>>> shaders);
 
         VkDescriptorSet CreateDescriptorSet(uint32_t setID)
         {
             auto it = descriptorSetInfoMap.find(setID);
-            VKE_FATAL_IF(it == descriptorSetInfoMap.end(), "Shader is missing required descriptor set {}", setID)
+            SYNMER_FATAL_IF(it == descriptorSetInfoMap.end(), "Shader is missing required descriptor set {}", setID)
             return VulkanResourceManager::AllocateDescriptorSet(it->second);
         }
 
         void CreateDescriptorSets(std::vector<VkDescriptorSet> &descriptorSets)
         {
             for (auto &kv : descriptorSetInfoMap)
-                descriptorSets.push_back(vke_render::VulkanResourceManager::AllocateDescriptorSet(kv.second));
+                descriptorSets.push_back(synmer::render::VulkanResourceManager::AllocateDescriptorSet(kv.second));
         }
 
     private:
-        vke_common::Result<void> constructDescriptorSetInfo(SpvReflectShaderModule &reflectInfo);
+        synmer::common::Result<void> constructDescriptorSetInfo(SpvReflectShaderModule &reflectInfo);
         void constructPushConstant(SpvReflectShaderModule &reflectInfo);
         void constructDescriptorSetLayout();
     };

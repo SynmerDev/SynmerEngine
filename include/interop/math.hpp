@@ -1,7 +1,7 @@
 #ifndef INTEROP_MATH_H
 #define INTEROP_MATH_H
 
-namespace vke_interop
+namespace synmer::interop
 {
     template <typename T>
     struct Vector2

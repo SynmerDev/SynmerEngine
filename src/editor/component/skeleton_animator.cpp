@@ -1,22 +1,22 @@
 #include <editor/editor.hpp>
 #include <component/skeleton_animator.hpp>
 
-namespace vke_editor
+namespace synmer::editor
 {
     void Editor::drawSocketAttachmentComponent()
     {
-        auto *attachment = sceneManager->registry.try_get<vke_component::SocketAttachment>(selectedEntity);
+        auto *attachment = sceneManager->registry.try_get<synmer::component::SocketAttachment>(selectedEntity);
         if (!attachment || !ImGui::TreeNodeEx("SocketAttachment", ImGuiTreeNodeFlags_DefaultOpen))
             return;
-        auto apply = [&](const vke_component::SocketAttachmentData &data)
+        auto apply = [&](const synmer::component::SocketAttachmentData &data)
         {
             if (auto result = attachment->BindSocket(sceneManager->registry, selectedEntity, data); !result)
-                VKE_LOG_ERROR("Cannot bind socket attachment: {}", result.error())
+                SYNMER_LOG_ERROR("Cannot bind socket attachment: {}", result.error())
         };
-        const auto parent = sceneManager->registry.get<vke_common::Transform>(selectedEntity).parent;
-        const auto *object = sceneManager->registry.try_get<vke_common::GameObject>(parent);
+        const auto parent = sceneManager->registry.get<synmer::common::Transform>(selectedEntity).parent;
+        const auto *object = sceneManager->registry.try_get<synmer::common::GameObject>(parent);
         ImGui::Text("Parent: %s", object ? object->name.c_str() : "None");
-        if (const auto *animator = sceneManager->registry.try_get<vke_component::SkeletonAnimator>(parent))
+        if (const auto *animator = sceneManager->registry.try_get<synmer::component::SkeletonAnimator>(parent))
         {
             const auto &name = attachment->GetData().socketName;
             ImGui::BeginDisabled(sceneManager->IsPendingDestroy(selectedEntity));
@@ -27,7 +27,7 @@ namespace vke_editor
                 for (const auto &socket : animator->skeleton->sockets)
                     if (ImGui::Selectable(socket.name.c_str(), socket.name == name))
                     {
-                        vke_component::SocketAttachmentData data;
+                        synmer::component::SocketAttachmentData data;
                         data.socketName = socket.name;
                         apply(data);
                     }
@@ -41,7 +41,7 @@ namespace vke_editor
         ImGui::TreePop();
     }
 
-    static std::string AssetDisplayName(vke_common::AssetHandle handle, const char *name)
+    static std::string AssetDisplayName(synmer::common::AssetHandle handle, const char *name)
     {
         if (handle == 0)
             return "0  <none>";
@@ -61,33 +61,33 @@ namespace vke_editor
     void Editor::drawSkeletonAnimatorComponent()
     {
         if (selectedEntity == entt::null ||
-            !sceneManager->registry.all_of<vke_component::SkeletonAnimator>(selectedEntity))
+            !sceneManager->registry.all_of<synmer::component::SkeletonAnimator>(selectedEntity))
             return;
 
         if (!ImGui::TreeNodeEx("SkeletonAnimator", ImGuiTreeNodeFlags_DefaultOpen))
             return;
 
-        vke_component::SkeletonAnimator &animator =
-            sceneManager->registry.get<vke_component::SkeletonAnimator>(selectedEntity);
-        const vke_common::AssetHandle materialHandle =
+        synmer::component::SkeletonAnimator &animator =
+            sceneManager->registry.get<synmer::component::SkeletonAnimator>(selectedEntity);
+        const synmer::common::AssetHandle materialHandle =
             animator.material == nullptr ? 0 : animator.material->handle;
-        const vke_common::AssetHandle meshHandle =
+        const synmer::common::AssetHandle meshHandle =
             animator.renderUnit == nullptr || animator.renderUnit->mesh == nullptr
                 ? 0
                 : animator.renderUnit->mesh->handle;
-        const vke_common::AssetHandle skeletonHandle =
+        const synmer::common::AssetHandle skeletonHandle =
             animator.skeleton == nullptr ? 0 : animator.skeleton->handle;
 
         {
-            auto *mat = ShowAssetReadResult(vke_common::AssetManager::GetMaterialAssetReadOnly(materialHandle));
+            auto *mat = ShowAssetReadResult(synmer::common::AssetManager::GetMaterialAssetReadOnly(materialHandle));
             DrawReadOnlyAsset("Material", AssetDisplayName(materialHandle, mat ? mat->name.c_str() : nullptr));
         }
         {
-            auto *meshAsset = ShowAssetReadResult(vke_common::AssetManager::GetMeshAssetReadOnly(meshHandle));
+            auto *meshAsset = ShowAssetReadResult(synmer::common::AssetManager::GetMeshAssetReadOnly(meshHandle));
             DrawReadOnlyAsset("Mesh", AssetDisplayName(meshHandle, meshAsset ? meshAsset->name.c_str() : nullptr));
         }
         {
-            auto *skel = ShowAssetReadResult(vke_common::AssetManager::GetSkeletonAssetReadOnly(skeletonHandle));
+            auto *skel = ShowAssetReadResult(synmer::common::AssetManager::GetSkeletonAssetReadOnly(skeletonHandle));
             DrawReadOnlyAsset("Skeleton", AssetDisplayName(skeletonHandle, skel ? skel->name.c_str() : nullptr));
         }
         if (ImGui::TreeNodeEx("IK", ImGuiTreeNodeFlags_DefaultOpen))
@@ -104,7 +104,7 @@ namespace vke_editor
                     ImGui::BeginDisabled(added);
                     if (ImGui::Selectable(name.c_str()))
                         if (auto result = animator.AddIK(name); !result)
-                            VKE_LOG_ERROR("Cannot add IK constraint: {}", result.error())
+                            SYNMER_LOG_ERROR("Cannot add IK constraint: {}", result.error())
                     ImGui::EndDisabled();
                 }
                 ImGui::EndCombo();
@@ -121,7 +121,7 @@ namespace vke_editor
                 ImGui::PushID(std::to_string(id).c_str());
                 auto settings = state.settings;
                 const auto &definition = animator.skeleton->ik[state.binding].definition;
-                const bool twoBone = definition.type == vke_anim::SkeletonIKType::TwoBone;
+                const bool twoBone = definition.type == synmer::anim::SkeletonIKType::TwoBone;
                 ImGui::TextUnformatted(definition.name.c_str());
                 bool changed = ImGui::SliderFloat("Weight", &settings.weight, 0.0f, 1.0f);
                 changed |= ImGui::DragFloat3("Target (model)", &settings.target.x, 0.01f);
@@ -141,7 +141,7 @@ namespace vke_editor
                         animator.SolveIK();
                     }
                     else
-                        VKE_LOG_ERROR("Cannot update IK constraint: {}", result.error())
+                        SYNMER_LOG_ERROR("Cannot update IK constraint: {}", result.error())
                 }
                 const bool remove = ImGui::Button("Remove constraint");
                 ImGui::PopID();
@@ -160,12 +160,12 @@ namespace vke_editor
         {
             for (size_t i = 0; i < animator.animations.size(); ++i)
             {
-                const vke_component::SkeletonAnimator::AnimationState &state = animator.animations[i];
-                const vke_common::AssetHandle animationHandle =
+                const synmer::component::SkeletonAnimator::AnimationState &state = animator.animations[i];
+                const synmer::common::AssetHandle animationHandle =
                     state.animation == nullptr ? 0 : state.animation->handle;
                 ImGui::PushID(static_cast<int>(i));
                 {
-                    auto *anim = ShowAssetReadResult(vke_common::AssetManager::GetAnimationAssetReadOnly(animationHandle));
+                    auto *anim = ShowAssetReadResult(synmer::common::AssetManager::GetAnimationAssetReadOnly(animationHandle));
                     DrawReadOnlyAsset("Animation", AssetDisplayName(animationHandle, anim ? anim->name.c_str() : nullptr));
                 }
                 ImGui::Text("Weight: %.3f  Speed: %.3f  Time: %.3f  Loop: %s",

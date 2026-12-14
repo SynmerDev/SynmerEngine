@@ -21,37 +21,37 @@
 #include <component/light.hpp>
 #include <component/decal.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     template <typename Component>
     struct SceneComponentTraits;
 
-#define VKE_COMPONENT_TRAITS(name, id, json, label, canAdd) \
-    template <>                                             \
-    struct SceneComponentTraits<vke_component::name>        \
-    {                                                       \
-        using Data = vke_component::name##Data;             \
-        static constexpr auto &info = component_info::name; \
+#define SYNMER_COMPONENT_TRAITS(name, id, json, label, canAdd) \
+    template <>                                                \
+    struct SceneComponentTraits<synmer::component::name>       \
+    {                                                          \
+        using Data = synmer::component::name##Data;            \
+        static constexpr auto &info = component_info::name;    \
     };
-    VKE_SCENE_COMPONENT_TYPES(VKE_COMPONENT_TRAITS)
-    VKE_JOINT_TYPES(VKE_COMPONENT_TRAITS)
-#undef VKE_COMPONENT_TRAITS
+    SYNMER_SCENE_COMPONENT_TYPES(SYNMER_COMPONENT_TRAITS)
+    SYNMER_JOINT_TYPES(SYNMER_COMPONENT_TRAITS)
+#undef SYNMER_COMPONENT_TRAITS
 
-#define VKE_VISIT_TYPE(name, id, json, label, canAdd) visit.template operator()<vke_component::name>();
+#define SYNMER_VISIT_TYPE(name, id, json, label, canAdd) visit.template operator()<synmer::component::name>();
 
     template <typename Visitor>
     void ForEachNonJointComponent(Visitor &&visit)
     {
-        VKE_SCENE_COMPONENT_TYPES(VKE_VISIT_TYPE)
+        SYNMER_SCENE_COMPONENT_TYPES(SYNMER_VISIT_TYPE)
     }
 
     template <typename Visitor>
     void ForEachJointType(Visitor &&visit)
     {
-        VKE_JOINT_TYPES(VKE_VISIT_TYPE)
+        SYNMER_JOINT_TYPES(SYNMER_VISIT_TYPE)
     }
 
-#undef VKE_VISIT_TYPE
+#undef SYNMER_VISIT_TYPE
 
     template <typename Visitor>
     void ForEachSceneComponent(Visitor &&visit)
@@ -65,12 +65,12 @@ namespace vke_common
     {
         switch (type)
         {
-#define VKE_VISIT_CASE(name, id, json, label, canAdd) \
-    case ComponentType::name:                         \
-        return visit.template operator()<vke_component::name>();
-            VKE_SCENE_COMPONENT_TYPES(VKE_VISIT_CASE)
-            VKE_JOINT_TYPES(VKE_VISIT_CASE)
-#undef VKE_VISIT_CASE
+#define SYNMER_VISIT_CASE(name, id, json, label, canAdd) \
+    case ComponentType::name:                            \
+        return visit.template operator()<synmer::component::name>();
+            SYNMER_SCENE_COMPONENT_TYPES(SYNMER_VISIT_CASE)
+            SYNMER_JOINT_TYPES(SYNMER_VISIT_CASE)
+#undef SYNMER_VISIT_CASE
         default:
             return onUnknown();
         }

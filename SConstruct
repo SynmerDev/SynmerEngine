@@ -133,9 +133,9 @@ cpppath.append("./third_party/recast/DetourCrowd/Include")
 cpppath.append("./third_party/recast/DetourTileCache/Include")
 cppdefines = ["JSON_NOEXCEPTION", "SPDLOG_NO_EXCEPTIONS", "LUNASVG_BUILD_STATIC"]
 if ENABLE_FRAME_GRAPH_PROFILING:
-    cppdefines.append("VKE_ENABLE_FRAME_GRAPH_PROFILING")
+    cppdefines.append("SYNMER_ENABLE_FRAME_GRAPH_PROFILING")
 if DEBUG:
-    cppdefines.append("VKE_DEBUG")
+    cppdefines.append("SYNMER_DEBUG")
 else:
     cppdefines.append("NDEBUG")
 commonsrc = (
@@ -363,7 +363,7 @@ for info in targetinfo:
 
 
 env.Library(
-    "out/vkengine",
+    "out/synmerengine",
     commonsrc,
     LIBS=libs,
     LIBPATH=libpath,

@@ -11,22 +11,22 @@
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <math/glm_jolt.hpp>
 
-namespace vke_component
+namespace synmer::component
 {
     struct SensorData
     {
-        vke_common::AssetRef<vke_physics::PhyscisShape> shape{vke_common::BUILTIN_PHYSICS_SHAPE_BOX_ID};
+        synmer::common::AssetRef<synmer::physics::PhyscisShape> shape{synmer::common::BUILTIN_PHYSICS_SHAPE_BOX_ID};
         bool isStatic = true;
         JPH::EMotionQuality motionQuality = JPH::EMotionQuality::Discrete;
-        JPH::ObjectLayer layer = vke_physics::DefaultObjectLayers::NON_MOVING;
+        JPH::ObjectLayer layer = synmer::physics::DefaultObjectLayers::NON_MOVING;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             return Object(json).Require({"shape", "layer"}).Unsigneds({"shape"}).Booleans({"isStatic"}).Unsigneds({"motionQuality"}, UINT8_MAX).Unsigneds({"layer"}, UINT32_MAX).Result();
         }
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             if (motionQuality > JPH::EMotionQuality::LinearCast)
                 return std::unexpected("invalid sensor motion quality");
@@ -35,31 +35,31 @@ namespace vke_component
 
         SensorData() = default;
         SensorData(const nlohmann::json &json)
-            : shape(json["shape"].get<vke_common::AssetHandle>()),
+            : shape(json["shape"].get<synmer::common::AssetHandle>()),
               isStatic(json.value("isStatic", true)),
               motionQuality(json.value("motionQuality", JPH::EMotionQuality::Discrete)),
               layer(json["layer"]) {}
-        vke_common::Result<void> ValidateAssets() const
+        synmer::common::Result<void> ValidateAssets() const
         {
-            return shape.Get() ? vke_common::Result<void>{} : vke_common::AssetManager::ValidatePhysicsShape(shape.Handle());
+            return shape.Get() ? synmer::common::Result<void>{} : synmer::common::AssetManager::ValidatePhysicsShape(shape.Handle());
         }
-        void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
+        void ConstructAssetLoadBatch(synmer::common::LoadBatch &batch) const
         {
             if (!shape.Get())
-                batch[vke_common::ASSET_PHYSICS_SHAPE].insert(shape.Handle());
+                batch[synmer::common::ASSET_PHYSICS_SHAPE].insert(shape.Handle());
         }
-        vke_common::Result<void> LoadAssets()
+        synmer::common::Result<void> LoadAssets()
         {
             if (!shape.Get())
             {
-                auto loaded = vke_common::AssetManager::LoadPhysicsShape(shape.Handle());
+                auto loaded = synmer::common::AssetManager::LoadPhysicsShape(shape.Handle());
                 if (!loaded)
                     return std::unexpected(loaded.error());
                 shape.Resolve(std::move(*loaded));
             }
             return validateResolvedAssets();
         }
-        vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded)
+        synmer::common::Result<void> ResolveAssets(const synmer::common::BatchResult &loaded)
         {
             if (!shape.Get())
                 shape.Resolve(*loaded.physicsShapes.at(shape.Handle()));
@@ -68,7 +68,7 @@ namespace vke_component
 
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::Sensor.jsonName},
+            return {{"type", synmer::common::component_info::Sensor.jsonName},
                     {"isStatic", isStatic},
                     {"motionQuality", motionQuality},
                     {"layer", (int)layer},
@@ -76,7 +76,7 @@ namespace vke_component
         }
 
     private:
-        vke_common::Result<void> validateResolvedAssets() const
+        synmer::common::Result<void> validateResolvedAssets() const
         {
             if (!isStatic && shape.Get()->shapeRef->MustBeStatic())
                 return std::unexpected("shape requires a static sensor");
@@ -88,7 +88,7 @@ namespace vke_component
     {
     public:
         JPH::BodyID bodyID;
-        std::shared_ptr<vke_physics::PhyscisShape> shapeAsset;
+        std::shared_ptr<synmer::physics::PhyscisShape> shapeAsset;
 
         Sensor(const Sensor &) = delete;
         Sensor &operator=(const Sensor &) = delete;
@@ -107,15 +107,15 @@ namespace vke_component
             return *this;
         }
 
-        Sensor(entt::entity entity, const vke_common::Transform &transform,
+        Sensor(entt::entity entity, const synmer::common::Transform &transform,
                const SensorData &data)
         {
             shapeAsset = data.shape.Get();
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
             JPH::BodyCreationSettings settings(shapeAsset->shapeRef,
-                                               vke_math::ToJoltRVec3(position),
-                                               vke_math::ToJoltQuat(rotation),
+                                               synmer::math::ToJoltRVec3(position),
+                                               synmer::math::ToJoltQuat(rotation),
                                                data.isStatic ? JPH::EMotionType::Static : JPH::EMotionType::Kinematic, data.layer);
             settings.mUserData = static_cast<uint64_t>(entity);
             settings.mIsSensor = true;
@@ -124,13 +124,13 @@ namespace vke_component
             settings.mOverrideMassProperties = JPH::EOverrideMassProperties::MassAndInertiaProvided;
             settings.mMassPropertiesOverride.SetMassAndInertiaOfSolidBox(JPH::Vec3::sReplicate(1.0f), 1.0f);
             settings.mMotionQuality = data.motionQuality;
-            bodyID = vke_physics::PhysicsManager::GetBodyInterface().CreateAndAddBody(settings, JPH::EActivation::Activate);
+            bodyID = synmer::physics::PhysicsManager::GetBodyInterface().CreateAndAddBody(settings, JPH::EActivation::Activate);
         }
 
         JPH::BodyCreationSettings GetSettings() const
         {
-            JPH::BodyLockRead lock(vke_physics::PhysicsManager::GetPhysicsSystem().GetBodyLockInterface(), bodyID);
-            VKE_FATAL_IF(!lock.Succeeded(), "Sensor is not loaded")
+            JPH::BodyLockRead lock(synmer::physics::PhysicsManager::GetPhysicsSystem().GetBodyLockInterface(), bodyID);
+            SYNMER_FATAL_IF(!lock.Succeeded(), "Sensor is not loaded")
             return lock.GetBody().GetBodyCreationSettings();
         }
 
@@ -145,10 +145,10 @@ namespace vke_component
 
         void SetShape(const JPH::ShapeRefC &shape)
         {
-            vke_physics::PhysicsManager::GetBodyInterface().SetShape(bodyID, shape.GetPtr(), false, JPH::EActivation::Activate);
+            synmer::physics::PhysicsManager::GetBodyInterface().SetShape(bodyID, shape.GetPtr(), false, JPH::EActivation::Activate);
         }
 
-        void SetShapeAsset(std::shared_ptr<vke_physics::PhyscisShape> shape)
+        void SetShapeAsset(std::shared_ptr<synmer::physics::PhyscisShape> shape)
         {
             SetShape(shape->shapeRef);
             shapeAsset = std::move(shape);
@@ -158,23 +158,23 @@ namespace vke_component
         {
             if (bodyID.IsInvalid())
                 return;
-            auto &interface = vke_physics::PhysicsManager::GetBodyInterface();
+            auto &interface = synmer::physics::PhysicsManager::GetBodyInterface();
             interface.RemoveBody(bodyID);
             interface.DestroyBody(bodyID);
             bodyID = JPH::BodyID();
         }
 
-        void OnTransformed(const vke_common::Transform &transform)
+        void OnTransformed(const synmer::common::Transform &transform)
         {
-            if (bodyID.IsInvalid() || vke_physics::PhysicsManager::GetInstance() == nullptr)
+            if (bodyID.IsInvalid() || synmer::physics::PhysicsManager::GetInstance() == nullptr)
                 return;
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
-            auto &interface = vke_physics::PhysicsManager::GetBodyInterface();
+            auto &interface = synmer::physics::PhysicsManager::GetBodyInterface();
             if (interface.IsAdded(bodyID))
                 interface.SetPositionAndRotationWhenChanged(bodyID,
-                                                            vke_math::ToJoltRVec3(position),
-                                                            vke_math::ToJoltQuat(rotation), JPH::EActivation::Activate);
+                                                            synmer::math::ToJoltRVec3(position),
+                                                            synmer::math::ToJoltQuat(rotation), JPH::EActivation::Activate);
         }
     };
 }

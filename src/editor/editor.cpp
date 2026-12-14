@@ -12,7 +12,7 @@
 #include <cstring>
 #include <fstream>
 
-namespace vke_editor
+namespace synmer::editor
 {
     static void BuildDefaultDockLayout(ImGuiID dockspaceId)
     {
@@ -44,7 +44,7 @@ namespace vke_editor
 
     Editor *Editor::GetInstance()
     {
-        VKE_FATAL_IF(instance == nullptr, "Editor not initialized!")
+        SYNMER_FATAL_IF(instance == nullptr, "Editor not initialized!")
         return instance;
     }
 
@@ -52,53 +52,53 @@ namespace vke_editor
                          const EditorConfig &editorConfig,
                          uint32_t sceneViewportWidth,
                          uint32_t sceneViewportHeight,
-                         std::vector<vke_render::PassType> &passes,
-                         std::vector<std::unique_ptr<vke_render::RenderPassBase>> &customPasses)
+                         std::vector<synmer::render::PassType> &passes,
+                         std::vector<std::unique_ptr<synmer::render::RenderPassBase>> &customPasses)
     {
         instance = new Editor();
         instance->selectedEntity = entt::null;
-        instance->selectedAssetType = vke_common::ASSET_CNT_FLAG;
+        instance->selectedAssetType = synmer::common::ASSET_CNT_FLAG;
         instance->selectedAsset = 0;
         instance->assetBrowserMode = AssetBrowserMode::ByType;
-        vke_common::EventSystem::Init();
-        vke_common::TimeManager::Init();
-        vke_common::InputManager::Init(window);
-        vke_common::InputManager::SetMouseViewportPosition(std::nullopt);
-        vke_common::EngineStateManager::Init();
-        vke_common::EngineStateManager::SetState(vke_common::EngineState::Paused);
-        vke_audio::AudioManager::Init();
-        vke_editor::EditorStateManager::Init(vke_editor::EditorState::Edit);
-        vke_render::RenderEnvironment::Init(window, editorConfig.gameConfig->enableVulkanValidationLayers);
-        vke_render::VulkanResourceManager::Init();
-        vke_common::AssetManager::Init(
-            std::make_unique<vke_common::AssetDBSQLite>(
-                vke_common::Paths::Project(editorConfig.assetDBPath),
-                vke_common::CUSTOM_ASSET_ID_ST));
-        auto editorAssetsLoaded = vke_common::AssetManager::BulkLoad(vke_common::Paths::Engine(EditorAssetLUTPath), true);
-        VKE_FATAL_IF(!editorAssetsLoaded, "Failed to load editor assets: {}", editorAssetsLoaded.error())
-        vke_render::RenderContext *ctx = &(vke_render::RenderEnvironment::GetInstance()->rootRenderContext);
+        synmer::common::EventSystem::Init();
+        synmer::common::TimeManager::Init();
+        synmer::common::InputManager::Init(window);
+        synmer::common::InputManager::SetMouseViewportPosition(std::nullopt);
+        synmer::common::EngineStateManager::Init();
+        synmer::common::EngineStateManager::SetState(synmer::common::EngineState::Paused);
+        synmer::audio::AudioManager::Init();
+        synmer::editor::EditorStateManager::Init(synmer::editor::EditorState::Edit);
+        synmer::render::RenderEnvironment::Init(window, editorConfig.gameConfig->enableVulkanValidationLayers);
+        synmer::render::VulkanResourceManager::Init();
+        synmer::common::AssetManager::Init(
+            std::make_unique<synmer::common::AssetDBSQLite>(
+                synmer::common::Paths::Project(editorConfig.assetDBPath),
+                synmer::common::CUSTOM_ASSET_ID_ST));
+        auto editorAssetsLoaded = synmer::common::AssetManager::BulkLoad(synmer::common::Paths::Engine(EditorAssetLUTPath), true);
+        SYNMER_FATAL_IF(!editorAssetsLoaded, "Failed to load editor assets: {}", editorAssetsLoaded.error())
+        synmer::render::RenderContext *ctx = &(synmer::render::RenderEnvironment::GetInstance()->rootRenderContext);
         EditorRenderer::Init(window, ctx, sceneViewportWidth, sceneViewportHeight);
 
-        vke_physics::PhysicsManager::Init(editorConfig.gameConfig->physicsConfig);
-        vke_render::Renderer::Init(EditorRenderer::GetInstance()->GetSceneRenderContext(),
-                                   passes, customPasses, editorConfig.gameConfig->renderConfig);
-        vke_common::ScriptManager::Init();
-        vke_navmesh::NavMeshManager::Init();
-        instance->sceneManager = vke_common::SceneManager::Init();
-        vke_ui::UIManager::Init(instance->sceneManager->registry);
-        vke_editor::EditorStateManager::SetState(vke_editor::EditorState::Edit);
+        synmer::physics::PhysicsManager::Init(editorConfig.gameConfig->physicsConfig);
+        synmer::render::Renderer::Init(EditorRenderer::GetInstance()->GetSceneRenderContext(),
+                                       passes, customPasses, editorConfig.gameConfig->renderConfig);
+        synmer::common::ScriptManager::Init();
+        synmer::navmesh::NavMeshManager::Init();
+        instance->sceneManager = synmer::common::SceneManager::Init();
+        synmer::ui::UIManager::Init(instance->sceneManager->registry);
+        synmer::editor::EditorStateManager::SetState(synmer::editor::EditorState::Edit);
 
         return instance;
     }
 
     void Editor::Shutdown()
     {
-        vke_render::Renderer::Shutdown();
+        synmer::render::Renderer::Shutdown();
     }
 
     void Editor::WaitIdle()
     {
-        vke_render::Renderer::WaitIdle();
+        synmer::render::Renderer::WaitIdle();
     }
 
     void Editor::Dispose()
@@ -107,31 +107,31 @@ namespace vke_editor
         instance->entityPicker.reset();
         instance->disposeTexturePreviewDescriptorSets();
         instance->editSnapshot.reset();
-        vke_ui::UIManager::Dispose();
-        vke_common::SceneManager::Dispose();
-        vke_navmesh::NavMeshManager::Dispose();
-        vke_common::ScriptManager::Dispose();
-        vke_render::Renderer::Dispose();
-        vke_physics::PhysicsManager::Dispose();
+        synmer::ui::UIManager::Dispose();
+        synmer::common::SceneManager::Dispose();
+        synmer::navmesh::NavMeshManager::Dispose();
+        synmer::common::ScriptManager::Dispose();
+        synmer::render::Renderer::Dispose();
+        synmer::physics::PhysicsManager::Dispose();
         EditorRenderer::Dispose();
-        vke_common::AssetManager::Dispose();
-        vke_render::VulkanResourceManager::Dispose();
-        vke_render::RenderEnvironment::Dispose();
-        vke_audio::AudioManager::Dispose();
-        vke_editor::EditorStateManager::Dispose();
-        vke_common::EngineStateManager::Dispose();
-        vke_common::InputManager::Dispose();
-        vke_common::TimeManager::Dispose();
-        vke_common::EventSystem::Dispose();
+        synmer::common::AssetManager::Dispose();
+        synmer::render::VulkanResourceManager::Dispose();
+        synmer::render::RenderEnvironment::Dispose();
+        synmer::audio::AudioManager::Dispose();
+        synmer::editor::EditorStateManager::Dispose();
+        synmer::common::EngineStateManager::Dispose();
+        synmer::common::InputManager::Dispose();
+        synmer::common::TimeManager::Dispose();
+        synmer::common::EventSystem::Dispose();
         delete instance;
     }
 
     void Editor::OnWindowResize(GLFWwindow *window, int width, int height)
     {
-        vke_common::EventSystem::DispatchEvent(vke_common::EVENT_WINDOW_RESIZE, nullptr);
+        synmer::common::EventSystem::DispatchEvent(synmer::common::EVENT_WINDOW_RESIZE, nullptr);
     }
 
-    vke_common::Result<void> Editor::startRun()
+    synmer::common::Result<void> Editor::startRun()
     {
         if (EditorStateManager::GetState() != EditorState::Edit || editSnapshot)
             return std::unexpected("editor is not ready to start");
@@ -143,25 +143,25 @@ namespace vke_editor
         editSnapshot.emplace(std::move(*snapshot));
         editorCamera.Deactivate();
         fixedUpdateAccumulator = 0.0f;
-        vke_common::InputManager::Reset();
-        vke_common::TimeManager::Reset();
+        synmer::common::InputManager::Reset();
+        synmer::common::TimeManager::Reset();
         EditorStateManager::SetState(EditorState::Run);
-        vke_common::EngineStateManager::SetState(vke_common::EngineState::Running);
+        synmer::common::EngineStateManager::SetState(synmer::common::EngineState::Running);
         sceneManager->Start();
         return {};
     }
 
-    vke_common::Result<void> Editor::stopRun()
+    synmer::common::Result<void> Editor::stopRun()
     {
         if (EditorStateManager::GetState() != EditorState::Run || !editSnapshot)
             return std::unexpected("no edit snapshot to restore");
-        vke_common::SceneManager::Reset();
+        synmer::common::SceneManager::Reset();
         selectedEntity = entt::null; // Runtime handles may now refer to different entities.
         fixedUpdateAccumulator = 0.0f;
-        vke_common::InputManager::Reset();
-        vke_common::InputManager::SetCursorMode(GLFW_CURSOR_NORMAL);
-        auto restored = vke_common::SceneManager::Instantiate(*editSnapshot);
-        vke_common::TimeManager::Reset();
+        synmer::common::InputManager::Reset();
+        synmer::common::InputManager::SetCursorMode(GLFW_CURSOR_NORMAL);
+        auto restored = synmer::common::SceneManager::Instantiate(*editSnapshot);
+        synmer::common::TimeManager::Reset();
         // Keep the snapshot and remain read-only on failure; Stop can retry restoration.
         if (!restored)
             return std::unexpected(restored.error());
@@ -172,55 +172,55 @@ namespace vke_editor
 
     bool Editor::Update()
     {
-        if (vke_common::InputManager::IsKeyPressed(GLFW_KEY_F6))
+        if (synmer::common::InputManager::IsKeyPressed(GLFW_KEY_F6))
             toggleRunRequested = true;
         if (toggleRunRequested)
         {
             toggleRunRequested = false;
             auto result = EditorStateManager::GetState() == EditorState::Edit ? startRun() : stopRun();
             if (!result)
-                VKE_LOG_ERROR("Cannot switch editor state: {}", result.error());
+                SYNMER_LOG_ERROR("Cannot switch editor state: {}", result.error());
         }
-        const vke_common::EngineState engineState = vke_common::EngineStateManager::GetState();
-        if (engineState == vke_common::EngineState::Terminated)
+        const synmer::common::EngineState engineState = synmer::common::EngineStateManager::GetState();
+        if (engineState == synmer::common::EngineState::Terminated)
         {
             Shutdown();
             return false;
         }
 
-        vke_common::TimeManager::Update();
+        synmer::common::TimeManager::Update();
         sceneManager->ProcessDestroyRequests();
 
         auto *editorRenderer = EditorRenderer::GetInstance();
-        vke_ui::UIPointerInput pointer;
+        synmer::ui::UIPointerInput pointer;
         editorRenderer->BeginFrame();
         drawGUI(pointer);
         // Prepare this frame's viewport input before scripts issue mouse ray queries.
         if (pointer.inside)
         {
             const auto &context = *editorRenderer->GetSceneRenderContext();
-            vke_common::InputManager::SetMouseViewportPosition(pointer.position / glm::vec2(context.width, context.height));
+            synmer::common::InputManager::SetMouseViewportPosition(pointer.position / glm::vec2(context.width, context.height));
         }
         else
-            vke_common::InputManager::SetMouseViewportPosition(std::nullopt);
+            synmer::common::InputManager::SetMouseViewportPosition(std::nullopt);
 
-        if (vke_editor::EditorStateManager::GetState() == vke_editor::EditorState::Run &&
-            engineState == vke_common::EngineState::Running)
+        if (synmer::editor::EditorStateManager::GetState() == synmer::editor::EditorState::Run &&
+            engineState == synmer::common::EngineState::Running)
         {
-            vke_common::Engine::UpdateSimulation(
-                vke_common::TimeManager::GetDeltaTime(), fixedUpdateAccumulator);
+            synmer::common::Engine::UpdateSimulation(
+                synmer::common::TimeManager::GetDeltaTime(), fixedUpdateAccumulator);
         }
 
-        using vke_common::InputManager;
-        auto *window = vke_render::RenderEnvironment::GetInstance()->window;
+        using synmer::common::InputManager;
+        auto *window = synmer::render::RenderEnvironment::GetInstance()->window;
         pointer.active = EditorStateManager::GetState() == EditorState::Run &&
-                         vke_common::EngineStateManager::GetState() != vke_common::EngineState::Terminated &&
+                         synmer::common::EngineStateManager::GetState() != synmer::common::EngineState::Terminated &&
                          glfwGetWindowAttrib(window, GLFW_FOCUSED) && !glfwGetWindowAttrib(window, GLFW_ICONIFIED) &&
                          !InputManager::IsFocusLostThisFrame() && InputManager::GetCursorMode() != GLFW_CURSOR_DISABLED;
         pointer.down = InputManager::IsMouseButtonDown(GLFW_MOUSE_BUTTON_LEFT);
         pointer.pressed = InputManager::IsMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT);
         pointer.released = InputManager::IsMouseButtonReleased(GLFW_MOUSE_BUTTON_LEFT);
-        vke_common::Engine::UpdatePresentation(&pointer);
+        synmer::common::Engine::UpdatePresentation(&pointer);
         std::vector<glm::vec3> gizmoLines;
         std::vector<GizmoBatch> gizmoBatches;
         extractCollisionLines(*sceneManager, selectedEntity, gizmoLines);
@@ -229,23 +229,23 @@ namespace vke_editor
         if (EditorStateManager::GetState() == EditorState::Edit)
         {
             const auto firstVertex = static_cast<uint32_t>(gizmoLines.size());
-            if (const auto *sceneCamera = sceneManager->registry.try_get<vke_component::Camera>(selectedEntity);
+            if (const auto *sceneCamera = sceneManager->registry.try_get<synmer::component::Camera>(selectedEntity);
                 sceneCamera && !sceneManager->IsPendingDestroy(selectedEntity))
                 appendFrustumLines(sceneCamera->cameraInfo, gizmoLines);
             extractNavMeshLinkLines(*sceneManager, selectedEntity, gizmoLines);
             extractDecalLines(*sceneManager, selectedEntity, gizmoLines);
-            extractLightLines(*sceneManager, *vke_render::Renderer::GetInstance()->lightManager, selectedEntity, gizmoLines);
+            extractLightLines(*sceneManager, *synmer::render::Renderer::GetInstance()->lightManager, selectedEntity, gizmoLines);
             const auto vertexCount = static_cast<uint32_t>(gizmoLines.size()) - firstVertex;
             if (vertexCount != 0)
                 gizmoBatches.push_back({firstVertex, vertexCount, glm::vec4(1.0f, 0.75f, 0.2f, 1.0f)});
         }
-        const auto &camera = vke_render::Renderer::GetCameraInfo();
+        const auto &camera = synmer::render::Renderer::GetCameraInfo();
         editorRenderer->Update(camera.projection * camera.view, gizmoLines, gizmoBatches);
-        vke_common::InputManager::EndFrame();
+        synmer::common::InputManager::EndFrame();
         return true;
     }
 
-    void Editor::drawGUI(vke_ui::UIPointerInput &pointer)
+    void Editor::drawGUI(synmer::ui::UIPointerInput &pointer)
     {
         ImGuizmo::BeginFrame();
         ImGuiID dockspaceId = ImGui::DockSpaceOverViewport();
@@ -295,14 +295,14 @@ namespace vke_editor
                         auto json = data->ToJSON();
                         if (json)
                         {
-                            if (auto saved = vke_common::SaveJSON(vke_common::Paths::Project(vke_common::PathFromUTF8(scenePath)), *json); !saved)
-                                VKE_LOG_ERROR("Cannot save scene: {}", saved.error());
+                            if (auto saved = synmer::common::SaveJSON(synmer::common::Paths::Project(synmer::common::PathFromUTF8(scenePath)), *json); !saved)
+                                SYNMER_LOG_ERROR("Cannot save scene: {}", saved.error());
                         }
                         else
-                            VKE_LOG_ERROR("Cannot save scene: {}", json.error());
+                            SYNMER_LOG_ERROR("Cannot save scene: {}", json.error());
                     }
                     else
-                        VKE_LOG_ERROR("Cannot save scene: {}", data.error());
+                        SYNMER_LOG_ERROR("Cannot save scene: {}", data.error());
                 }
             }
 
@@ -319,30 +319,30 @@ namespace vke_editor
         if (ImGui::BeginMenu("Asset", canEdit))
         {
             if (ImGui::MenuItem("Import Mesh"))
-                openAssetImport(vke_common::ASSET_MESH);
+                openAssetImport(synmer::common::ASSET_MESH);
             if (ImGui::MenuItem("Import VF Shader"))
-                openAssetImport(vke_common::ASSET_VF_SHADER);
+                openAssetImport(synmer::common::ASSET_VF_SHADER);
             if (ImGui::MenuItem("Import Compute Shader"))
-                openAssetImport(vke_common::ASSET_COMPUTE_SHADER);
+                openAssetImport(synmer::common::ASSET_COMPUTE_SHADER);
             if (ImGui::MenuItem("Import Skeleton"))
-                openAssetImport(vke_common::ASSET_SKELETON);
+                openAssetImport(synmer::common::ASSET_SKELETON);
             if (ImGui::MenuItem("Import Audio Clip"))
-                openAssetImport(vke_common::ASSET_AUDIO_CLIP);
+                openAssetImport(synmer::common::ASSET_AUDIO_CLIP);
             if (ImGui::MenuItem("Import Texture"))
-                openAssetImport(vke_common::ASSET_TEXTURE);
+                openAssetImport(synmer::common::ASSET_TEXTURE);
             if (ImGui::MenuItem("Import Animation"))
-                openAssetImport(vke_common::ASSET_ANIMATION);
+                openAssetImport(synmer::common::ASSET_ANIMATION);
             if (ImGui::MenuItem("Import Font"))
-                openAssetImport(vke_common::ASSET_FONT);
+                openAssetImport(synmer::common::ASSET_FONT);
             if (ImGui::MenuItem("Create Nav Agent Config"))
                 createNavAgentConfig();
             ImGui::EndMenu();
         }
 
-        const vke_editor::EditorState editorState = vke_editor::EditorStateManager::GetState();
-        if (editorState == vke_editor::EditorState::Edit || editorState == vke_editor::EditorState::Run)
+        const synmer::editor::EditorState editorState = synmer::editor::EditorStateManager::GetState();
+        if (editorState == synmer::editor::EditorState::Edit || editorState == synmer::editor::EditorState::Run)
         {
-            const bool currentIsEdit = editorState == vke_editor::EditorState::Edit;
+            const bool currentIsEdit = editorState == synmer::editor::EditorState::Edit;
             const char *buttonLabel = currentIsEdit ? "Start (F6)" : "Stop (F6)";
             const ImGuiStyle &style = ImGui::GetStyle();
             const float buttonWidth = ImGui::CalcTextSize(buttonLabel).x + style.FramePadding.x * 2.0f;
@@ -374,7 +374,7 @@ namespace vke_editor
                     if (!canEdit)
                         ImGui::TextWrapped("Stop the run to edit physics layers.");
 
-                    const auto &config = vke_physics::PhysicsManager::GetConfig();
+                    const auto &config = synmer::physics::PhysicsManager::GetConfig();
                     ImGui::BeginDisabled(!canEdit);
                     if (ImGui::BeginTable("PhysicsLayerMappings", 2,
                                           ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchSame))
@@ -401,7 +401,7 @@ namespace vke_editor
                                     const auto label = std::to_string(broadPhaseLayer) + ": " + config.broadPhaseLayerNames[broadPhaseLayer];
                                     const bool selected = config.objectToBroadPhase[objectLayer] == target;
                                     if (ImGui::Selectable(label.c_str(), selected))
-                                        vke_physics::PhysicsManager::SetObjectLayerBroadPhaseLayer(objectLayer, target);
+                                        synmer::physics::PhysicsManager::SetObjectLayerBroadPhaseLayer(objectLayer, target);
                                     if (selected)
                                         ImGui::SetItemDefaultFocus();
                                 }
@@ -428,10 +428,10 @@ namespace vke_editor
                                          ImGuiTreeNodeFlags_OpenOnDoubleClick |
                                          ImGuiTreeNodeFlags_SpanAvailWidth;
 
-        auto hierarchyView = sceneManager->registry.view<vke_common::GameObject, vke_common::Transform>();
+        auto hierarchyView = sceneManager->registry.view<synmer::common::GameObject, synmer::common::Transform>();
         for (const entt::entity entity : hierarchyView)
         {
-            const vke_common::Transform &transform = sceneManager->registry.get<vke_common::Transform>(entity);
+            const synmer::common::Transform &transform = sceneManager->registry.get<synmer::common::Transform>(entity);
             if (transform.parent == entt::null)
                 drawHierarchyEntity(entity, commonFlags);
         }
@@ -450,7 +450,7 @@ namespace vke_editor
         if (!sceneManager->registry.valid(entity))
             return;
 
-        auto [object, transform] = sceneManager->registry.get<vke_common::GameObject, vke_common::Transform>(entity);
+        auto [object, transform] = sceneManager->registry.get<synmer::common::GameObject, synmer::common::Transform>(entity);
         ImGuiTreeNodeFlags flags = commonFlags;
         if (entity == selectedEntity)
             flags |= ImGuiTreeNodeFlags_Selected;
@@ -488,9 +488,9 @@ namespace vke_editor
 
         if (selectedAsset != 0)
         {
-            if (selectedAssetType == vke_common::ASSET_TEXTURE)
+            if (selectedAssetType == synmer::common::ASSET_TEXTURE)
                 showSelectedTextureInspector();
-            else if (selectedAssetType == vke_common::ASSET_MATERIAL)
+            else if (selectedAssetType == synmer::common::ASSET_MATERIAL)
                 showSelectedMaterialInspector();
             else
                 showSelectedAssetInspector();
@@ -500,7 +500,7 @@ namespace vke_editor
         }
 
         if (selectedEntity == entt::null || !sceneManager->registry.valid(selectedEntity) ||
-            !sceneManager->registry.all_of<vke_common::GameObject, vke_common::Transform>(selectedEntity))
+            !sceneManager->registry.all_of<synmer::common::GameObject, synmer::common::Transform>(selectedEntity))
         {
             ImGui::TextUnformatted("No object selected");
             ImGui::EndDisabled();
@@ -508,8 +508,8 @@ namespace vke_editor
             return;
         }
 
-        vke_common::GameObject &object = sceneManager->registry.get<vke_common::GameObject>(selectedEntity);
-        vke_common::Transform &transform = sceneManager->registry.get<vke_common::Transform>(selectedEntity);
+        synmer::common::GameObject &object = sceneManager->registry.get<synmer::common::GameObject>(selectedEntity);
+        synmer::common::Transform &transform = sceneManager->registry.get<synmer::common::Transform>(selectedEntity);
 
         char nameBuffer[128]{};
         std::strncpy(nameBuffer, object.name.c_str(), sizeof(nameBuffer) - 1);
@@ -523,10 +523,10 @@ namespace vke_editor
             glm::vec3 position = transform.localPosition;
             glm::vec3 rotation = glm::degrees(glm::eulerAngles(transform.localRotation));
             glm::vec3 scale = transform.localScale;
-            const vke_common::TransformUpdateFlags updateFlags =
-                vke_editor::EditorStateManager::GetState() == vke_editor::EditorState::Edit
-                    ? VKE_TRANSFORM_UPDATE_ALL
-                    : VKE_TRANSFORM_UPDATE_PRESENTATION;
+            const synmer::common::TransformUpdateFlags updateFlags =
+                synmer::editor::EditorStateManager::GetState() == synmer::editor::EditorState::Edit
+                    ? SYNMER_TRANSFORM_UPDATE_ALL
+                    : SYNMER_TRANSFORM_UPDATE_PRESENTATION;
 
             if (ImGui::InputFloat3("Position", glm::value_ptr(position)))
                 sceneManager->transformSystem.SetLocalPosition(selectedEntity, position, updateFlags);
@@ -540,7 +540,7 @@ namespace vke_editor
 
         if (ImGui::TreeNodeEx("Components", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            if (sceneManager->registry.all_of<vke_component::CharacterController>(selectedEntity))
+            if (sceneManager->registry.all_of<synmer::component::CharacterController>(selectedEntity))
                 ImGui::BulletText("CharacterController");
             ImGui::TreePop();
         }
@@ -573,11 +573,11 @@ namespace vke_editor
     void Editor::showComponentMenu()
     {
         ImGui::Separator();
-        static constexpr vke_common::ComponentInfo items[] = {
-#define VKE_MENU_ITEM(name, id, json, label, canAdd) vke_common::component_info::name,
-            VKE_SCENE_COMPONENT_TYPES(VKE_MENU_ITEM)
-                VKE_JOINT_TYPES(VKE_MENU_ITEM)
-#undef VKE_MENU_ITEM
+        static constexpr synmer::common::ComponentInfo items[] = {
+#define SYNMER_MENU_ITEM(name, id, json, label, canAdd) synmer::common::component_info::name,
+            SYNMER_SCENE_COMPONENT_TYPES(SYNMER_MENU_ITEM)
+                SYNMER_JOINT_TYPES(SYNMER_MENU_ITEM)
+#undef SYNMER_MENU_ITEM
         };
 
         ImGui::BeginDisabled(sceneManager->IsPendingDestroy(selectedEntity));
@@ -594,7 +594,7 @@ namespace vke_editor
                 if (ImGui::Selectable(item.displayName))
                 {
                     if (auto result = sceneManager->AddComponent(selectedEntity, item.type); !result)
-                        VKE_LOG_ERROR("Failed to add {}: {}", item.displayName, result.error());
+                        SYNMER_LOG_ERROR("Failed to add {}: {}", item.displayName, result.error());
                 }
                 ImGui::EndDisabled();
                 if (needsAssets && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
@@ -615,7 +615,7 @@ namespace vke_editor
                 if (ImGui::Selectable(item.displayName))
                 {
                     if (auto result = sceneManager->RemoveComponent(selectedEntity, item.type); !result)
-                        VKE_LOG_ERROR("Failed to remove {}: {}", item.displayName, result.error());
+                        SYNMER_LOG_ERROR("Failed to remove {}: {}", item.displayName, result.error());
                 }
             }
             if (!available)

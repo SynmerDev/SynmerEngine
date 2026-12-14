@@ -9,7 +9,7 @@
 #include <span>
 #include <vector>
 
-namespace vke_anim
+namespace synmer::anim
 {
     struct AnimationEventMarker
     {
@@ -21,13 +21,13 @@ namespace vke_anim
     class AnimationEventTrack
     {
     public:
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             if (!json.is_array())
                 return std::unexpected("events must be an array");
             for (const auto &event : json)
             {
-                auto result = vke_common::json_validation::Object(event).Require({"timeRatio", "name"}).Numbers({"timeRatio"}).Strings({"name"}).Result();
+                auto result = synmer::common::json_validation::Object(event).Require({"timeRatio", "name"}).Numbers({"timeRatio"}).Strings({"name"}).Result();
                 if (!result)
                     return result;
                 if (!validMarker(event["timeRatio"].get<float>(), event["name"].get<std::string>()))
@@ -45,7 +45,7 @@ namespace vke_anim
             sortMarkers();
         }
 
-        vke_common::Result<uint64_t> Add(float ratio, std::string name)
+        synmer::common::Result<uint64_t> Add(float ratio, std::string name)
         {
             if (!validMarker(ratio, name))
                 return std::unexpected("event requires a finite timeRatio in [0, 1] and a nonempty name");
@@ -55,7 +55,7 @@ namespace vke_anim
             return id;
         }
 
-        vke_common::Result<void> Update(uint64_t id, float ratio, std::string name)
+        synmer::common::Result<void> Update(uint64_t id, float ratio, std::string name)
         {
             if (!validMarker(ratio, name))
                 return std::unexpected("event requires a finite timeRatio in [0, 1] and a nonempty name");
@@ -147,7 +147,7 @@ namespace vke_anim
                       { return a.timeRatio == b.timeRatio ? a.id < b.id : a.timeRatio < b.timeRatio; });
         }
         std::vector<AnimationEventMarker> markers;
-        vke_ds::NaiveIDAllocator<uint64_t> idAllocator{1};
+        synmer::ds::NaiveIDAllocator<uint64_t> idAllocator{1};
     };
 }
 

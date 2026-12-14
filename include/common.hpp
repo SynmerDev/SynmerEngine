@@ -7,18 +7,18 @@
 #include <result.hpp>
 #include <string>
 
-#define VKE_EXIT(code) std::exit(code);
+#define SYNMER_EXIT(code) std::exit(code);
 
-#define VKE_FATAL(...)                          \
-    {                                           \
-        vke_common::Logger::Error(__VA_ARGS__); \
-        VKE_EXIT(EXIT_FAILURE)                  \
+#define SYNMER_FATAL(...)                           \
+    {                                               \
+        synmer::common::Logger::Error(__VA_ARGS__); \
+        SYNMER_EXIT(EXIT_FAILURE)                   \
     }
 
-#define VKE_FATAL_IF(cond, ...)    \
-    {                              \
-        if (cond)                  \
-            VKE_FATAL(__VA_ARGS__) \
+#define SYNMER_FATAL_IF(cond, ...)    \
+    {                                 \
+        if (cond)                     \
+            SYNMER_FATAL(__VA_ARGS__) \
     }
 
 #define GLM_FORCE_RADIANS
@@ -26,7 +26,7 @@
 
 #include <cstdint>
 
-namespace vke_common
+namespace synmer::common
 {
     using AssetHandle = uint64_t;
 

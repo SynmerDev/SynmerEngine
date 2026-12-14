@@ -1,21 +1,21 @@
 #include <render/shadow_pass.hpp>
 #include <asset/asset_manager.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     static const std::vector<uint32_t> shadowVertexAttributeSizes = {
-        sizeof(vke_render::Vertex::pos),
-        sizeof(vke_render::Vertex::normal),
-        sizeof(vke_render::Vertex::tangent),
-        sizeof(vke_render::Vertex::texCoord)};
+        sizeof(synmer::render::Vertex::pos),
+        sizeof(synmer::render::Vertex::normal),
+        sizeof(synmer::render::Vertex::tangent),
+        sizeof(synmer::render::Vertex::texCoord)};
 
     static const std::vector<uint32_t> shadowSkinVertexAttributeSizes = {
-        sizeof(vke_render::SkinVertex::pos),
-        sizeof(vke_render::SkinVertex::normal),
-        sizeof(vke_render::SkinVertex::tangent),
-        sizeof(vke_render::SkinVertex::texCoord),
-        sizeof(vke_render::SkinVertex::weights),
-        sizeof(vke_render::SkinVertex::jointIDs),
+        sizeof(synmer::render::SkinVertex::pos),
+        sizeof(synmer::render::SkinVertex::normal),
+        sizeof(synmer::render::SkinVertex::tangent),
+        sizeof(synmer::render::SkinVertex::texCoord),
+        sizeof(synmer::render::SkinVertex::weights),
+        sizeof(synmer::render::SkinVertex::jointIDs),
     };
 
     struct ShadowPushConstants
@@ -27,19 +27,19 @@ namespace vke_render
 
     void ShadowPass::Init(int subpassID,
                           FrameGraph &frameGraph,
-                          std::map<std::string, vke_ds::id32_t> &blackboard,
+                          std::map<std::string, synmer::ds::id32_t> &blackboard,
                           ResourceNodeIDMap &currentResourceNodeID)
     {
         RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
 
-        shadowMaterial = std::make_shared<Material>(vke_common::BUILTIN_VFSHADER_SHADOW_ID);
-        auto shadowShaderResult = vke_common::AssetManager::LoadVertFragShader(vke_common::BUILTIN_VFSHADER_SHADOW_ID);
-        VKE_FATAL_IF(!shadowShaderResult, "{}", shadowShaderResult.error())
+        shadowMaterial = std::make_shared<Material>(synmer::common::BUILTIN_VFSHADER_SHADOW_ID);
+        auto shadowShaderResult = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_SHADOW_ID);
+        SYNMER_FATAL_IF(!shadowShaderResult, "{}", shadowShaderResult.error())
         shadowMaterial->shader = std::move(*shadowShaderResult);
         shadowMaterial->textureBindingInfos = std::make_shared<std::vector<TextureBindingInfo>>();
-        shadowSkinMaterial = std::make_shared<Material>(vke_common::BUILTIN_VFSHADER_SHADOW_SKIN_ID);
-        auto shadowSkinShaderResult = vke_common::AssetManager::LoadVertFragShader(vke_common::BUILTIN_VFSHADER_SHADOW_SKIN_ID);
-        VKE_FATAL_IF(!shadowSkinShaderResult, "{}", shadowSkinShaderResult.error())
+        shadowSkinMaterial = std::make_shared<Material>(synmer::common::BUILTIN_VFSHADER_SHADOW_SKIN_ID);
+        auto shadowSkinShaderResult = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_SHADOW_SKIN_ID);
+        SYNMER_FATAL_IF(!shadowSkinShaderResult, "{}", shadowSkinShaderResult.error())
         shadowSkinMaterial->shader = std::move(*shadowSkinShaderResult);
         shadowSkinMaterial->textureBindingInfos = std::make_shared<std::vector<TextureBindingInfo>>();
         registerMaterial(shadowMaterial, false);
@@ -48,17 +48,17 @@ namespace vke_render
         constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
     }
 
-    vke_ds::id64_t ShadowPass::AddUnit(RenderUnit *unit, bool isSkin)
+    synmer::ds::id64_t ShadowPass::AddUnit(RenderUnit *unit, bool isSkin)
     {
         std::shared_ptr<Material> &material = isSkin ? shadowSkinMaterial : shadowMaterial;
         registerMaterial(material, isSkin);
-        vke_ds::id64_t id = unitAllocator.Alloc();
+        synmer::ds::id64_t id = unitAllocator.Alloc();
         renderInfoMap[material.get()]->units[id] = unit;
         unitMaterialMap[id] = material.get();
         return id;
     }
 
-    void ShadowPass::RemoveUnit(vke_ds::id64_t id)
+    void ShadowPass::RemoveUnit(synmer::ds::id64_t id)
     {
         auto materialIt = unitMaterialMap.find(id);
         if (materialIt == unitMaterialMap.end())
@@ -71,11 +71,11 @@ namespace vke_render
     }
 
     void ShadowPass::constructFrameGraph(FrameGraph &frameGraph,
-                                         std::map<std::string, vke_ds::id32_t> &blackboard,
+                                         std::map<std::string, synmer::ds::id32_t> &blackboard,
                                          ResourceNodeIDMap &currentResourceNodeID)
     {
-        vke_ds::id32_t shadowMapResourceID = shadowManager->GetDirectionalShadowMapResourceID();
-        vke_ds::id32_t shadowMapOutResourceNodeID = shadowManager->GetDirectionalShadowMapResourceNodeID();
+        synmer::ds::id32_t shadowMapResourceID = shadowManager->GetDirectionalShadowMapResourceID();
+        synmer::ds::id32_t shadowMapOutResourceNodeID = shadowManager->GetDirectionalShadowMapResourceNodeID();
         blackboard["directionalShadowMap0"] = shadowMapResourceID;
 
         shadowTaskNodeID = frameGraph.AllocTaskNode("shadow pass", RENDER_TASK,
@@ -90,8 +90,8 @@ namespace vke_render
 
         currentResourceNodeID[shadowMapResourceID] = shadowMapOutResourceNodeID;
 
-        vke_ds::id32_t spotShadowMapResourceID = shadowManager->GetSpotShadowMapResourceID();
-        vke_ds::id32_t spotShadowMapResourceNodeID = shadowManager->GetSpotShadowMapResourceNodeID();
+        synmer::ds::id32_t spotShadowMapResourceID = shadowManager->GetSpotShadowMapResourceID();
+        synmer::ds::id32_t spotShadowMapResourceNodeID = shadowManager->GetSpotShadowMapResourceNodeID();
         blackboard["spotShadowMap"] = spotShadowMapResourceID;
         frameGraph.AddTaskNodeResourceRef(shadowTaskNodeID, 0, spotShadowMapResourceNodeID,
                                           VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
@@ -100,8 +100,8 @@ namespace vke_render
                                           VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL);
         currentResourceNodeID[spotShadowMapResourceID] = spotShadowMapResourceNodeID;
 
-        vke_ds::id32_t pointShadowMapResourceID = shadowManager->GetPointShadowMapResourceID();
-        vke_ds::id32_t pointShadowMapResourceNodeID = shadowManager->GetPointShadowMapResourceNodeID();
+        synmer::ds::id32_t pointShadowMapResourceID = shadowManager->GetPointShadowMapResourceID();
+        synmer::ds::id32_t pointShadowMapResourceNodeID = shadowManager->GetPointShadowMapResourceNodeID();
         blackboard["pointShadowMap"] = pointShadowMapResourceID;
         frameGraph.AddTaskNodeResourceRef(shadowTaskNodeID, 0, pointShadowMapResourceNodeID,
                                           VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,

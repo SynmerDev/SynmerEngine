@@ -1,4 +1,4 @@
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     public static unsafe class Time
     {

@@ -7,7 +7,7 @@
 #include <render/render_config.hpp>
 #include <asset/asset_manager.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     class SSAOPass : public RenderPassBase
     {
@@ -53,16 +53,16 @@ namespace vke_render
 
         void Init(int subpassID,
                   FrameGraph &frameGraph,
-                  std::map<std::string, vke_ds::id32_t> &blackboard,
+                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                   ResourceNodeIDMap &currentResourceNodeID) override
         {
             RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
             gbuffer = GBuffer::GetInstance();
-            auto ssaoShaderResult = vke_common::AssetManager::LoadVertFragShaderUnique(vke_common::BUILTIN_VFSHADER_SSAO_ID);
-            VKE_FATAL_IF(!ssaoShaderResult, "{}", ssaoShaderResult.error())
+            auto ssaoShaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_SSAO_ID);
+            SYNMER_FATAL_IF(!ssaoShaderResult, "{}", ssaoShaderResult.error())
             ssaoShader = std::move(*ssaoShaderResult);
-            auto ssaoBlurShaderResult = vke_common::AssetManager::LoadVertFragShaderUnique(vke_common::BUILTIN_VFSHADER_SSAO_BLUR_ID);
-            VKE_FATAL_IF(!ssaoBlurShaderResult, "{}", ssaoBlurShaderResult.error())
+            auto ssaoBlurShaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_SSAO_BLUR_ID);
+            SYNMER_FATAL_IF(!ssaoBlurShaderResult, "{}", ssaoBlurShaderResult.error())
             ssaoBlurShader = std::move(*ssaoBlurShaderResult);
             constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
             allocateDescriptorSet();
@@ -81,7 +81,7 @@ namespace vke_render
 
         VkSampler GetOutputSampler() const { return sampler; }
         VkImageView GetOutputImageView(uint32_t currentFrame) const { return imageViews[currentFrame]; }
-        vke_ds::id32_t GetResourceID() const { return ssaoResourceID; }
+        synmer::ds::id32_t GetResourceID() const { return ssaoResourceID; }
 
     private:
         VkDescriptorSet ssaoDescriptorSets[MAX_FRAMES_IN_FLIGHT];
@@ -95,14 +95,14 @@ namespace vke_render
         VkSampler sampler;
         VkImageView imageViews[MAX_FRAMES_IN_FLIGHT];
         VkImageView rawImageViews[MAX_FRAMES_IN_FLIGHT];
-        vke_ds::id32_t ssaoResourceID;
-        vke_ds::id32_t ssaoRawResourceID;
-        vke_ds::id32_t ssaoTaskNodeID;
-        vke_ds::id32_t ssaoBlurTaskNodeID;
+        synmer::ds::id32_t ssaoResourceID;
+        synmer::ds::id32_t ssaoRawResourceID;
+        synmer::ds::id32_t ssaoTaskNodeID;
+        synmer::ds::id32_t ssaoBlurTaskNodeID;
         SSAOConfig constants;
 
         void constructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void allocateDescriptorSet();
         void createGraphicsPipeline();

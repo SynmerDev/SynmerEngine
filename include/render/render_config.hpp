@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <nlohmann/json.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     constexpr uint32_t MAX_DIRECTIONAL_SHADOW_CASCADE_CNT = 4;
     constexpr uint32_t MAX_SPOT_LIGHT_SHADOW_CNT = 32;
@@ -38,9 +38,9 @@ namespace vke_render
             LoadJSON(json);
         }
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             if (json.is_null())
                 return {};
             return Object(json).Numbers({"seaLevel", "planetRadius", "atmosphereHeight", "sunDiskAngle", "sunLightIntensityFactor", "rayleighScatteringScale", "rayleighScatteringScalarHeight", "mieScatteringScale", "mieAnisotropy", "mieScatteringScalarHeight", "ozoneAbsorptionScale", "ozoneLevelCenterHeight", "ozoneLevelWidth", "aerialPerspectiveDistance", "aerialPerspectiveScale"}).Result();
@@ -80,9 +80,9 @@ namespace vke_render
         float groundHorizonWidthDegrees = 25.0f;
         float groundCurve = 1.0f;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             if (json.is_null())
                 return {};
             return Object(json).Numbers({"sunDirectionThresholdDegrees", "sunColorThreshold", "sunIntensityThreshold", "cameraHeightThreshold", "groundBrightness", "groundHorizonWidthDegrees", "groundCurve"}).Vectors({"groundColor"}, 3).Result();
@@ -120,9 +120,9 @@ namespace vke_render
             LoadJSON(json);
         }
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             if (json.is_null())
                 return {};
             return Object(json).Numbers({"threshold", "intensity", "radius", "knee"}).Result();
@@ -146,9 +146,9 @@ namespace vke_render
         float historyWeight = 0.9f;
         float depthThreshold = 0.02f;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             if (json.is_null())
                 return {};
             auto valid = Object(json).Booleans({"enabled"}).Numbers({"historyWeight", "depthThreshold"}).Result();
@@ -184,9 +184,9 @@ namespace vke_render
             LoadJSON(json);
         }
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             if (json.is_null())
                 return {};
             return Object(json).Numbers({"exposure"}).Unsigneds({"toneMappingMode"}, UINT32_MAX).Result();
@@ -215,9 +215,9 @@ namespace vke_render
             LoadJSON(json);
         }
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             if (json.is_null())
                 return {};
             return Object(json).Numbers({"radius", "bias", "intensity", "power"}).Result();
@@ -249,9 +249,9 @@ namespace vke_render
             LoadJSON(json);
         }
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             if (json.is_null())
                 return {};
             auto valid = Object(json).Numbers({"maxDistance", "splitLambda", "depthMargin"}).Unsigneds({"mapSize", "cascadeCnt"}, UINT32_MAX).Result();
@@ -305,7 +305,7 @@ namespace vke_render
             LoadJSON(json);
         }
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             if (json.is_null())
                 return {};

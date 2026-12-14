@@ -11,7 +11,7 @@
 #include <asset/asset_manager.hpp>
 #include <functional>
 
-namespace vke_render
+namespace synmer::render
 {
     class DeferredLightingPass : public RenderPassBase
     {
@@ -24,19 +24,19 @@ namespace vke_render
 
         void Init(int subpassID,
                   FrameGraph &frameGraph,
-                  std::map<std::string, vke_ds::id32_t> &blackboard,
+                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                   ResourceNodeIDMap &currentResourceNodeID) override
         {
             RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
             gbuffer = GBuffer::GetInstance();
-            auto lightingShaderResult = vke_common::AssetManager::LoadVertFragShaderUnique(vke_common::BUILTIN_VFSHADER_DEFERRED_LIGHTING_ID);
-            VKE_FATAL_IF(!lightingShaderResult, "{}", lightingShaderResult.error())
+            auto lightingShaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_DEFERRED_LIGHTING_ID);
+            SYNMER_FATAL_IF(!lightingShaderResult, "{}", lightingShaderResult.error())
             lightingShader = std::move(*lightingShaderResult);
-            auto brdfLUTResult = vke_common::AssetManager::LoadTexture2D(vke_common::BUILTIN_TEXTURE_BRDF_LUT_ID);
-            VKE_FATAL_IF(!brdfLUTResult, "{}", brdfLUTResult.error())
+            auto brdfLUTResult = synmer::common::AssetManager::LoadTexture2D(synmer::common::BUILTIN_TEXTURE_BRDF_LUT_ID);
+            SYNMER_FATAL_IF(!brdfLUTResult, "{}", brdfLUTResult.error())
             brdfLUT = std::move(*brdfLUTResult);
-            auto defaultOcclusionTextureResult = vke_common::AssetManager::LoadTexture2D(vke_common::BUILTIN_TEXTURE_DEFAULT_ID);
-            VKE_FATAL_IF(!defaultOcclusionTextureResult, "{}", defaultOcclusionTextureResult.error())
+            auto defaultOcclusionTextureResult = synmer::common::AssetManager::LoadTexture2D(synmer::common::BUILTIN_TEXTURE_DEFAULT_ID);
+            SYNMER_FATAL_IF(!defaultOcclusionTextureResult, "{}", defaultOcclusionTextureResult.error())
             defaultOcclusionTexture = std::move(*defaultOcclusionTextureResult);
             constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
             allocateDescriptorSet();
@@ -66,11 +66,11 @@ namespace vke_render
         std::shared_ptr<Texture2D> defaultOcclusionTexture;
         VkSampler ssaoSampler;
         std::function<VkImageView(uint32_t)> ssaoImageViewGetter;
-        vke_ds::id32_t lightingTaskNodeID;
+        synmer::ds::id32_t lightingTaskNodeID;
         uint32_t hdrColorImageIndex;
 
         void constructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void allocateDescriptorSet();
         void updateDescriptorSet(uint32_t currentFrame);

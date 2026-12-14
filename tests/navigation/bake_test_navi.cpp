@@ -7,7 +7,7 @@
 #include <cstdlib>
 #include <glm/geometric.hpp>
 
-using namespace vke_navmesh;
+using namespace synmer::navmesh;
 using nlohmann::json;
 
 namespace
@@ -21,12 +21,12 @@ namespace
         }
     }
     template <class T>
-    T take(vke_common::Result<T> result)
+    T take(synmer::common::Result<T> result)
     {
         require(bool(result), result ? "" : result.error());
         return std::move(*result);
     }
-    void check(vke_common::Result<void> result)
+    void check(synmer::common::Result<void> result)
     {
         require(bool(result), result ? "" : result.error());
     }
@@ -64,7 +64,7 @@ namespace
 
 int main()
 {
-    vke_common::Logger::Init(vke_common::LoggerOutput::Console);
+    synmer::common::Logger::Init(synmer::common::LoggerOutput::Console);
     const auto scene = read("tests/scene/test_navi_scene.json");
     const auto assets = read("tests/scene/test_navi_desc.json");
     NavAgentConfig agent;
@@ -96,8 +96,8 @@ int main()
             }
             if (type == "navMeshLink")
             {
-                check(vke_component::NavMeshLinkData::ValidateJSON(component));
-                auto link = vke_component::NavMeshLinkData(component).link;
+                check(synmer::component::NavMeshLinkData::ValidateJSON(component));
+                auto link = synmer::component::NavMeshLinkData(component).link;
                 link.start = position + link.start * scale;
                 link.end = position + link.end * scale;
                 geometry.links.push_back(link);
@@ -176,5 +176,5 @@ int main()
     std::cout << "PASS: ground, obstacle rebuild, area cost, flags, bidirectional off-mesh, link toggle, raycast, serialization, v4 rejection\n"
               << "Saved " << tiles.size() << " tiles to " << path << '\n';
     NavMeshManager::Dispose();
-    vke_common::Logger::Dispose();
+    synmer::common::Logger::Dispose();
 }

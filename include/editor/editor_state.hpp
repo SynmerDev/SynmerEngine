@@ -4,7 +4,7 @@
 #include <common.hpp>
 #include <cstdint>
 
-namespace vke_editor
+namespace synmer::editor
 {
     enum class EditorState : int32_t
     {

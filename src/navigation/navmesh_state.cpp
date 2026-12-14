@@ -9,11 +9,11 @@
 #include <climits>
 #include <cmath>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
-    using vke_common::Result;
-    using vke_component::NavAgentMoveState;
-    using vke_component::NavMeshAgent;
+    using synmer::common::Result;
+    using synmer::component::NavAgentMoveState;
+    using synmer::component::NavMeshAgent;
 
     size_t NavMeshState::hashCell(const Cell &cell)
     {
@@ -57,8 +57,8 @@ namespace vke_navmesh
         if (!avoidance)
         {
             avoidance.reset(dtAllocObstacleAvoidanceQuery());
-            VKE_FATAL_IF(!avoidance || !avoidance->init(DT_CROWDAGENT_MAX_NEIGHBOURS, 8),
-                         "Cannot initialize navigation obstacle avoidance")
+            SYNMER_FATAL_IF(!avoidance || !avoidance->init(DT_CROWDAGENT_MAX_NEIGHBOURS, 8),
+                            "Cannot initialize navigation obstacle avoidance")
         }
 
         const float range = followers.front()->agentConfig->radius * 8;

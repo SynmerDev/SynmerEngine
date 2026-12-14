@@ -8,7 +8,7 @@
 #include <asset/asset_manager.hpp>
 #include <functional>
 
-namespace vke_render
+namespace synmer::render
 {
     class BloomPass : public RenderPassBase
     {
@@ -21,12 +21,12 @@ namespace vke_render
 
         void Init(int subpassID,
                   FrameGraph &frameGraph,
-                  std::map<std::string, vke_ds::id32_t> &blackboard,
+                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                   ResourceNodeIDMap &currentResourceNodeID) override
         {
             RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
-            auto bloomShaderResult = vke_common::AssetManager::LoadVertFragShaderUnique(vke_common::BUILTIN_VFSHADER_BLOOM_ID);
-            VKE_FATAL_IF(!bloomShaderResult, "{}", bloomShaderResult.error())
+            auto bloomShaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_BLOOM_ID);
+            SYNMER_FATAL_IF(!bloomShaderResult, "{}", bloomShaderResult.error())
             bloomShader = std::move(*bloomShaderResult);
             constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
             allocateDescriptorSet();
@@ -41,13 +41,13 @@ namespace vke_render
         std::unique_ptr<GraphicsPipeline> renderPipeline;
         std::shared_ptr<ShaderModuleSet> bloomShader;
         HDRColorManager *hdrColorManager;
-        vke_ds::id32_t bloomTaskNodeID;
+        synmer::ds::id32_t bloomTaskNodeID;
         uint32_t inputHDRColorImageIndex;
         uint32_t outputHDRColorImageIndex;
         BloomConfig constants;
 
         void constructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void allocateDescriptorSet();
         void createGraphicsPipeline();

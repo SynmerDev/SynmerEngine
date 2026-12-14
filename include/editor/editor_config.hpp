@@ -5,7 +5,7 @@
 #include <asset/asset.hpp>
 #include <filesystem>
 
-namespace vke_editor
+namespace synmer::editor
 {
     struct EditorConfig
     {
@@ -20,11 +20,11 @@ namespace vke_editor
         uint32_t windowHeight;
         std::filesystem::path assetDBPath;    // relative to project root
         std::filesystem::path gameConfigPath; // relative to project root
-        vke_common::GameConfig *gameConfig;
+        synmer::common::GameConfig *gameConfig;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             auto valid = Object(json).Require({"windowWidth", "windowHeight", "assetDBPath"}).Unsigneds({"windowWidth", "windowHeight"}, INT32_MAX).Strings({"projectRoot", "engineRoot"}).RelativePaths({"assetDBPath", "gameConfigPath"}).Result();
             if (!valid)
                 return valid;
@@ -37,33 +37,33 @@ namespace vke_editor
 
         EditorConfig(const nlohmann::json &json)
             : windowWidth(json["windowWidth"]), windowHeight(json["windowHeight"]),
-              assetDBPath(vke_common::PathFromUTF8(json["assetDBPath"].get<std::string>())),
-              gameConfigPath(vke_common::PathFromUTF8(json.value("gameConfigPath", ""))),
+              assetDBPath(synmer::common::PathFromUTF8(json["assetDBPath"].get<std::string>())),
+              gameConfigPath(synmer::common::PathFromUTF8(json.value("gameConfigPath", ""))),
               gameConfig(nullptr) {}
 
         static EditorConfig *GetInstance()
         {
-            VKE_FATAL_IF(instance == nullptr, "EditorConfig not initialized!")
+            SYNMER_FATAL_IF(instance == nullptr, "EditorConfig not initialized!")
             return instance;
         }
 
-        static vke_common::Result<EditorConfig *> Init(const nlohmann::json &json)
+        static synmer::common::Result<EditorConfig *> Init(const nlohmann::json &json)
         {
             auto config = std::make_unique<EditorConfig>(json);
-            auto gameConfigJSON = vke_common::LoadJSON(
-                vke_common::Paths::Project(config->gameConfigPath));
+            auto gameConfigJSON = synmer::common::LoadJSON(
+                synmer::common::Paths::Project(config->gameConfigPath));
             if (!gameConfigJSON)
                 return std::unexpected(gameConfigJSON.error());
-            if (auto valid = vke_common::GameConfig::ValidateJSON(*gameConfigJSON); !valid)
-                return std::unexpected(vke_common::PathToUTF8(config->gameConfigPath) + ": " + valid.error());
-            config->gameConfig = vke_common::GameConfig::Init(*gameConfigJSON);
+            if (auto valid = synmer::common::GameConfig::ValidateJSON(*gameConfigJSON); !valid)
+                return std::unexpected(synmer::common::PathToUTF8(config->gameConfigPath) + ": " + valid.error());
+            config->gameConfig = synmer::common::GameConfig::Init(*gameConfigJSON);
             instance = config.release();
             return instance;
         }
 
         static void Dispose()
         {
-            vke_common::GameConfig::Dispose();
+            synmer::common::GameConfig::Dispose();
             delete instance;
             instance = nullptr;
         }

@@ -4,7 +4,7 @@
 #include <render/environment.hpp>
 #include <editor/gizmo_renderer.hpp>
 
-namespace vke_editor
+namespace synmer::editor
 {
     class EditorRenderer
     {
@@ -20,11 +20,11 @@ namespace vke_editor
         }
 
         static EditorRenderer *Init(GLFWwindow *window,
-                                    vke_render::RenderContext *ctx,
+                                    synmer::render::RenderContext *ctx,
                                     uint32_t sceneViewportWidth,
                                     uint32_t sceneViewportHeight);
 
-        vke_render::RenderContext *GetSceneRenderContext()
+        synmer::render::RenderContext *GetSceneRenderContext()
         {
             return &sceneRenderContext;
         }
@@ -43,7 +43,7 @@ namespace vke_editor
         void Update(const glm::mat4 &viewProj, std::span<const glm::vec3> lines, std::span<const GizmoBatch> batches)
         {
             render(viewProj, lines, batches);
-            currentFrame = (currentFrame + 1) % vke_render::MAX_FRAMES_IN_FLIGHT;
+            currentFrame = (currentFrame + 1) % synmer::render::MAX_FRAMES_IN_FLIGHT;
         }
 
         static uint32_t AcquireSceneNextImage(uint32_t currentFrame);
@@ -52,21 +52,21 @@ namespace vke_editor
     private:
         uint32_t currentFrame;
         GLFWwindow *window;
-        vke_render::RenderContext *context;
-        vke_render::RenderContext sceneRenderContext;
-        vke_common::EventHub<vke_render::RenderContext> sceneResizeEventHub;
-        VkImage sceneColorImages[vke_render::MAX_FRAMES_IN_FLIGHT];
-        VmaAllocation sceneColorImageVmaAllocations[vke_render::MAX_FRAMES_IN_FLIGHT];
-        VkImageView sceneColorImageViews[vke_render::MAX_FRAMES_IN_FLIGHT];
-        VkImage sceneDepthImages[vke_render::MAX_FRAMES_IN_FLIGHT];
-        VmaAllocation sceneDepthImageVmaAllocations[vke_render::MAX_FRAMES_IN_FLIGHT];
-        VkImageView sceneDepthImageViews[vke_render::MAX_FRAMES_IN_FLIGHT];
-        VkDescriptorSet sceneTextureDescriptorSets[vke_render::MAX_FRAMES_IN_FLIGHT];
-        VkSemaphore sceneImageAvailableSemaphores[vke_render::MAX_FRAMES_IN_FLIGHT];
-        VkSemaphore sceneRenderFinishedSemaphores[vke_render::MAX_FRAMES_IN_FLIGHT];
-        VkFence sceneInFlightFences[vke_render::MAX_FRAMES_IN_FLIGHT];
+        synmer::render::RenderContext *context;
+        synmer::render::RenderContext sceneRenderContext;
+        synmer::common::EventHub<synmer::render::RenderContext> sceneResizeEventHub;
+        VkImage sceneColorImages[synmer::render::MAX_FRAMES_IN_FLIGHT];
+        VmaAllocation sceneColorImageVmaAllocations[synmer::render::MAX_FRAMES_IN_FLIGHT];
+        VkImageView sceneColorImageViews[synmer::render::MAX_FRAMES_IN_FLIGHT];
+        VkImage sceneDepthImages[synmer::render::MAX_FRAMES_IN_FLIGHT];
+        VmaAllocation sceneDepthImageVmaAllocations[synmer::render::MAX_FRAMES_IN_FLIGHT];
+        VkImageView sceneDepthImageViews[synmer::render::MAX_FRAMES_IN_FLIGHT];
+        VkDescriptorSet sceneTextureDescriptorSets[synmer::render::MAX_FRAMES_IN_FLIGHT];
+        VkSemaphore sceneImageAvailableSemaphores[synmer::render::MAX_FRAMES_IN_FLIGHT];
+        VkSemaphore sceneRenderFinishedSemaphores[synmer::render::MAX_FRAMES_IN_FLIGHT];
+        VkFence sceneInFlightFences[synmer::render::MAX_FRAMES_IN_FLIGHT];
         VkCommandPool commandPool;
-        VkCommandBuffer commandBuffers[vke_render::MAX_FRAMES_IN_FLIGHT];
+        VkCommandBuffer commandBuffers[synmer::render::MAX_FRAMES_IN_FLIGHT];
         bool sceneTexturesRegistered;
         std::unique_ptr<GizmoRenderer> gizmoRenderer;
 

@@ -3,7 +3,7 @@
 
 #include <render/frame_graph.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     enum PassType
     {
@@ -42,7 +42,7 @@ namespace vke_render
 
         virtual void Init(int subpassID,
                           FrameGraph &frameGraph,
-                          std::map<std::string, vke_ds::id32_t> &blackboard,
+                          std::map<std::string, synmer::ds::id32_t> &blackboard,
                           ResourceNodeIDMap &currentResourceNodeID)
         {
             this->subpassID = subpassID;

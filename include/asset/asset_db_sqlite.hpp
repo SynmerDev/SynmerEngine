@@ -7,7 +7,7 @@
 struct sqlite3;
 struct sqlite3_stmt;
 
-namespace vke_common
+namespace synmer::common
 {
 
 #define DBSQLITE_GET_ASSET_FUNC(tp, cache, tbl, deleted)           \
@@ -122,26 +122,26 @@ public:
         virtual Result<void> BulkLoad(const std::filesystem::path &pth) override;
         virtual Result<void> SyncAll() override;
 
-#define VKE_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) DBSQLITE_ASSET_OP_FUNCS(tp, cache, dirty##suffix, deleted##suffix, table)
-        VKE_ASSET_TYPES(VKE_DECLARE_ASSET)
-#undef VKE_DECLARE_ASSET
+#define SYNMER_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) DBSQLITE_ASSET_OP_FUNCS(tp, cache, dirty##suffix, deleted##suffix, table)
+        SYNMER_ASSET_TYPES(SYNMER_DECLARE_ASSET)
+#undef SYNMER_DECLARE_ASSET
 
     private:
         void clearCaches();
         sqlite3 *db = nullptr;
         AssetHandle ids[ASSET_CNT_FLAG] = {};
 
-#define VKE_ASSET_CACHE(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::map<AssetHandle, tp> cache;
-        VKE_ASSET_TYPES(VKE_ASSET_CACHE)
-#undef VKE_ASSET_CACHE
+#define SYNMER_ASSET_CACHE(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::map<AssetHandle, tp> cache;
+        SYNMER_ASSET_TYPES(SYNMER_ASSET_CACHE)
+#undef SYNMER_ASSET_CACHE
 
-#define VKE_ASSET_CHANGE_SET(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::set<AssetHandle> dirty##suffix;
-        VKE_ASSET_TYPES(VKE_ASSET_CHANGE_SET)
-#undef VKE_ASSET_CHANGE_SET
+#define SYNMER_ASSET_CHANGE_SET(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::set<AssetHandle> dirty##suffix;
+        SYNMER_ASSET_TYPES(SYNMER_ASSET_CHANGE_SET)
+#undef SYNMER_ASSET_CHANGE_SET
 
-#define VKE_ASSET_CHANGE_SET(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::set<AssetHandle> deleted##suffix;
-        VKE_ASSET_TYPES(VKE_ASSET_CHANGE_SET)
-#undef VKE_ASSET_CHANGE_SET
+#define SYNMER_ASSET_CHANGE_SET(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::set<AssetHandle> deleted##suffix;
+        SYNMER_ASSET_TYPES(SYNMER_ASSET_CHANGE_SET)
+#undef SYNMER_ASSET_CHANGE_SET
 
         std::string databaseError(const std::string &operation) const;
         Result<void> rollback(std::string error);
@@ -166,6 +166,6 @@ public:
                                   const std::set<AssetHandle> &deleted);
     };
 
-} // namespace vke_common
+} // namespace synmer::common
 
 #endif // ASSET_DB_SQLITE_H

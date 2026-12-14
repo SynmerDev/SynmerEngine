@@ -6,15 +6,15 @@
 #include <cstdint>
 #include <nlohmann/json.hpp>
 
-namespace vke_component
+namespace synmer::component
 {
     struct AudioListenerData
     {
         bool enabled = true;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             return Object(json).Booleans({"enabled"}).Result();
         }
 
@@ -23,7 +23,7 @@ namespace vke_component
 
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::AudioListener.jsonName}, {"enabled", enabled}};
+            return {{"type", synmer::common::component_info::AudioListener.jsonName}, {"enabled", enabled}};
         }
     };
 

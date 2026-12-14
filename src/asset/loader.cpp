@@ -19,7 +19,7 @@
 #include <math/glm_jolt.hpp>
 #include <math/glm_ozz.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     Result<void> AssetManager::ValidatePhysicsShape(AssetHandle handle)
     {
@@ -30,7 +30,7 @@ namespace vke_common
     {
         if (!shape)
             return std::unexpected("physics shape not found");
-        return vke_physics::PhyscisShapeData::ValidateJSON(shape->shape.ToJSON());
+        return synmer::physics::PhyscisShapeData::ValidateJSON(shape->shape.ToJSON());
     }
 
     Result<void> AssetManager::ValidateTexture2D(AssetHandle handle)
@@ -162,7 +162,7 @@ namespace vke_common
         return asset.val;
     }
 
-    Result<std::unique_ptr<vke_render::Texture2D>> loadTexture2D(const AssetHandle hdl, const TextureAsset &asset, const std::filesystem::path &fullPath, AssetUploadContext *upload)
+    Result<std::unique_ptr<synmer::render::Texture2D>> loadTexture2D(const AssetHandle hdl, const TextureAsset &asset, const std::filesystem::path &fullPath, AssetUploadContext *upload)
     {
         const std::string context = "texture " + std::to_string(hdl) + " (" + PathToUTF8(fullPath) + "): ";
         if (!IsTexturePath(asset.path))
@@ -174,14 +174,14 @@ namespace vke_common
         if (!info)
             return std::unexpected(context + info.error());
         const auto &metadata = info->metadata;
-        using namespace vke_render;
+        using namespace synmer::render;
         auto *environment = RenderEnvironment::GetInstance();
         VkImageFormatProperties properties{};
         const auto usage = asset.usage | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
         const VkResult result = vkGetPhysicalDeviceImageFormatProperties(environment->physicalDevice, metadata.format,
                                                                          VK_IMAGE_TYPE_2D, VK_IMAGE_TILING_OPTIMAL, usage, 0, &properties);
         if (result != VK_ERROR_FORMAT_NOT_SUPPORTED)
-            VKE_VK_CHECK(result, "Cannot query image format properties")
+            SYNMER_VK_CHECK(result, "Cannot query image format properties")
         if (result == VK_ERROR_FORMAT_NOT_SUPPORTED ||
             metadata.width > properties.maxExtent.width || metadata.height > properties.maxExtent.height ||
             metadata.mipCount > properties.maxMipLevels)
@@ -209,7 +209,7 @@ namespace vke_common
                                            asset.minFilter, asset.magFilter, asset.addressMode, asset.anisotropyEnable);
     }
 
-    Result<std::unique_ptr<vke_render::Texture2D>> AssetManager::LoadTexture2DUnique(const AssetHandle hdl)
+    Result<std::unique_ptr<synmer::render::Texture2D>> AssetManager::LoadTexture2DUnique(const AssetHandle hdl)
     {
         auto result = GetTextureAssetReadOnly(hdl);
         if (!result)
@@ -220,7 +220,7 @@ namespace vke_common
         return loadTexture2D(hdl, *asset, resolveAssetPath(hdl, asset->path));
     }
 
-    Result<std::shared_ptr<vke_render::Texture2D>> AssetManager::LoadTexture2D(const AssetHandle hdl)
+    Result<std::shared_ptr<synmer::render::Texture2D>> AssetManager::LoadTexture2D(const AssetHandle hdl)
     {
         auto result = getAssetForLoad(getTextureAsset(hdl));
         if (!result)
@@ -232,15 +232,15 @@ namespace vke_common
                                      { return loadTexture2D(hdl, *asset, resolveAssetPath(hdl, asset->path)); });
     }
 
-    Result<std::unique_ptr<vke_render::Mesh>> loadMesh(const AssetHandle hdl, const std::filesystem::path &path, AssetUploadContext *upload)
+    Result<std::unique_ptr<synmer::render::Mesh>> loadMesh(const AssetHandle hdl, const std::filesystem::path &path, AssetUploadContext *upload)
     {
         const std::string context = "mesh " + std::to_string(hdl) + " (" + PathToUTF8(path) + "): ";
         std::vector<char> fileData;
         if (auto read = ReadFile(path, fileData); !read)
             return std::unexpected(context + read.error());
         std::span<const char> data(fileData);
-        vke_render::AABB bounds;
-        std::vector<vke_render::MeshInfo> infos;
+        synmer::render::AABB bounds;
+        std::vector<synmer::render::MeshInfo> infos;
         std::vector<ozz::math::Float4x4> invBindMatrices;
         std::vector<int> joints;
         auto read = [&data](void *destination, size_t size)
@@ -253,20 +253,20 @@ namespace vke_common
             return true;
         };
         uint32_t magic;
-        if (!read(&magic, sizeof(magic)) || magic != vke_render::MESH_MAGIC)
+        if (!read(&magic, sizeof(magic)) || magic != synmer::render::MESH_MAGIC)
             return std::unexpected(context + "invalid mesh magic");
         uint32_t version;
-        if (!read(&version, sizeof(version)) || version != vke_render::MESH_VERSION)
+        if (!read(&version, sizeof(version)) || version != synmer::render::MESH_VERSION)
             return std::unexpected(context + "unsupported mesh version");
-        std::vector<vke_render::MeshLod> lods;
+        std::vector<synmer::render::MeshLod> lods;
         uint32_t infoCount;
         if (!read(&bounds.min, 3 * sizeof(float)) ||
             !read(&bounds.max, 3 * sizeof(float)) || !read(&infoCount, sizeof(infoCount)))
             return std::unexpected(context + "truncated mesh header");
-        if (infoCount == 0 || infoCount > data.size() / sizeof(vke_render::MeshInfo))
+        if (infoCount == 0 || infoCount > data.size() / sizeof(synmer::render::MeshInfo))
             return std::unexpected(context + "invalid mesh info count");
         infos.resize(infoCount);
-        const size_t infoSize = infoCount * sizeof(vke_render::MeshInfo);
+        const size_t infoSize = infoCount * sizeof(synmer::render::MeshInfo);
         std::memcpy(infos.data(), data.data(), infoSize);
         data = data.subspan(infoSize);
 
@@ -295,7 +295,7 @@ namespace vke_common
         const auto indices = data.first(static_cast<size_t>(indexSize));
         data = data.subspan(indices.size());
 
-        auto validateInfos = [&](const std::vector<vke_render::MeshInfo> &infos) -> Result<void>
+        auto validateInfos = [&](const std::vector<synmer::render::MeshInfo> &infos) -> Result<void>
         {
             for (size_t i = 0; i < infos.size(); ++i)
             {
@@ -376,8 +376,8 @@ namespace vke_common
         if (!lods.empty() && !joints.empty())
             return std::unexpected(context + "skinned mesh LOD is unsupported");
 
-        auto vertexBuffer = std::make_unique<vke_render::DeviceBuffer>(vertices.size(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-        auto indexBuffer = std::make_unique<vke_render::DeviceBuffer>(indices.size(), VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+        auto vertexBuffer = std::make_unique<synmer::render::DeviceBuffer>(vertices.size(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+        auto indexBuffer = std::make_unique<synmer::render::DeviceBuffer>(indices.size(), VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
         if (upload)
         {
             upload->UploadBuffer(vertexBuffer->buffer, 0, vertices.data(), vertices.size());
@@ -388,11 +388,11 @@ namespace vke_common
             vertexBuffer->ToBuffer(0, vertices.data(), vertices.size());
             indexBuffer->ToBuffer(0, indices.data(), indices.size());
         }
-        return std::make_unique<vke_render::Mesh>(hdl, std::move(vertexBuffer), std::move(indexBuffer), std::move(infos), bounds,
-                                                  std::move(invBindMatrices), std::move(joints), std::move(lods));
+        return std::make_unique<synmer::render::Mesh>(hdl, std::move(vertexBuffer), std::move(indexBuffer), std::move(infos), bounds,
+                                                      std::move(invBindMatrices), std::move(joints), std::move(lods));
     }
 
-    Result<std::unique_ptr<vke_render::Mesh>> AssetManager::LoadMeshUnique(const AssetHandle hdl)
+    Result<std::unique_ptr<synmer::render::Mesh>> AssetManager::LoadMeshUnique(const AssetHandle hdl)
     {
         const std::string context = "mesh " + std::to_string(hdl) + ": ";
         auto result = GetMeshAssetReadOnly(hdl);
@@ -404,7 +404,7 @@ namespace vke_common
         return loadMesh(hdl, resolveAssetPath(hdl, asset->path));
     }
 
-    Result<std::shared_ptr<vke_render::Mesh>> AssetManager::LoadMesh(const AssetHandle hdl)
+    Result<std::shared_ptr<synmer::render::Mesh>> AssetManager::LoadMesh(const AssetHandle hdl)
     {
         const std::string context = "mesh " + std::to_string(hdl) + ": ";
         auto result = getAssetForLoad(getMeshAsset(hdl));
@@ -417,20 +417,20 @@ namespace vke_common
                                      { return loadMesh(hdl, resolveAssetPath(hdl, asset->path)); });
     }
 
-    Result<std::unique_ptr<vke_render::ShaderModuleSet>> loadVertFragShader(const std::filesystem::path &vpth, const std::filesystem::path &fpth)
+    Result<std::unique_ptr<synmer::render::ShaderModuleSet>> loadVertFragShader(const std::filesystem::path &vpth, const std::filesystem::path &fpth)
     {
         std::vector<char> vcode, fcode;
         if (auto read = ReadFile(vpth, vcode); !read)
             return std::unexpected("vertex shader: " + read.error());
         if (auto read = ReadFile(fpth, fcode); !read)
             return std::unexpected("fragment shader: " + read.error());
-        auto loaded = vke_render::ShaderModuleSet::Create({{VK_SHADER_STAGE_VERTEX_BIT, vcode}, {VK_SHADER_STAGE_FRAGMENT_BIT, fcode}});
+        auto loaded = synmer::render::ShaderModuleSet::Create({{VK_SHADER_STAGE_VERTEX_BIT, vcode}, {VK_SHADER_STAGE_FRAGMENT_BIT, fcode}});
         if (!loaded)
             return std::unexpected(PathToUTF8(vpth) + " / " + PathToUTF8(fpth) + ": " + loaded.error());
         return loaded;
     }
 
-    Result<std::unique_ptr<vke_render::ShaderModuleSet>> AssetManager::LoadVertFragShaderUnique(const AssetHandle hdl)
+    Result<std::unique_ptr<synmer::render::ShaderModuleSet>> AssetManager::LoadVertFragShaderUnique(const AssetHandle hdl)
     {
         const std::string context = "VertFrag shader " + std::to_string(hdl) + ": ";
         auto result = GetVFShaderAssetReadOnly(hdl);
@@ -445,7 +445,7 @@ namespace vke_common
         return loaded;
     }
 
-    Result<std::shared_ptr<vke_render::ShaderModuleSet>> AssetManager::LoadVertFragShader(const AssetHandle hdl)
+    Result<std::shared_ptr<synmer::render::ShaderModuleSet>> AssetManager::LoadVertFragShader(const AssetHandle hdl)
     {
         const std::string context = "VertFrag shader " + std::to_string(hdl) + ": ";
         auto result = getAssetForLoad(getVFShaderAsset(hdl));
@@ -454,25 +454,25 @@ namespace vke_common
         auto *asset = *result;
         if (!asset)
             return std::unexpected(context + "asset not found");
-        return loadFromCacheOrUpdate(*asset, [&]() -> Result<std::unique_ptr<vke_render::ShaderModuleSet>>
+        return loadFromCacheOrUpdate(*asset, [&]() -> Result<std::unique_ptr<synmer::render::ShaderModuleSet>>
                                      {
             auto loaded = loadVertFragShader(resolveAssetPath(hdl, asset->path), resolveAssetPath(hdl, asset->fragPath));
             if (!loaded) return std::unexpected(context + loaded.error());
             return loaded; });
     }
 
-    Result<std::unique_ptr<vke_render::ShaderModuleSet>> loadComputeShader(const std::filesystem::path &pth)
+    Result<std::unique_ptr<synmer::render::ShaderModuleSet>> loadComputeShader(const std::filesystem::path &pth)
     {
         std::vector<char> code;
         if (auto read = ReadFile(pth, code); !read)
             return std::unexpected(read.error());
-        auto loaded = vke_render::ShaderModuleSet::Create({{VK_SHADER_STAGE_COMPUTE_BIT, code}});
+        auto loaded = synmer::render::ShaderModuleSet::Create({{VK_SHADER_STAGE_COMPUTE_BIT, code}});
         if (!loaded)
             return std::unexpected(PathToUTF8(pth) + ": " + loaded.error());
         return loaded;
     }
 
-    Result<std::unique_ptr<vke_render::ShaderModuleSet>> AssetManager::LoadComputeShaderUnique(const AssetHandle hdl)
+    Result<std::unique_ptr<synmer::render::ShaderModuleSet>> AssetManager::LoadComputeShaderUnique(const AssetHandle hdl)
     {
         const std::string context = "Compute shader " + std::to_string(hdl) + ": ";
         auto result = GetComputeShaderAssetReadOnly(hdl);
@@ -487,7 +487,7 @@ namespace vke_common
         return loaded;
     }
 
-    Result<std::shared_ptr<vke_render::ShaderModuleSet>> AssetManager::LoadComputeShader(const AssetHandle hdl)
+    Result<std::shared_ptr<synmer::render::ShaderModuleSet>> AssetManager::LoadComputeShader(const AssetHandle hdl)
     {
         const std::string context = "Compute shader " + std::to_string(hdl) + ": ";
         auto result = getAssetForLoad(getComputeShaderAsset(hdl));
@@ -496,16 +496,16 @@ namespace vke_common
         auto *asset = *result;
         if (!asset)
             return std::unexpected(context + "asset not found");
-        return loadFromCacheOrUpdate(*asset, [&]() -> Result<std::unique_ptr<vke_render::ShaderModuleSet>>
+        return loadFromCacheOrUpdate(*asset, [&]() -> Result<std::unique_ptr<synmer::render::ShaderModuleSet>>
                                      {
             auto loaded = loadComputeShader(resolveAssetPath(hdl, asset->path));
             if (!loaded) return std::unexpected(context + loaded.error());
             return loaded; });
     }
 
-    static Result<std::unique_ptr<vke_render::Material>> loadMaterial(const MaterialAsset &asset)
+    static Result<std::unique_ptr<synmer::render::Material>> loadMaterial(const MaterialAsset &asset)
     {
-        auto mat = std::make_unique<vke_render::Material>(asset.id);
+        auto mat = std::make_unique<synmer::render::Material>(asset.id);
         for (size_t i = 0; i < asset.textures.size(); ++i)
         {
             auto texture = AssetManager::LoadTexture2D(asset.textures[i]);
@@ -526,7 +526,7 @@ namespace vke_common
         return mat;
     }
 
-    Result<std::unique_ptr<vke_render::Material>> AssetManager::LoadMaterialUnique(const AssetHandle hdl)
+    Result<std::unique_ptr<synmer::render::Material>> AssetManager::LoadMaterialUnique(const AssetHandle hdl)
     {
         auto result = GetMaterialAssetReadOnly(hdl);
         if (!result)
@@ -537,7 +537,7 @@ namespace vke_common
         return loadMaterial(*asset);
     }
 
-    Result<std::shared_ptr<vke_render::Material>> AssetManager::LoadMaterial(const AssetHandle hdl)
+    Result<std::shared_ptr<synmer::render::Material>> AssetManager::LoadMaterial(const AssetHandle hdl)
     {
         auto result = getAssetForLoad(getMaterialAsset(hdl));
         if (!result)
@@ -549,7 +549,7 @@ namespace vke_common
                                      { return loadMaterial(*asset); });
     }
 
-    Result<std::unique_ptr<vke_anim::Skeleton>> loadSkeleton(const SkeletonAsset &asset, const std::filesystem::path &fullPath)
+    Result<std::unique_ptr<synmer::anim::Skeleton>> loadSkeleton(const SkeletonAsset &asset, const std::filesystem::path &fullPath)
     {
         const std::string context = "skeleton " + std::to_string(asset.id) + " (" + PathToUTF8(fullPath) + "): ";
         ozz::io::File file(_wfopen(fullPath.c_str(), L"rb"));
@@ -558,7 +558,7 @@ namespace vke_common
         ozz::io::IArchive archive(&file);
         if (!archive.TestTag<ozz::animation::Skeleton>())
             return std::unexpected(context + "invalid skeleton archive type tag");
-        auto ret = std::make_unique<vke_anim::Skeleton>(asset.id);
+        auto ret = std::make_unique<synmer::anim::Skeleton>(asset.id);
         archive >> ret->skeleton;
         for (const auto &socket : asset.sockets)
         {
@@ -569,10 +569,10 @@ namespace vke_common
         }
         for (const auto &definition : asset.ik)
         {
-            vke_anim::SkeletonIKBinding binding{definition, ret->FindJoint(definition.start)};
+            synmer::anim::SkeletonIKBinding binding{definition, ret->FindJoint(definition.start)};
             if (binding.start < 0)
                 return std::unexpected(context + "IK " + definition.name + ": missing or ambiguous start joint");
-            if (definition.type == vke_anim::SkeletonIKType::TwoBone)
+            if (definition.type == synmer::anim::SkeletonIKType::TwoBone)
             {
                 binding.middle = ret->FindJoint(definition.middle);
                 binding.end = ret->FindJoint(definition.end);
@@ -594,7 +594,7 @@ namespace vke_common
         return ret;
     }
 
-    Result<std::unique_ptr<vke_anim::Skeleton>> AssetManager::LoadSkeletonUnique(const AssetHandle hdl)
+    Result<std::unique_ptr<synmer::anim::Skeleton>> AssetManager::LoadSkeletonUnique(const AssetHandle hdl)
     {
         const std::string context = "skeleton " + std::to_string(hdl) + ": ";
         auto result = GetSkeletonAssetReadOnly(hdl);
@@ -606,7 +606,7 @@ namespace vke_common
         return loadSkeleton(*asset, resolveAssetPath(hdl, asset->path));
     }
 
-    Result<std::shared_ptr<vke_anim::Skeleton>> AssetManager::LoadSkeleton(const AssetHandle hdl)
+    Result<std::shared_ptr<synmer::anim::Skeleton>> AssetManager::LoadSkeleton(const AssetHandle hdl)
     {
         const std::string context = "skeleton " + std::to_string(hdl) + ": ";
         auto result = getAssetForLoad(getSkeletonAsset(hdl));
@@ -619,7 +619,7 @@ namespace vke_common
                                      { return loadSkeleton(*asset, resolveAssetPath(hdl, asset->path)); });
     }
 
-    Result<std::unique_ptr<vke_anim::Animation>> loadAnimation(const AnimationAsset &asset, const std::filesystem::path &fullPath)
+    Result<std::unique_ptr<synmer::anim::Animation>> loadAnimation(const AnimationAsset &asset, const std::filesystem::path &fullPath)
     {
         const std::string context = "animation " + std::to_string(asset.id) + " (" + PathToUTF8(fullPath) + "): ";
         ozz::io::File file(_wfopen(fullPath.c_str(), L"rb"));
@@ -628,7 +628,7 @@ namespace vke_common
         ozz::io::IArchive archive(&file);
         if (!archive.TestTag<ozz::animation::Animation>())
             return std::unexpected(context + "invalid animation archive type tag");
-        auto ret = std::make_unique<vke_anim::Animation>(asset.id);
+        auto ret = std::make_unique<synmer::anim::Animation>(asset.id);
         archive >> ret->animation;
         ret->hasRootMotion = asset.hasRootMotion;
         ret->isAdditive = asset.isAdditive;
@@ -662,16 +662,16 @@ namespace vke_common
             rotationJob.ratio = 1.0f;
             rotationJob.result = &endRotation;
             rotationJob.Run();
-            const glm::quat start = glm::normalize(vke_math::ToGlm(startRotation));
-            const glm::quat end = glm::normalize(vke_math::ToGlm(endRotation));
+            const glm::quat start = glm::normalize(synmer::math::ToGlm(startRotation));
+            const glm::quat end = glm::normalize(synmer::math::ToGlm(endRotation));
             ret->rootMotionCycleRotation = glm::normalize(end * glm::inverse(start));
-            ret->rootMotionCyclePosition = vke_math::ToGlm(endPosition) -
-                                           ret->rootMotionCycleRotation * vke_math::ToGlm(startPosition);
+            ret->rootMotionCyclePosition = synmer::math::ToGlm(endPosition) -
+                                           ret->rootMotionCycleRotation * synmer::math::ToGlm(startPosition);
         }
         return ret;
     }
 
-    Result<std::unique_ptr<vke_anim::Animation>> AssetManager::LoadAnimationUnique(const AssetHandle hdl)
+    Result<std::unique_ptr<synmer::anim::Animation>> AssetManager::LoadAnimationUnique(const AssetHandle hdl)
     {
         const std::string context = "animation " + std::to_string(hdl) + ": ";
         auto result = GetAnimationAssetReadOnly(hdl);
@@ -683,7 +683,7 @@ namespace vke_common
         return loadAnimation(*asset, resolveAssetPath(hdl, asset->path));
     }
 
-    Result<std::shared_ptr<vke_anim::Animation>> AssetManager::LoadAnimation(const AssetHandle hdl)
+    Result<std::shared_ptr<synmer::anim::Animation>> AssetManager::LoadAnimation(const AssetHandle hdl)
     {
         const std::string context = "animation " + std::to_string(hdl) + ": ";
         auto result = getAssetForLoad(getAnimationAsset(hdl));
@@ -733,7 +733,7 @@ namespace vke_common
         ret->lineHeight = static_cast<int>(ret->face->size->metrics.height >> 6);
         if (auto built = ret->PrepareStaticAtlas(asset.characters, asset.characterCount, asset.firstCodepoint); !built)
             return std::unexpected(context + built.error());
-        using namespace vke_render;
+        using namespace synmer::render;
         const auto &pixels = ret->GetStaticAtlasPixels();
         if (!upload)
         {
@@ -788,13 +788,13 @@ namespace vke_common
                                      { return loadFont(*asset, resolveAssetPath(hdl, asset->path)); });
     }
 
-    Result<std::unique_ptr<vke_audio::AudioClip>> loadAudioClip(const AudioClipAsset &asset, const std::filesystem::path &fullPath)
+    Result<std::unique_ptr<synmer::audio::AudioClip>> loadAudioClip(const AudioClipAsset &asset, const std::filesystem::path &fullPath)
     {
         const std::string context = "audio clip " + std::to_string(asset.id) + " (" + PathToUTF8(fullPath) + "): ";
         std::vector<char> encoded;
         if (auto read = ReadFile(fullPath, encoded); !read)
             return std::unexpected(context + read.error());
-        auto clip = std::make_unique<vke_audio::AudioClip>(asset.id);
+        auto clip = std::make_unique<synmer::audio::AudioClip>(asset.id);
         auto config = ma_decoder_config_init(ma_format_f32, 0, 0);
         ma_uint64 frameCount = 0;
         void *samples = nullptr;
@@ -810,7 +810,7 @@ namespace vke_common
         return clip;
     }
 
-    Result<std::unique_ptr<vke_audio::AudioClip>> AssetManager::LoadAudioClipUnique(const AssetHandle hdl)
+    Result<std::unique_ptr<synmer::audio::AudioClip>> AssetManager::LoadAudioClipUnique(const AssetHandle hdl)
     {
         const std::string context = "audio clip " + std::to_string(hdl) + ": ";
         auto result = GetAudioClipAssetReadOnly(hdl);
@@ -824,7 +824,7 @@ namespace vke_common
         return loadAudioClip(*asset, path);
     }
 
-    Result<std::shared_ptr<vke_audio::AudioClip>> AssetManager::LoadAudioClip(const AssetHandle hdl)
+    Result<std::shared_ptr<synmer::audio::AudioClip>> AssetManager::LoadAudioClip(const AssetHandle hdl)
     {
         const std::string context = "audio clip " + std::to_string(hdl) + ": ";
         auto result = getAssetForLoad(getAudioClipAsset(hdl));
@@ -837,15 +837,15 @@ namespace vke_common
                                      { return loadAudioClip(*asset, resolveAssetPath(hdl, asset->path)); });
     }
 
-    Result<std::unique_ptr<vke_navmesh::NavAgentConfig>> loadNavAgentConfig(const NavAgentConfigAsset &asset)
+    Result<std::unique_ptr<synmer::navmesh::NavAgentConfig>> loadNavAgentConfig(const NavAgentConfigAsset &asset)
     {
         const std::string context = "nav agent config " + std::to_string(asset.id) + ": ";
         if (auto valid = asset.config.Validate(); !valid)
             return std::unexpected(context + valid.error());
-        return std::make_unique<vke_navmesh::NavAgentConfig>(asset.id, asset.config);
+        return std::make_unique<synmer::navmesh::NavAgentConfig>(asset.id, asset.config);
     }
 
-    Result<std::unique_ptr<vke_navmesh::NavAgentConfig>> AssetManager::LoadNavAgentConfigUnique(const AssetHandle hdl)
+    Result<std::unique_ptr<synmer::navmesh::NavAgentConfig>> AssetManager::LoadNavAgentConfigUnique(const AssetHandle hdl)
     {
         const std::string context = "nav agent config " + std::to_string(hdl) + ": ";
         auto result = GetNavAgentConfigAssetReadOnly(hdl);
@@ -857,7 +857,7 @@ namespace vke_common
         return loadNavAgentConfig(*asset);
     }
 
-    Result<std::shared_ptr<vke_navmesh::NavAgentConfig>> AssetManager::LoadNavAgentConfig(const AssetHandle hdl)
+    Result<std::shared_ptr<synmer::navmesh::NavAgentConfig>> AssetManager::LoadNavAgentConfig(const AssetHandle hdl)
     {
         const std::string context = "nav agent config " + std::to_string(hdl) + ": ";
         auto result = getAssetForLoad(getNavAgentConfigAsset(hdl));
@@ -872,9 +872,9 @@ namespace vke_common
 
     namespace
     {
-        Result<JPH::ShapeRefC> loadPhysicsShape(const vke_physics::PhyscisShapeData &data, bool builtin)
+        Result<JPH::ShapeRefC> loadPhysicsShape(const synmer::physics::PhyscisShapeData &data, bool builtin)
         {
-            using namespace vke_physics;
+            using namespace synmer::physics;
             if (data.type == PHYSICS_SHAPE_COMPOUND)
             {
                 JPH::StaticCompoundShapeSettings settings;
@@ -883,8 +883,8 @@ namespace vke_common
                     auto shape = loadPhysicsShape(child, builtin);
                     if (!shape)
                         return std::unexpected(shape.error());
-                    settings.AddShape(vke_math::ToJoltVec3(child.position),
-                                      vke_math::ToJoltQuat(child.rotation).Normalized(), *shape);
+                    settings.AddShape(synmer::math::ToJoltVec3(child.position),
+                                      synmer::math::ToJoltQuat(child.rotation).Normalized(), *shape);
                 }
                 auto result = settings.Create();
                 if (result.HasError())
@@ -949,18 +949,18 @@ namespace vke_common
         }
     }
 
-    Result<std::unique_ptr<vke_physics::PhyscisShape>> loadPhysicsShapeAsset(const PhysicsShapeAsset &asset)
+    Result<std::unique_ptr<synmer::physics::PhyscisShape>> loadPhysicsShapeAsset(const PhysicsShapeAsset &asset)
     {
         auto shape = loadPhysicsShape(asset.shape, asset.id < CUSTOM_ASSET_ID_ST);
         if (!shape)
             return std::unexpected(shape.error());
-        auto value = std::make_unique<vke_physics::PhyscisShape>(asset.shape.type);
+        auto value = std::make_unique<synmer::physics::PhyscisShape>(asset.shape.type);
         value->handle = asset.id;
         value->shapeRef = *shape;
         return value;
     }
 
-    Result<std::shared_ptr<vke_physics::PhyscisShape>> AssetManager::LoadPhysicsShape(AssetHandle handle)
+    Result<std::shared_ptr<synmer::physics::PhyscisShape>> AssetManager::LoadPhysicsShape(AssetHandle handle)
     {
         auto found = getAssetForLoad(getPhysicsShapeAsset(handle));
         if (!found)
@@ -972,16 +972,16 @@ namespace vke_common
                                      { return loadPhysicsShapeAsset(*asset); });
     }
 
-    Result<std::unique_ptr<vke_navmesh::NavMeshTilesData>> loadNavMeshTiles(const NavMeshTilesAsset &asset, const std::filesystem::path &fullPath)
+    Result<std::unique_ptr<synmer::navmesh::NavMeshTilesData>> loadNavMeshTiles(const NavMeshTilesAsset &asset, const std::filesystem::path &fullPath)
     {
-        auto tiles = vke_navmesh::ReadNavMeshFile(fullPath);
+        auto tiles = synmer::navmesh::ReadNavMeshFile(fullPath);
         if (!tiles)
             return std::unexpected(tiles.error());
-        return std::make_unique<vke_navmesh::NavMeshTilesData>(
+        return std::make_unique<synmer::navmesh::NavMeshTilesData>(
             asset.id, asset.navMeshId, asset.agentConfig, asset.settings, std::move(*tiles));
     }
 
-    Result<std::unique_ptr<vke_navmesh::NavMeshTilesData>> AssetManager::LoadNavMeshTilesUnique(const AssetHandle hdl)
+    Result<std::unique_ptr<synmer::navmesh::NavMeshTilesData>> AssetManager::LoadNavMeshTilesUnique(const AssetHandle hdl)
     {
         const std::string context = "navmesh " + std::to_string(hdl) + ": ";
         auto result = GetNavMeshTilesAssetReadOnly(hdl);
@@ -993,7 +993,7 @@ namespace vke_common
         return loadNavMeshTiles(*asset, resolveAssetPath(hdl, asset->path));
     }
 
-    Result<std::shared_ptr<vke_navmesh::NavMeshTilesData>> AssetManager::LoadNavMeshTiles(const AssetHandle hdl)
+    Result<std::shared_ptr<synmer::navmesh::NavMeshTilesData>> AssetManager::LoadNavMeshTiles(const AssetHandle hdl)
     {
         const std::string context = "navmesh " + std::to_string(hdl) + ": ";
         auto result = getAssetForLoad(getNavMeshTilesAsset(hdl));

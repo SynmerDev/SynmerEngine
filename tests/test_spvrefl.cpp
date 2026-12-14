@@ -9,7 +9,7 @@ static inline void readFile(const std::string &filename, std::vector<char> &buff
     std::cout << filename << "\n";
     std::ifstream file(filename, std::ios::ate | std::ios::binary);
 
-    VKE_FATAL_IF(!file.is_open(), "Failed to open file!")
+    SYNMER_FATAL_IF(!file.is_open(), "Failed to open file!")
 
     size_t fileSize = (size_t)file.tellg();
     buffer.resize(fileSize);

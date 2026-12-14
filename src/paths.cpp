@@ -4,7 +4,7 @@
 #define NOMINMAX
 #include <Windows.h>
 
-namespace vke_common
+namespace synmer::common
 {
     std::filesystem::path Paths::projectRoot;
     std::filesystem::path Paths::engineRoot;
@@ -58,9 +58,9 @@ namespace vke_common
 
     std::filesystem::path Paths::resolve(const std::filesystem::path &root, const std::filesystem::path &path)
     {
-        VKE_FATAL_IF(root.empty(), "Paths must be initialized before loading files")
+        SYNMER_FATAL_IF(root.empty(), "Paths must be initialized before loading files")
         const auto normalized = path.lexically_normal();
-        VKE_FATAL_IF(path.has_root_path() || (!normalized.empty() && *normalized.begin() == ".."), "Expected a validated relative path: {}", PathToUTF8(path))
+        SYNMER_FATAL_IF(path.has_root_path() || (!normalized.empty() && *normalized.begin() == ".."), "Expected a validated relative path: {}", PathToUTF8(path))
         return (root / normalized).lexically_normal();
     }
 
@@ -69,7 +69,7 @@ namespace vke_common
 
     Result<std::filesystem::path> Paths::ProjectRelative(const std::filesystem::path &path)
     {
-        VKE_FATAL_IF(projectRoot.empty(), "Paths must be initialized before loading files")
+        SYNMER_FATAL_IF(projectRoot.empty(), "Paths must be initialized before loading files")
         std::error_code error;
         const auto full = std::filesystem::weakly_canonical(path.is_absolute() ? path : projectRoot / path, error);
         if (error)

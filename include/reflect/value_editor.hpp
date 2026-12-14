@@ -1,5 +1,5 @@
-#ifndef VKE_REFLECT_VALUE_EDITOR_H
-#define VKE_REFLECT_VALUE_EDITOR_H
+#ifndef SYNMER_REFLECT_VALUE_EDITOR_H
+#define SYNMER_REFLECT_VALUE_EDITOR_H
 
 #include <reflect/value_view.hpp>
 
@@ -7,7 +7,7 @@
 #include <bit>
 #include <cmath>
 
-namespace vke_common
+namespace synmer::common
 {
     // Edits a borrowed binary buffer. The buffer must outlive this editor and may
     // only be modified through it. Reacquire all views from Root() after a string

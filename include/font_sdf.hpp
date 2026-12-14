@@ -20,7 +20,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace vke_common
+namespace synmer::common
 {
     enum class GlyphAtlasType : uint32_t
     {
@@ -77,7 +77,7 @@ namespace vke_common
         int ascender = 0;
         int descender = 0;
         int lineHeight = 0;
-        std::shared_ptr<vke_render::Texture2D> atlasTexture;
+        std::shared_ptr<synmer::render::Texture2D> atlasTexture;
         std::unordered_map<uint32_t, Glyph> glyphs;
 
         Font()
@@ -172,7 +172,7 @@ namespace vke_common
 
         Result<void> PrepareStaticAtlas(std::string_view configuredCharacters, uint32_t characterCount, uint32_t startCodepoint)
         {
-            VKE_FATAL_IF(face == nullptr, "Cannot build font atlas without a valid FreeType face!")
+            SYNMER_FATAL_IF(face == nullptr, "Cannot build font atlas without a valid FreeType face!")
 
             firstCodepoint = startCodepoint;
             requestedCharacterCount = characterCount;
@@ -252,7 +252,7 @@ namespace vke_common
             auto result = rasterizeGlyph(codepoint, GlyphAtlasType::DYNAMIC_ATLAS, slot, rasterized);
             if (!result)
             {
-                VKE_LOG_ERROR("font {}: {}", handle, result.error())
+                SYNMER_LOG_ERROR("font {}: {}", handle, result.error())
                 return nullptr;
             }
             if (!*result)
@@ -267,7 +267,7 @@ namespace vke_common
             blitGlyph(rasterized, dynamicAtlasPixels);
             dynamicSlotCodepoints[slot] = codepoint;
             auto [it, inserted] = dynamicGlyphs.emplace(codepoint, rasterized.glyph);
-            dynamicAtlasUpdateCnt = vke_render::MAX_FRAMES_IN_FLIGHT;
+            dynamicAtlasUpdateCnt = synmer::render::MAX_FRAMES_IN_FLIGHT;
             return &it->second;
         }
 
@@ -321,8 +321,8 @@ namespace vke_common
             const FT_Bitmap &bitmap = ftGlyph->bitmap;
             if (bitmap.width > ATLAS_SLOT_SIZE || bitmap.rows > ATLAS_SLOT_SIZE)
             {
-                VKE_LOG_WARN("SDF glyph U+{:04X} is {}x{} and does not fit a {}x{} atlas slot",
-                             codepoint, bitmap.width, bitmap.rows, ATLAS_SLOT_SIZE, ATLAS_SLOT_SIZE)
+                SYNMER_LOG_WARN("SDF glyph U+{:04X} is {}x{} and does not fit a {}x{} atlas slot",
+                                codepoint, bitmap.width, bitmap.rows, ATLAS_SLOT_SIZE, ATLAS_SLOT_SIZE)
                 return false;
             }
 

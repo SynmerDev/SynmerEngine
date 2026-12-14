@@ -30,6 +30,6 @@ commonsrc = ["./src/render/environment.cpp", "./src/asset.cpp", "./src/loader.cp
                 "./src/render/render.cpp", "./src/gameobject.cpp", "./src/scene.cpp", "./src/event.cpp", "./src/engine.cpp", 
                 "./src/input.cpp", "./src/time.cpp", "./src/physics.cpp"]
 
-env.Library("../libs/vkengine",commonsrc,
+env.Library("../libs/synmerengine",commonsrc,
                         LIBS=libs, LIBPATH=libpath, CPPPATH=cpppath, CPPDEFINES=cppdefines,
                         SCONS_CXX_STANDARD="c++20")

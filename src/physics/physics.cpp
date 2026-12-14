@@ -10,7 +10,7 @@
 #include <Jolt/Physics/Collision/Shape/Shape.h>
 #include <algorithm>
 
-namespace vke_physics
+namespace synmer::physics
 {
     PhysicsManager *PhysicsManager::instance;
 
@@ -75,7 +75,7 @@ namespace vke_physics
         physicsSystem.GetBodyInterface().ActivateBodies(bodies.data(), static_cast<int>(end - bodies.begin()));
     }
 
-    vke_common::Result<void> PhysicsManager::SetMotionType(JPH::BodyID bodyID, JPH::EMotionType motionType, JPH::EActivation activation)
+    synmer::common::Result<void> PhysicsManager::SetMotionType(JPH::BodyID bodyID, JPH::EMotionType motionType, JPH::EActivation activation)
     {
         if (motionType > JPH::EMotionType::Dynamic)
             return std::unexpected("Invalid motion type");

@@ -1,6 +1,6 @@
 using System;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = false, Inherited = true)]
     public sealed class ExportAttribute : Attribute

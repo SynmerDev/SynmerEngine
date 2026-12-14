@@ -1,22 +1,22 @@
 #include <render/skybox_render.hpp>
 #include <asset/asset_manager.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     void SkyboxRenderer::constructFrameGraph(FrameGraph &frameGraph,
-                                             std::map<std::string, vke_ds::id32_t> &blackboard,
+                                             std::map<std::string, synmer::ds::id32_t> &blackboard,
                                              ResourceNodeIDMap &currentResourceNodeID)
     {
-        vke_ds::id32_t lutResourceID = blackboard.at("skyLUT");
-        vke_ds::id32_t lutOutResourceNodeID = currentResourceNodeID.at(lutResourceID);
+        synmer::ds::id32_t lutResourceID = blackboard.at("skyLUT");
+        synmer::ds::id32_t lutOutResourceNodeID = currentResourceNodeID.at(lutResourceID);
         hdrColorImageIndex = hdrColorManager->GetLatestImageIndex();
-        vke_ds::id32_t hdrColorResourceID = hdrColorManager->GetResourceID(hdrColorImageIndex);
-        vke_ds::id32_t depthAttachmentResourceID = blackboard["depthAttachment"];
+        synmer::ds::id32_t hdrColorResourceID = hdrColorManager->GetResourceID(hdrColorImageIndex);
+        synmer::ds::id32_t depthAttachmentResourceID = blackboard["depthAttachment"];
 
-        vke_ds::id32_t skyOutColorResourceNodeID = frameGraph.AllocResourceNode("skyOutHDRColor", hdrColorResourceID);
-        vke_ds::id32_t skyTaskNodeID = frameGraph.AllocTaskNode("skybox render", RENDER_TASK,
-                                                                std::bind(&SkyboxRenderer::Render, this,
-                                                                          std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
+        synmer::ds::id32_t skyOutColorResourceNodeID = frameGraph.AllocResourceNode("skyOutHDRColor", hdrColorResourceID);
+        synmer::ds::id32_t skyTaskNodeID = frameGraph.AllocTaskNode("skybox render", RENDER_TASK,
+                                                                    std::bind(&SkyboxRenderer::Render, this,
+                                                                              std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
         frameGraph.AddTaskNodeResourceRef(skyTaskNodeID, hdrColorManager->GetResourceNodeID(hdrColorImageIndex), skyOutColorResourceNodeID,
                                           VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
                                           VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
@@ -118,8 +118,8 @@ namespace vke_render
 
     void SkyboxRenderer::initResources()
     {
-        auto skyboxMaterialResult = vke_common::AssetManager::LoadMaterial(vke_common::BUILTIN_MATERIAL_SKYBOX_ID);
-        VKE_FATAL_IF(!skyboxMaterialResult, "{}", skyboxMaterialResult.error())
+        auto skyboxMaterialResult = synmer::common::AssetManager::LoadMaterial(synmer::common::BUILTIN_MATERIAL_SKYBOX_ID);
+        SYNMER_FATAL_IF(!skyboxMaterialResult, "{}", skyboxMaterialResult.error())
         skyboxMaterial = std::move(*skyboxMaterialResult);
         // skybox mesh
         std::vector<uint32_t> indices;
@@ -142,23 +142,23 @@ namespace vke_render
         {
             // layout (std430, set = 1, binding = 0) uniform UBO { AtmosphereParameter parameters; };
             VkDescriptorBufferInfo bufferInfo = skyboxManager->GetAtmosphereParamBuffer()->GetDescriptorBufferInfo();
-            vke_render::ConstructDescriptorSetWrite(descriptorWrites[0], skyBoxDescriptorSets[i], 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfo);
+            synmer::render::ConstructDescriptorSetWrite(descriptorWrites[0], skyBoxDescriptorSets[i], 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfo);
             Texture2D *transmittanceLUT = skyboxManager->GetTransmittanceLUT();
             VkDescriptorImageInfo transmittanceInfo{
                 transmittanceLUT->textureSampler,
                 transmittanceLUT->textureImageView,
                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-            vke_render::ConstructDescriptorSetWrite(descriptorWrites[1], skyBoxDescriptorSets[i], 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &transmittanceInfo);
+            synmer::render::ConstructDescriptorSetWrite(descriptorWrites[1], skyBoxDescriptorSets[i], 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &transmittanceInfo);
             Texture2D *scatteringLUT = skyboxManager->GetScatteringLUT();
             VkDescriptorImageInfo scatteringInfo{
                 scatteringLUT->textureSampler,
                 scatteringLUT->textureImageView,
                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-            vke_render::ConstructDescriptorSetWrite(descriptorWrites[2], skyBoxDescriptorSets[i], 2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &scatteringInfo);
+            synmer::render::ConstructDescriptorSetWrite(descriptorWrites[2], skyBoxDescriptorSets[i], 2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &scatteringInfo);
             // layout(set = 1, binding = 3) uniform samplerCube skyViewLUT;
             CubeMap *skyLUT = skyboxManager->GetSkyLUT(i);
             VkDescriptorImageInfo imageInfo1{skyLUT->sampler, skyLUT->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-            vke_render::ConstructDescriptorSetWrite(descriptorWrites[3], skyBoxDescriptorSets[i], 3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &imageInfo1);
+            synmer::render::ConstructDescriptorSetWrite(descriptorWrites[3], skyBoxDescriptorSets[i], 3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &imageInfo1);
             vkUpdateDescriptorSets(globalLogicalDevice, descriptorWrites.size(), descriptorWrites.data(), 0, nullptr);
         }
     }

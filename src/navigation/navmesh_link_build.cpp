@@ -2,7 +2,7 @@
 #include <DetourNavMeshBuilder.h>
 #include <DetourNavMesh.h>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
     void NavLinkBuildData::Apply(dtNavMeshCreateParams &params, const std::vector<NavOffMeshLink> &links)
     {

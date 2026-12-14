@@ -2,13 +2,13 @@
 #include <editor/builtin_assets.hpp>
 #include <asset/asset_manager.hpp>
 
-namespace vke_editor
+namespace synmer::editor
 {
-    GizmoRenderer::GizmoRenderer(vke_render::RenderContext *ctx)
+    GizmoRenderer::GizmoRenderer(synmer::render::RenderContext *ctx)
         : context(ctx)
     {
-        auto shaderResult = vke_common::AssetManager::LoadVertFragShaderUnique(BUILTIN_VFSHADER_GIZMO_ID);
-        VKE_FATAL_IF(!shaderResult, "{}", shaderResult.error())
+        auto shaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(BUILTIN_VFSHADER_GIZMO_ID);
+        SYNMER_FATAL_IF(!shaderResult, "{}", shaderResult.error())
         shader = std::move(*shaderResult);
         createGraphicsPipeline();
     }
@@ -58,7 +58,7 @@ namespace vke_editor
         pipelineInfo.pColorBlendState = &blendState;
 
         static const std::vector<uint32_t> vertexAttrSizes = {sizeof(glm::vec3)};
-        pipeline = std::make_unique<vke_render::GraphicsPipeline>(
+        pipeline = std::make_unique<synmer::render::GraphicsPipeline>(
             shader, vertexAttrSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
     }
 
@@ -70,7 +70,7 @@ namespace vke_editor
         auto &buf = vertexBuffers[currentFrame];
         if (!buf || buf->bufferSize < neededBytes)
         {
-            buf = std::make_unique<vke_render::HostCoherentBuffer>(
+            buf = std::make_unique<synmer::render::HostCoherentBuffer>(
                 neededBytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
         }
 

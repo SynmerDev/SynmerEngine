@@ -8,7 +8,7 @@
 #include <render/render_config.hpp>
 #include <reflect/reflect.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     REFLECT_STRUCT(GameConfig)
     {
@@ -26,8 +26,8 @@ namespace vke_common
         REFLECT_FIELD(std::string, defaultScenePath);
         REFLECT_FIELD(std::string, gameScriptPath);
         REFLECT_FIELD(std::string, gameScriptTypeInfoPath);
-        vke_physics::PhysicsConfig physicsConfig;
-        vke_render::RenderConfig renderConfig;
+        synmer::physics::PhysicsConfig physicsConfig;
+        synmer::render::RenderConfig renderConfig;
         nlohmann::json sourceJSON;
 
         static Result<void> ValidateJSON(const nlohmann::json &json)
@@ -40,10 +40,10 @@ namespace vke_common
                 if (json.contains(field) && json[field] == 0)
                     return std::unexpected(std::string(field) + " must be positive");
             if (json.contains("physicsConfig"))
-                if (auto result = vke_physics::PhysicsConfig::ValidateJSON(json["physicsConfig"]); !result)
+                if (auto result = synmer::physics::PhysicsConfig::ValidateJSON(json["physicsConfig"]); !result)
                     return std::unexpected("physicsConfig: " + result.error());
             if (json.contains("renderConfig"))
-                if (auto result = vke_render::RenderConfig::ValidateJSON(json["renderConfig"]); !result)
+                if (auto result = synmer::render::RenderConfig::ValidateJSON(json["renderConfig"]); !result)
                     return std::unexpected("renderConfig: " + result.error());
             return {};
         }
@@ -63,7 +63,7 @@ namespace vke_common
 
         static GameConfig *GetInstance()
         {
-            VKE_FATAL_IF(instance == nullptr, "GameConfig not initialized!")
+            SYNMER_FATAL_IF(instance == nullptr, "GameConfig not initialized!")
             return instance;
         }
 

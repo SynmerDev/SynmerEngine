@@ -1,6 +1,6 @@
 #include <engine_state.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     EngineStateManager *EngineStateManager::instance;
 }

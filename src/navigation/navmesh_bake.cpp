@@ -32,9 +32,9 @@
 #include <string>
 #include <math/glm_jolt.hpp>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
-    using vke_common::Result;
+    using synmer::common::Result;
 
     namespace
     {
@@ -45,9 +45,9 @@ namespace vke_navmesh
             {
                 const std::string message(msg, static_cast<size_t>(len));
                 if (category == RC_LOG_ERROR)
-                    VKE_LOG_ERROR("[recast] {}", message)
+                    SYNMER_LOG_ERROR("[recast] {}", message)
                 else if (category == RC_LOG_WARNING)
-                    VKE_LOG_WARN("[recast] {}", message)
+                    SYNMER_LOG_WARN("[recast] {}", message)
             }
         };
 
@@ -75,14 +75,14 @@ namespace vke_navmesh
             std::vector<char> indices;
         };
 
-        void appendMeshTriangles(const vke_render::Mesh &mesh, const MeshGeometry &geometry,
+        void appendMeshTriangles(const synmer::render::Mesh &mesh, const MeshGeometry &geometry,
                                  const glm::mat4 &model, std::vector<glm::vec3> &triangles)
         {
             const bool mirrored = glm::determinant(model) < 0.0f;
             const uint64_t corners[3] = {0, mirrored ? 2u : 1u, mirrored ? 1u : 2u};
             const char *vertexData = geometry.vertices.data();
             const char *indexData = geometry.indices.data();
-            for (const vke_render::MeshInfo &info : mesh.infos)
+            for (const synmer::render::MeshInfo &info : mesh.infos)
             {
                 if (info.indexCnt < 3)
                     continue;
@@ -114,21 +114,21 @@ namespace vke_navmesh
             int triangleCount = 0;
             while ((triangleCount = shape.GetTrianglesNext(context, batchSize, vertices, nullptr)) > 0)
                 for (int vertex = 0; vertex < triangleCount * 3; ++vertex)
-                    triangles.push_back(vke_math::ToGlm(vertices[vertex]));
+                    triangles.push_back(synmer::math::ToGlm(vertices[vertex]));
         }
 
-        vke_render::AABB toAABB(const JPH::AABox &bounds)
+        synmer::render::AABB toAABB(const JPH::AABox &bounds)
         {
-            return {vke_math::ToGlm(bounds.mMin), vke_math::ToGlm(bounds.mMax)};
+            return {synmer::math::ToGlm(bounds.mMin), synmer::math::ToGlm(bounds.mMax)};
         }
     }
 
     static Result<NavMeshGeometry> collectNavMeshGeometry(
-        const vke_common::SceneManager &scene, entt::entity root, const vke_render::AABB &bounds,
+        const synmer::common::SceneManager &scene, entt::entity root, const synmer::render::AABB &bounds,
         bool collectSubtreeOnly, std::vector<entt::entity> &entities)
     {
         const entt::registry &registry = scene.registry;
-        if (!registry.valid(root) || !registry.all_of<vke_common::GameObject, vke_common::Transform>(root))
+        if (!registry.valid(root) || !registry.all_of<synmer::common::GameObject, synmer::common::Transform>(root))
             return std::unexpected("navmesh region requires GameObject and Transform");
 
         NavMeshGeometry result;
@@ -141,10 +141,10 @@ namespace vke_navmesh
             if (auto found = inheritedSurfaceInfos.find(entity); found != inheritedSurfaceInfos.end())
                 return found->second;
             NavSurfaceInfo surfaceInfo;
-            if (auto *component = registry.try_get<vke_component::NavMeshSurface>(entity))
+            if (auto *component = registry.try_get<synmer::component::NavMeshSurface>(entity))
                 surfaceInfo = {component->area, component->flags};
             else
-                surfaceInfo = self(self, registry.get<vke_common::Transform>(entity).parent);
+                surfaceInfo = self(self, registry.get<synmer::common::Transform>(entity).parent);
             inheritedSurfaceInfos.emplace(entity, surfaceInfo);
             return surfaceInfo;
         };
@@ -152,7 +152,7 @@ namespace vke_navmesh
         {
             result.surfaceInfos.resize(triangles.size() / 3, resolveSurfaceInfo(resolveSurfaceInfo, entity));
         };
-        std::unordered_map<const vke_render::Mesh *, MeshGeometry> meshGeometry;
+        std::unordered_map<const synmer::render::Mesh *, MeshGeometry> meshGeometry;
 
         auto collectEntities = [&](const auto &entities)
         {
@@ -161,18 +161,18 @@ namespace vke_navmesh
                 if (!registry.valid(entity) || scene.IsPendingDestroy(entity))
                     continue;
 
-                const vke_common::GameObject *object = registry.try_get<vke_common::GameObject>(entity);
-                const vke_common::Transform *transform = registry.try_get<vke_common::Transform>(entity);
+                const synmer::common::GameObject *object = registry.try_get<synmer::common::GameObject>(entity);
+                const synmer::common::Transform *transform = registry.try_get<synmer::common::Transform>(entity);
                 if (object == nullptr || transform == nullptr || !object->isStatic)
                     continue;
 
-                if (registry.all_of<vke_component::NavMeshObstacle>(entity))
+                if (registry.all_of<synmer::component::NavMeshObstacle>(entity))
                     continue;
 
-                const vke_component::RigidBody *rigidBody = registry.try_get<vke_component::RigidBody>(entity);
+                const synmer::component::RigidBody *rigidBody = registry.try_get<synmer::component::RigidBody>(entity);
                 if (rigidBody != nullptr && !rigidBody->bodyID.IsInvalid())
                 {
-                    JPH::BodyInterface &bodyInterface = vke_physics::PhysicsManager::GetBodyInterface();
+                    JPH::BodyInterface &bodyInterface = synmer::physics::PhysicsManager::GetBodyInterface();
                     if (bodyInterface.IsAdded(rigidBody->bodyID))
                     {
                         const JPH::TransformedShape shape = bodyInterface.GetTransformedShape(rigidBody->bodyID);
@@ -189,16 +189,16 @@ namespace vke_navmesh
                     }
                 }
 
-                const vke_component::RenderableObject *renderable =
-                    registry.try_get<vke_component::RenderableObject>(entity);
-                const vke_render::Mesh *mesh =
+                const synmer::component::RenderableObject *renderable =
+                    registry.try_get<synmer::component::RenderableObject>(entity);
+                const synmer::render::Mesh *mesh =
                     renderable != nullptr && renderable->renderUnit != nullptr
                         ? renderable->renderUnit->mesh.get()
                         : nullptr;
                 if (mesh == nullptr || mesh->infos.empty())
                 {
-                    const vke_component::SkeletonAnimator *animator =
-                        registry.try_get<vke_component::SkeletonAnimator>(entity);
+                    const synmer::component::SkeletonAnimator *animator =
+                        registry.try_get<synmer::component::SkeletonAnimator>(entity);
                     mesh = animator != nullptr && animator->renderUnit != nullptr
                                ? animator->renderUnit->mesh.get()
                                : nullptr;
@@ -226,7 +226,7 @@ namespace vke_navmesh
         }
         else
         {
-            collectEntities(registry.view<const vke_common::GameObject, const vke_common::Transform>());
+            collectEntities(registry.view<const synmer::common::GameObject, const synmer::common::Transform>());
         }
 
         if (triangles.empty())
@@ -235,17 +235,17 @@ namespace vke_navmesh
     }
 
     template <typename Entities>
-    static void collectLinks(const vke_common::SceneManager &scene, const Entities &entities,
-                             uint32_t navMeshId, const vke_render::AABB &bounds, std::vector<NavOffMeshLink> &links)
+    static void collectLinks(const synmer::common::SceneManager &scene, const Entities &entities,
+                             uint32_t navMeshId, const synmer::render::AABB &bounds, std::vector<NavOffMeshLink> &links)
     {
         for (const auto entity : entities)
         {
             if (scene.IsPendingDestroy(entity))
                 continue;
-            const auto *component = scene.registry.try_get<vke_component::NavMeshLink>(entity);
+            const auto *component = scene.registry.try_get<synmer::component::NavMeshLink>(entity);
             if (!component || component->data.navMeshId != navMeshId)
                 continue;
-            const auto &linkTransform = scene.registry.get<vke_common::Transform>(entity);
+            const auto &linkTransform = scene.registry.get<synmer::common::Transform>(entity);
             auto link = component->data.link;
             link.start = glm::vec3(linkTransform.model * glm::vec4(link.start, 1));
             link.end = glm::vec3(linkTransform.model * glm::vec4(link.end, 1));
@@ -478,7 +478,7 @@ namespace vke_navmesh
             dtFree(navData);
             tiles.push_back(std::move(tile));
 
-            VKE_LOG_DEBUG("Built navmesh tile {},{},{},{} bytes", tileX, tileY, 0, navDataSize)
+            SYNMER_LOG_DEBUG("Built navmesh tile {},{},{},{} bytes", tileX, tileY, 0, navDataSize)
         }
 
         if (tiles.empty())
@@ -661,24 +661,24 @@ namespace vke_navmesh
         return tiles;
     }
 
-    Result<NavMeshBakeResult> BakeNavMeshRegion(entt::entity regionEntity, vke_common::AssetHandle agentConfigHandle)
+    Result<NavMeshBakeResult> BakeNavMeshRegion(entt::entity regionEntity, synmer::common::AssetHandle agentConfigHandle)
     {
-        vke_common::SceneManager *scene = vke_common::SceneManager::GetInstance();
-        const vke_component::NavMeshRegion *region =
-            scene->registry.try_get<vke_component::NavMeshRegion>(regionEntity);
+        synmer::common::SceneManager *scene = synmer::common::SceneManager::GetInstance();
+        const synmer::component::NavMeshRegion *region =
+            scene->registry.try_get<synmer::component::NavMeshRegion>(regionEntity);
         if (region == nullptr)
             return std::unexpected("entity has no NavMeshRegion component");
-        const vke_common::Transform *transform = scene->registry.try_get<vke_common::Transform>(regionEntity);
+        const synmer::common::Transform *transform = scene->registry.try_get<synmer::common::Transform>(regionEntity);
         if (transform == nullptr)
             return std::unexpected("navmesh region requires Transform");
 
-        auto agentConfig = vke_common::AssetManager::LoadNavAgentConfig(agentConfigHandle);
+        auto agentConfig = synmer::common::AssetManager::LoadNavAgentConfig(agentConfigHandle);
         if (!agentConfig)
             return std::unexpected("agent config: " + agentConfig.error());
 
-        const vke_render::AABB localBounds{region->center - region->halfExtent,
+        const synmer::render::AABB localBounds{region->center - region->halfExtent,
                                            region->center + region->halfExtent};
-        const vke_render::AABB worldBounds = localBounds.TransformBounds(transform->model);
+        const synmer::render::AABB worldBounds = localBounds.TransformBounds(transform->model);
 
         NavMeshBakeResult result;
         result.navMeshId = region->navMeshId;
@@ -702,7 +702,7 @@ namespace vke_navmesh
         if (region->collectSubtreeOnly)
             collectLinks(*scene, subtree, region->navMeshId, worldBounds, triangles->links);
         else
-            collectLinks(*scene, scene->registry.view<vke_component::NavMeshLink, vke_common::Transform>(),
+            collectLinks(*scene, scene->registry.view<synmer::component::NavMeshLink, synmer::common::Transform>(),
                          region->navMeshId, worldBounds, triangles->links);
 
         auto tiles = BuildNavMeshTiles(*triangles, result.settings, **agentConfig, region->updatable);

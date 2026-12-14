@@ -4,46 +4,46 @@
 #include <algorithm>
 #include <string>
 
-namespace vke_editor
+namespace synmer::editor
 {
-    static std::string AudioClipDisplayName(vke_common::AssetHandle handle, const char *name)
+    static std::string AudioClipDisplayName(synmer::common::AssetHandle handle, const char *name)
     {
         if (handle == 0)
             return "0  <none>";
         return std::to_string(handle) + "  " + (name ? name : "<missing>");
     }
 
-    static void SetAudioClip(vke_component::AudioSource &source, vke_common::AssetHandle handle)
+    static void SetAudioClip(synmer::component::AudioSource &source, synmer::common::AssetHandle handle)
     {
-        std::shared_ptr<vke_audio::AudioClip> clip;
+        std::shared_ptr<synmer::audio::AudioClip> clip;
         if (handle != 0)
         {
-            auto loaded = vke_common::AssetManager::LoadAudioClip(handle);
+            auto loaded = synmer::common::AssetManager::LoadAudioClip(handle);
             if (!loaded)
             {
-                VKE_LOG_ERROR("Cannot set audio clip: {}", loaded.error())
+                SYNMER_LOG_ERROR("Cannot set audio clip: {}", loaded.error())
                 return;
             }
             clip = std::move(*loaded);
         }
         if (auto result = source.SetClip(std::move(clip)); !result)
-            VKE_LOG_ERROR("Cannot set audio clip: {}", result.error())
+            SYNMER_LOG_ERROR("Cannot set audio clip: {}", result.error())
     }
 
     void Editor::drawAudioSourceComponent()
     {
         if (selectedEntity == entt::null ||
-            !sceneManager->registry.all_of<vke_component::AudioSource>(selectedEntity))
+            !sceneManager->registry.all_of<synmer::component::AudioSource>(selectedEntity))
             return;
 
         if (!ImGui::TreeNodeEx("AudioSource", ImGuiTreeNodeFlags_DefaultOpen))
             return;
 
-        vke_component::AudioSource &source =
-            sceneManager->registry.get<vke_component::AudioSource>(selectedEntity);
-        const vke_common::AssetHandle clipHandle = source.clip ? source.clip->handle : 0;
-        const vke_common::AudioClipAsset *clipAsset =
-            ShowAssetReadResult(vke_common::AssetManager::GetAudioClipAssetReadOnly(clipHandle));
+        synmer::component::AudioSource &source =
+            sceneManager->registry.get<synmer::component::AudioSource>(selectedEntity);
+        const synmer::common::AssetHandle clipHandle = source.clip ? source.clip->handle : 0;
+        const synmer::common::AudioClipAsset *clipAsset =
+            ShowAssetReadResult(synmer::common::AssetManager::GetAudioClipAssetReadOnly(clipHandle));
         const std::string selectedClip =
             AudioClipDisplayName(clipHandle, clipAsset ? clipAsset->name.c_str() : nullptr);
 
@@ -52,8 +52,8 @@ namespace vke_editor
             if (ImGui::Selectable("0  <none>", clipHandle == 0))
                 SetAudioClip(source, 0);
 
-            ShowAssetIterationResult(vke_common::AssetManager::IterateAudioClipAsset(
-                [&](const vke_common::AudioClipAsset &asset)
+            ShowAssetIterationResult(synmer::common::AssetManager::IterateAudioClipAsset(
+                [&](const synmer::common::AudioClipAsset &asset)
                 {
                     const bool selected = asset.id == clipHandle;
                     const std::string label = std::to_string(asset.id) + "  " + asset.name;
@@ -133,14 +133,14 @@ namespace vke_editor
     void Editor::drawAudioListenerComponent()
     {
         if (selectedEntity == entt::null ||
-            !sceneManager->registry.all_of<vke_component::AudioListener>(selectedEntity))
+            !sceneManager->registry.all_of<synmer::component::AudioListener>(selectedEntity))
             return;
 
         if (!ImGui::TreeNodeEx("AudioListener", ImGuiTreeNodeFlags_DefaultOpen))
             return;
 
-        vke_component::AudioListener &listener =
-            sceneManager->registry.get<vke_component::AudioListener>(selectedEntity);
+        synmer::component::AudioListener &listener =
+            sceneManager->registry.get<synmer::component::AudioListener>(selectedEntity);
         ImGui::Checkbox("Enabled", &listener.enabled);
 
         ImGui::TreePop();

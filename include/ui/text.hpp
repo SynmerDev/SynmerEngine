@@ -11,7 +11,7 @@
 #include <string>
 #include <string_view>
 
-namespace vke_ui
+namespace synmer::ui
 {
     enum class TextHorizontalAlignment : int32_t
     {
@@ -34,7 +34,7 @@ namespace vke_ui
         bool wordWrap = false;
 
         bool operator==(const TextLayoutOptions &) const = default;
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             if (!std::isfinite(fontSize) || fontSize <= 0)
                 return std::unexpected("fontSize must be finite and positive");
@@ -50,12 +50,12 @@ namespace vke_ui
         std::string text;
         TextLayoutOptions layout;
         glm::vec4 color{1.0f};
-        vke_common::AssetRef<vke_render::Material> material;
-        vke_common::AssetRef<vke_common::Font> font{vke_common::BUILTIN_FONT_ARIAL_ID};
+        synmer::common::AssetRef<synmer::render::Material> material;
+        synmer::common::AssetRef<synmer::common::Font> font{synmer::common::BUILTIN_FONT_ARIAL_ID};
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             if (auto valid = Object(json).Strings({"text", "horizontalAlignment", "verticalAlignment"}).Numbers({"fontSize"}).Booleans({"wordWrap"}).Unsigneds({"material", "font"}).Vectors({"color"}, 4).Result(); !valid)
                 return valid;
             if (json.contains("horizontalAlignment") && json["horizontalAlignment"] != "left" &&
@@ -70,8 +70,8 @@ namespace vke_ui
         UITextData() = default;
         explicit UITextData(const nlohmann::json &json)
             : UINodeData(json), text(json.value("text", std::string())),
-              material(json.value("material", vke_common::AssetHandle{0})),
-              font(json.value("font", vke_common::BUILTIN_FONT_ARIAL_ID))
+              material(json.value("material", synmer::common::AssetHandle{0})),
+              font(json.value("font", synmer::common::BUILTIN_FONT_ARIAL_ID))
         {
             layout.fontSize = json.value("fontSize", 48.0f);
             layout.wordWrap = json.value("wordWrap", false);
@@ -87,7 +87,7 @@ namespace vke_ui
         UIType GetType() const override { return UIType::Text; }
         std::unique_ptr<UINodeData> Clone() const override { return std::make_unique<UITextData>(*this); }
 
-        vke_common::Result<void> Validate() const override
+        synmer::common::Result<void> Validate() const override
         {
             if (!isFiniteColor(color))
                 return std::unexpected("UI color must be finite");
@@ -96,18 +96,18 @@ namespace vke_ui
             return UINodeData::Validate();
         }
 
-        void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const override
+        void ConstructAssetLoadBatch(synmer::common::LoadBatch &batch) const override
         {
             if (material.Handle() != 0 && !material.Get())
-                batch[vke_common::ASSET_MATERIAL].insert(material.Handle());
+                batch[synmer::common::ASSET_MATERIAL].insert(material.Handle());
             if (!font.Get())
-                batch[vke_common::ASSET_FONT].insert(font.Handle());
+                batch[synmer::common::ASSET_FONT].insert(font.Handle());
             UINodeData::ConstructAssetLoadBatch(batch);
         }
 
-        vke_common::Result<void> ValidateAssets() const override
+        synmer::common::Result<void> ValidateAssets() const override
         {
-            using vke_common::AssetManager;
+            using synmer::common::AssetManager;
             if (material.Handle() != 0 && !material.Get())
                 if (auto result = AssetManager::ValidateMaterial(material.Handle()); !result)
                     return std::unexpected("material: " + result.error());
@@ -117,9 +117,9 @@ namespace vke_ui
             return UINodeData::ValidateAssets();
         }
 
-        vke_common::Result<void> LoadAssets() override
+        synmer::common::Result<void> LoadAssets() override
         {
-            using vke_common::AssetManager;
+            using synmer::common::AssetManager;
             if (material.Handle() != 0 && !material.Get())
             {
                 auto loaded = AssetManager::LoadMaterial(material.Handle());
@@ -137,7 +137,7 @@ namespace vke_ui
             return UINodeData::LoadAssets();
         }
 
-        vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded) override
+        synmer::common::Result<void> ResolveAssets(const synmer::common::BatchResult &loaded) override
         {
             if (material.Handle() != 0 && !material.Get())
                 material.Resolve(*loaded.materials.at(material.Handle()));
@@ -183,12 +183,12 @@ namespace vke_ui
         }
 
         void SetText(std::string_view newText);
-        vke_common::Result<void> SetFont(vke_common::AssetHandle handle);
-        vke_common::AssetHandle GetFont() const { return font->handle; }
-        vke_common::Result<void> SetLayoutOptions(const TextLayoutOptions &value);
+        synmer::common::Result<void> SetFont(synmer::common::AssetHandle handle);
+        synmer::common::AssetHandle GetFont() const { return font->handle; }
+        synmer::common::Result<void> SetLayoutOptions(const TextLayoutOptions &value);
         const TextLayoutOptions &GetLayoutOptions() const { return options; }
         glm::vec2 Measure() const;
-        vke_common::Result<glm::vec2> Measure(float maxWidth) const;
+        synmer::common::Result<glm::vec2> Measure(float maxWidth) const;
         glm::vec2 GetTextSize() const { return {layout.width, layout.height}; }
 
         void SetColor(const glm::vec4 &newColor)
@@ -200,7 +200,7 @@ namespace vke_ui
         glm::vec4 GetColor() const
         {
             return quadIDs.empty() ? glm::vec4(1.0f)
-                                   : vke_render::Renderer::GetQuadManager()->Get(quadIDs.front()).color;
+                                   : synmer::render::Renderer::GetQuadManager()->Get(quadIDs.front()).color;
         }
 
     private:
@@ -208,10 +208,10 @@ namespace vke_ui
         {
             uint32_t codepoint;
             float advance;
-            vke_common::Glyph glyph;
+            synmer::common::Glyph glyph;
         };
         std::string text;
-        std::shared_ptr<vke_common::Font> font;
+        std::shared_ptr<synmer::common::Font> font;
         TextLayoutOptions options;
         std::vector<Character> characters;
         TextLayout layout;

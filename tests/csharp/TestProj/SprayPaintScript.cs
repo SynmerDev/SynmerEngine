@@ -1,6 +1,6 @@
 using System;
 using System.Numerics;
-using vkEngine.EngineCore;
+using Synmer.EngineCore;
 
 namespace TestProj;
 

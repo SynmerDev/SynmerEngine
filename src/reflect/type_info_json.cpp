@@ -11,7 +11,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     namespace
     {

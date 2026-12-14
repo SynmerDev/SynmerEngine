@@ -8,7 +8,7 @@
 #include <render/texture.hpp>
 #include <array>
 
-namespace vke_render
+namespace synmer::render
 {
     struct AtmospherePushConstants
     {
@@ -28,7 +28,7 @@ namespace vke_render
         }
 
         void ConstructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID)
         {
             constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
@@ -83,7 +83,7 @@ namespace vke_render
         VkDescriptorSet skyIBLDescriptorSets[MAX_FRAMES_IN_FLIGHT];
 
         void constructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void initResources();
         void createDescriptorSet();

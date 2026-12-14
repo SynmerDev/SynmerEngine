@@ -5,13 +5,13 @@
 #include <unordered_set>
 #include <vector>
 
-namespace vke_anim
+namespace synmer::anim
 {
     struct SkeletonSocketData
     {
         std::string name;
         std::string bone;
-        vke_common::TransformData transform;
+        synmer::common::TransformData transform;
 
         SkeletonSocketData() = default;
         SkeletonSocketData(const nlohmann::json &json)
@@ -25,14 +25,14 @@ namespace vke_anim
             return {{"name", name}, {"bone", bone}, {"transform", transform.ToJSON()}};
         }
 
-        static vke_common::Result<void> ValidateList(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateList(const nlohmann::json &json)
         {
             if (!json.is_array())
                 return std::unexpected("sockets must be an array");
             std::unordered_set<std::string> names;
             for (const auto &socket : json)
             {
-                auto valid = vke_common::json_validation::Object(socket).Require({"name", "bone", "transform"}).Strings({"name", "bone"}).Result();
+                auto valid = synmer::common::json_validation::Object(socket).Require({"name", "bone", "transform"}).Strings({"name", "bone"}).Result();
                 if (!valid)
                     return valid;
                 const auto name = socket["name"].get<std::string>();
@@ -40,9 +40,9 @@ namespace vke_anim
                     return std::unexpected("socket name and bone must be nonempty");
                 if (!names.insert(name).second)
                     return std::unexpected("duplicate socket name: " + name);
-                if (auto result = vke_common::TransformData::ValidateJSON(socket["transform"]); !result)
+                if (auto result = synmer::common::TransformData::ValidateJSON(socket["transform"]); !result)
                     return std::unexpected("socket " + name + ": " + result.error());
-                if (auto result = vke_common::TransformData(socket["transform"]).Validate(); !result)
+                if (auto result = synmer::common::TransformData(socket["transform"]).Validate(); !result)
                     return std::unexpected("socket " + name + ": " + result.error());
             }
             return {};

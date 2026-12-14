@@ -6,11 +6,11 @@
 #include <algorithm>
 #include <span>
 
-namespace vke_common
+namespace synmer::common
 {
     AssetManager *AssetManager::instance = nullptr;
 
-    extern const std::vector<vke_render::Vertex> planeVertices;
+    extern const std::vector<synmer::render::Vertex> planeVertices;
     extern const std::vector<uint32_t> planeIndices;
 
     AssetManager *AssetManager::Init(std::unique_ptr<AssetDBBase> &&db)
@@ -18,9 +18,9 @@ namespace vke_common
         auto *manager = new AssetManager();
         manager->assetDB = std::move(db);
         auto result = manager->assetDB->Init();
-        VKE_FATAL_IF(!result, "Cannot initialize asset database: {}", result.error())
+        SYNMER_FATAL_IF(!result, "Cannot initialize asset database: {}", result.error())
         result = manager->initBuiltinAssets();
-        VKE_FATAL_IF(!result, "Cannot initialize builtin assets: {}", result.error())
+        SYNMER_FATAL_IF(!result, "Cannot initialize builtin assets: {}", result.error())
         instance = manager;
         return manager;
     }
@@ -35,9 +35,9 @@ namespace vke_common
         if (auto result = builtinAssets->Init(); !result)
             return result;
         MeshAsset plane(BUILTIN_MESH_PLANE_ID, "Plane", "");
-        plane.val = std::make_shared<vke_render::Mesh>(BUILTIN_MESH_PLANE_ID,
-                                                       std::span<const vke_render::Vertex>(planeVertices),
-                                                       std::span<const uint32_t>(planeIndices));
+        plane.val = std::make_shared<synmer::render::Mesh>(BUILTIN_MESH_PLANE_ID,
+                                                           std::span<const synmer::render::Vertex>(planeVertices),
+                                                           std::span<const uint32_t>(planeIndices));
         plane.loadState = AssetLoadState::Loaded;
         builtinAssets->SetMeshAsset(std::move(plane));
         PhysicsShapeAsset shape;
@@ -47,7 +47,7 @@ namespace vke_common
         PhysicsShapeAsset capsule;
         capsule.id = BUILTIN_PHYSICS_SHAPE_CAPSULE_ID;
         capsule.name = "Capsule";
-        capsule.shape.type = vke_physics::PHYSICS_SHAPE_CAPSULE;
+        capsule.shape.type = synmer::physics::PHYSICS_SHAPE_CAPSULE;
         builtinAssets->SetPhysicsShapeAsset(std::move(capsule));
         return {};
     }
@@ -81,9 +81,9 @@ namespace vke_common
         return found;                                                                                \
     }
 
-#define VKE_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) AM_GET_IMPL(tp)
-    VKE_ASSET_TYPES(VKE_DECLARE_ASSET)
-#undef VKE_DECLARE_ASSET
+#define SYNMER_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) AM_GET_IMPL(tp)
+    SYNMER_ASSET_TYPES(SYNMER_DECLARE_ASSET)
+#undef SYNMER_DECLARE_ASSET
 
 #undef AM_GET_IMPL
 
@@ -95,9 +95,9 @@ namespace vke_common
         return instance->assetDB->Iterate##tp(op);                             \
     }
 
-#define VKE_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) AM_ITERATE_IMPL(tp)
-    VKE_ASSET_TYPES(VKE_DECLARE_ASSET)
-#undef VKE_DECLARE_ASSET
+#define SYNMER_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) AM_ITERATE_IMPL(tp)
+    SYNMER_ASSET_TYPES(SYNMER_DECLARE_ASSET)
+#undef SYNMER_DECLARE_ASSET
 
 #undef AM_ITERATE_IMPL
 };

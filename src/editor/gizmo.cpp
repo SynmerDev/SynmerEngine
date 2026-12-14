@@ -17,9 +17,9 @@
 #undef far
 #endif
 
-namespace vke_editor
+namespace synmer::editor
 {
-    void appendFrustumLines(const vke_render::CameraInfo &camera, std::vector<glm::vec3> &lines)
+    void appendFrustumLines(const synmer::render::CameraInfo &camera, std::vector<glm::vec3> &lines)
     {
         const float tangent = glm::tan(camera.fov * 0.5f);
         std::array<glm::vec3, 8> corners;
@@ -64,13 +64,13 @@ namespace vke_editor
         }
     }
 
-    void extractNavMeshLinkLines(const vke_common::SceneManager &scene, entt::entity entity,
+    void extractNavMeshLinkLines(const synmer::common::SceneManager &scene, entt::entity entity,
                                  std::vector<glm::vec3> &lines)
     {
         if (entity == entt::null || scene.IsPendingDestroy(entity))
             return;
-        const auto *component = scene.registry.try_get<vke_component::NavMeshLink>(entity);
-        const auto *transform = scene.registry.try_get<vke_common::Transform>(entity);
+        const auto *component = scene.registry.try_get<synmer::component::NavMeshLink>(entity);
+        const auto *transform = scene.registry.try_get<synmer::common::Transform>(entity);
         if (!component || !transform)
             return;
         const auto &link = component->data.link;
@@ -90,11 +90,11 @@ namespace vke_editor
             lines.insert(lines.end(), {start, start + arrow + side, start, start + arrow - side});
     }
 
-    void extractDecalLines(const vke_common::SceneManager &scene, entt::entity entity, std::vector<glm::vec3> &lines)
+    void extractDecalLines(const synmer::common::SceneManager &scene, entt::entity entity, std::vector<glm::vec3> &lines)
     {
-        if (entity == entt::null || scene.IsPendingDestroy(entity) || !scene.registry.all_of<vke_component::Decal>(entity))
+        if (entity == entt::null || scene.IsPendingDestroy(entity) || !scene.registry.all_of<synmer::component::Decal>(entity))
             return;
-        const auto &model = scene.registry.get<vke_common::Transform>(entity).model;
+        const auto &model = scene.registry.get<synmer::common::Transform>(entity).model;
         glm::vec3 corners[8];
         for (uint32_t i = 0; i < 8; ++i)
             corners[i] = glm::vec3(model * glm::vec4((i & 1) ? 0.5f : -0.5f,
@@ -109,15 +109,15 @@ namespace vke_editor
             lines.push_back(glm::vec3(model * glm::vec4(point, 1)));
     }
 
-    void extractLightLines(const vke_common::SceneManager &scene, const vke_render::LightManager &lights,
+    void extractLightLines(const synmer::common::SceneManager &scene, const synmer::render::LightManager &lights,
                            entt::entity entity, std::vector<glm::vec3> &lines)
     {
         if (entity == entt::null || scene.IsPendingDestroy(entity))
             return;
-        if (lights.HasLight<vke_render::DirectionalLight>(entity))
+        if (lights.HasLight<synmer::render::DirectionalLight>(entity))
         {
-            const auto &light = lights.GetLightWithoutCheckByEntity<vke_render::DirectionalLight>(entity);
-            const auto position = scene.registry.get<vke_common::Transform>(entity).GetGlobalPosition();
+            const auto &light = lights.GetLightWithoutCheckByEntity<synmer::render::DirectionalLight>(entity);
+            const auto position = scene.registry.get<synmer::common::Transform>(entity).GetGlobalPosition();
             const glm::vec3 direction(light.direction);
             const auto u = perpendicular(direction);
             const auto v = glm::cross(direction, u);
@@ -126,9 +126,9 @@ namespace vke_editor
             lines.insert(lines.end(), {position, tip, tip, base + u * 0.2f, tip, base - u * 0.2f,
                                        tip, base + v * 0.2f, tip, base - v * 0.2f});
         }
-        if (lights.HasLight<vke_render::PointLight>(entity))
+        if (lights.HasLight<synmer::render::PointLight>(entity))
         {
-            const auto &light = lights.GetLightWithoutCheckByEntity<vke_render::PointLight>(entity);
+            const auto &light = lights.GetLightWithoutCheckByEntity<synmer::render::PointLight>(entity);
             const glm::vec3 position(light.positionWithRadius);
             const float radius = light.positionWithRadius.w;
             if (radius > 0.0f)
@@ -139,9 +139,9 @@ namespace vke_editor
                 appendCircle(position, y, z, lines);
             }
         }
-        if (lights.HasLight<vke_render::SpotLight>(entity))
+        if (lights.HasLight<synmer::render::SpotLight>(entity))
         {
-            const auto &light = lights.GetLightWithoutCheckByEntity<vke_render::SpotLight>(entity);
+            const auto &light = lights.GetLightWithoutCheckByEntity<synmer::render::SpotLight>(entity);
             const float radius = light.positionWithRadius.w;
             if (radius <= 0.0f)
                 return;
@@ -175,7 +175,7 @@ namespace vke_editor
         }
     }
 
-    void extractCollisionLines(const vke_common::SceneManager &scene, entt::entity entity, std::vector<glm::vec3> &outVertices)
+    void extractCollisionLines(const synmer::common::SceneManager &scene, entt::entity entity, std::vector<glm::vec3> &outVertices)
     {
         outVertices.clear();
 
@@ -184,8 +184,8 @@ namespace vke_editor
 
         JPH::BodyID bodyID;
 
-        auto *rigidBody = scene.registry.try_get<vke_component::RigidBody>(entity);
-        auto *sensor = scene.registry.try_get<vke_component::Sensor>(entity);
+        auto *rigidBody = scene.registry.try_get<synmer::component::RigidBody>(entity);
+        auto *sensor = scene.registry.try_get<synmer::component::Sensor>(entity);
 
         if (rigidBody && !rigidBody->bodyID.IsInvalid())
         {
@@ -200,7 +200,7 @@ namespace vke_editor
             return;
         }
 
-        JPH::BodyInterface &bodyInterface = vke_physics::PhysicsManager::GetBodyInterface();
+        JPH::BodyInterface &bodyInterface = synmer::physics::PhysicsManager::GetBodyInterface();
         if (!bodyInterface.IsAdded(bodyID))
             return;
 
@@ -225,9 +225,9 @@ namespace vke_editor
                 {
                     for (int t = 0; t < numTriangles; t++)
                     {
-                        const auto v0 = vke_math::ToGlm(triangleVerts[t * 3 + 0]);
-                        const auto v1 = vke_math::ToGlm(triangleVerts[t * 3 + 1]);
-                        const auto v2 = vke_math::ToGlm(triangleVerts[t * 3 + 2]);
+                        const auto v0 = synmer::math::ToGlm(triangleVerts[t * 3 + 0]);
+                        const auto v1 = synmer::math::ToGlm(triangleVerts[t * 3 + 1]);
+                        const auto v2 = synmer::math::ToGlm(triangleVerts[t * 3 + 2]);
 
                         outVertices.push_back(v0);
                         outVertices.push_back(v1);

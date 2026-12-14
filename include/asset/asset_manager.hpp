@@ -14,7 +14,7 @@
 #include <condition_variable>
 #include <thread>
 
-namespace vke_common
+namespace synmer::common
 {
 #define AM_GET_FUNC(tp)                          \
     static Result<tp *> Get##tp(AssetHandle id); \
@@ -47,7 +47,7 @@ namespace vke_common
     public:
         static AssetManager *GetInstance()
         {
-            VKE_FATAL_IF(instance == nullptr, "AssetManager not initialized!")
+            SYNMER_FATAL_IF(instance == nullptr, "AssetManager not initialized!")
             return instance;
         }
 
@@ -69,38 +69,38 @@ namespace vke_common
         static AssetDBBase *GetAssetDB() { return instance->assetDB.get(); }
         static AssetDBBase *GetBuiltinAssets() { return instance->builtinAssets.get(); }
 
-#define VKE_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) AM_OP_FUNCS(tp)
-        VKE_ASSET_TYPES(VKE_DECLARE_ASSET)
-#undef VKE_DECLARE_ASSET
+#define SYNMER_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) AM_OP_FUNCS(tp)
+        SYNMER_ASSET_TYPES(SYNMER_DECLARE_ASSET)
+#undef SYNMER_DECLARE_ASSET
 
-        static Result<std::unique_ptr<vke_render::Texture2D>> LoadTexture2DUnique(const AssetHandle hdl);
-        static Result<std::unique_ptr<vke_render::Mesh>> LoadMeshUnique(const AssetHandle hdl);
-        static Result<std::unique_ptr<vke_render::ShaderModuleSet>> LoadVertFragShaderUnique(const AssetHandle hdl);
-        static Result<std::unique_ptr<vke_render::ShaderModuleSet>> LoadComputeShaderUnique(const AssetHandle hdl);
-        static Result<std::unique_ptr<vke_render::Material>> LoadMaterialUnique(const AssetHandle hdl);
-        static Result<std::unique_ptr<vke_anim::Skeleton>> LoadSkeletonUnique(const AssetHandle hdl);
-        static Result<std::unique_ptr<vke_anim::Animation>> LoadAnimationUnique(const AssetHandle hdl);
-        static Result<std::unique_ptr<vke_common::Font>> LoadFontUnique(const AssetHandle hdl);
-        static Result<std::unique_ptr<vke_audio::AudioClip>> LoadAudioClipUnique(const AssetHandle hdl);
-        static Result<std::unique_ptr<vke_navmesh::NavAgentConfig>> LoadNavAgentConfigUnique(const AssetHandle hdl);
-        static Result<std::unique_ptr<vke_navmesh::NavMeshTilesData>> LoadNavMeshTilesUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<synmer::render::Texture2D>> LoadTexture2DUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<synmer::render::Mesh>> LoadMeshUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<synmer::render::ShaderModuleSet>> LoadVertFragShaderUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<synmer::render::ShaderModuleSet>> LoadComputeShaderUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<synmer::render::Material>> LoadMaterialUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<synmer::anim::Skeleton>> LoadSkeletonUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<synmer::anim::Animation>> LoadAnimationUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<synmer::common::Font>> LoadFontUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<synmer::audio::AudioClip>> LoadAudioClipUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<synmer::navmesh::NavAgentConfig>> LoadNavAgentConfigUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<synmer::navmesh::NavMeshTilesData>> LoadNavMeshTilesUnique(const AssetHandle hdl);
 
-#define VKE_ASSET_LOAD_API(numericId, typeId, tp, label, cache, suffix, table, loader, field) \
-    static Result<decltype(tp::val)> Load##loader(AssetHandle handle);                        \
-    static Result<void> AsyncLoad##loader(AssetHandle handle);                                \
-    static Result<decltype(tp::val)> WaitAsyncLoad##loader(AssetHandle handle);               \
+#define SYNMER_ASSET_LOAD_API(numericId, typeId, tp, label, cache, suffix, table, loader, field) \
+    static Result<decltype(tp::val)> Load##loader(AssetHandle handle);                           \
+    static Result<void> AsyncLoad##loader(AssetHandle handle);                                   \
+    static Result<decltype(tp::val)> WaitAsyncLoad##loader(AssetHandle handle);                  \
     static Result<void> CancelAsyncLoad##loader(AssetHandle handle, bool wait = false);
-        VKE_BATCH_ASSET_TYPES(VKE_ASSET_LOAD_API)
-#undef VKE_ASSET_LOAD_API
+        SYNMER_BATCH_ASSET_TYPES(SYNMER_ASSET_LOAD_API)
+#undef SYNMER_ASSET_LOAD_API
 
         static Result<void> AsyncBatchLoad(LoadBatch &batch);
         static BatchResult WaitAsyncBatchLoad(const LoadBatch &batch);
         static Result<void> CancelAsyncBatchLoad(const LoadBatch &batch, bool wait = false);
 
         // Preflight checks may read database metadata but do not load runtime resources.
-#define VKE_ASSET_VALIDATE_API(numericId, typeId, tp, label, cache, suffix, table, loader, field) static Result<void> Validate##loader(AssetHandle handle);
-        VKE_BATCH_ASSET_TYPES(VKE_ASSET_VALIDATE_API)
-#undef VKE_ASSET_VALIDATE_API
+#define SYNMER_ASSET_VALIDATE_API(numericId, typeId, tp, label, cache, suffix, table, loader, field) static Result<void> Validate##loader(AssetHandle handle);
+        SYNMER_BATCH_ASSET_TYPES(SYNMER_ASSET_VALIDATE_API)
+#undef SYNMER_ASSET_VALIDATE_API
 
         static Result<std::shared_ptr<const SceneData>> LoadSceneData(AssetHandle handle);
         static Result<std::shared_ptr<const SceneData>> ReloadSceneData(AssetHandle handle);
@@ -109,9 +109,9 @@ namespace vke_common
         static Result<void> PrepareSceneData(SceneData &data);
 
     private:
-#define VKE_ASSET_GET(numericId, typeId, tp, label, cache, suffix, table, loader, field) static Result<tp *> get##tp(AssetHandle id);
-        VKE_ASSET_TYPES(VKE_ASSET_GET)
-#undef VKE_ASSET_GET
+#define SYNMER_ASSET_GET(numericId, typeId, tp, label, cache, suffix, table, loader, field) static Result<tp *> get##tp(AssetHandle id);
+        SYNMER_ASSET_TYPES(SYNMER_ASSET_GET)
+#undef SYNMER_ASSET_GET
 
         template <typename A>
         static Result<A *> getAssetForLoad(Result<A *> found)
@@ -176,7 +176,7 @@ namespace vke_common
             return {};
         }
 
-        static Result<std::shared_ptr<vke_render::Material>> waitAsyncLoad(MaterialAsset &asset);
+        static Result<std::shared_ptr<synmer::render::Material>> waitAsyncLoad(MaterialAsset &asset);
 
         template <typename A>
         static Result<decltype(A::val)> waitAsyncLoad(A &asset)

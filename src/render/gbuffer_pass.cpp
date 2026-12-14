@@ -2,19 +2,19 @@
 #include <algorithm>
 #include <array>
 
-namespace vke_render
+namespace synmer::render
 {
     GBuffer *GBuffer::instance = nullptr;
 
     void GBufferPass::constructFrameGraph(FrameGraph &frameGraph,
-                                          std::map<std::string, vke_ds::id32_t> &blackboard,
+                                          std::map<std::string, synmer::ds::id32_t> &blackboard,
                                           ResourceNodeIDMap &currentResourceNodeID)
     {
         gbuffer->RegisterFrameGraphResources(frameGraph);
 
-        vke_ds::id32_t depthAttachmentResourceID = blackboard["depthAttachment"];
+        synmer::ds::id32_t depthAttachmentResourceID = blackboard["depthAttachment"];
 
-        vke_ds::id32_t depthAfterGBufferResourceNodeID = frameGraph.AllocResourceNode("depthAfterGBuffer", depthAttachmentResourceID);
+        synmer::ds::id32_t depthAfterGBufferResourceNodeID = frameGraph.AllocResourceNode("depthAfterGBuffer", depthAttachmentResourceID);
         gbufferTaskNodeID = frameGraph.AllocTaskNode("gbuffer pass", RENDER_TASK,
                                                      std::bind(&GBufferPass::Render, this,
                                                                std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
@@ -45,15 +45,15 @@ namespace vke_render
             currentResourceNodeID[gbuffer->GetResourceID(i)] = gbuffer->GetResourceNodeID(i);
     }
 
-    static const std::vector<uint32_t> noskinVertexAttributeSizes = {sizeof(vke_render::Vertex::pos), sizeof(vke_render::Vertex::normal),
-                                                                     sizeof(vke_render::Vertex::tangent), sizeof(vke_render::Vertex::texCoord)};
+    static const std::vector<uint32_t> noskinVertexAttributeSizes = {sizeof(synmer::render::Vertex::pos), sizeof(synmer::render::Vertex::normal),
+                                                                     sizeof(synmer::render::Vertex::tangent), sizeof(synmer::render::Vertex::texCoord)};
     static const std::vector<uint32_t> skinVertexAttributeSizes = {
-        sizeof(vke_render::SkinVertex::pos),
-        sizeof(vke_render::SkinVertex::normal),
-        sizeof(vke_render::SkinVertex::tangent),
-        sizeof(vke_render::SkinVertex::texCoord),
-        sizeof(vke_render::SkinVertex::weights),
-        sizeof(vke_render::SkinVertex::jointIDs),
+        sizeof(synmer::render::SkinVertex::pos),
+        sizeof(synmer::render::SkinVertex::normal),
+        sizeof(synmer::render::SkinVertex::tangent),
+        sizeof(synmer::render::SkinVertex::texCoord),
+        sizeof(synmer::render::SkinVertex::weights),
+        sizeof(synmer::render::SkinVertex::jointIDs),
     };
 
     void GBufferPass::createGraphicsPipeline(RenderInfo &renderInfo, bool isSkin)
@@ -175,8 +175,8 @@ namespace vke_render
         info.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
         info.bindingCount = 1;
         info.pBindings = &binding;
-        VKE_VK_CHECK(vkCreateDescriptorSetLayout(globalLogicalDevice, &info, nullptr, &previousModelDescriptorInfo.layout),
-                     "Failed to create GBuffer previous model descriptor layout!")
+        SYNMER_VK_CHECK(vkCreateDescriptorSetLayout(globalLogicalDevice, &info, nullptr, &previousModelDescriptorInfo.layout),
+                        "Failed to create GBuffer previous model descriptor layout!")
         previousModelDescriptorInfo.AddCnt(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1);
         for (auto &set : previousModelDescriptorSets)
             set = VulkanResourceManager::AllocateDescriptorSet(previousModelDescriptorInfo);

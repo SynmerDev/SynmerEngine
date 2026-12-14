@@ -3,11 +3,11 @@
 #include <algorithm>
 #include <functional>
 
-namespace vke_editor
+namespace synmer::editor
 {
     namespace
     {
-        using namespace vke_common;
+        using namespace synmer::common;
         // Commit after drawing so a resized buffer cannot invalidate views that
         // are still being traversed by this frame's widgets.
         using PendingEdit = std::function<ValueViewResult<void>()>;
@@ -127,7 +127,7 @@ namespace vke_editor
 
     void Editor::drawScriptComponents()
     {
-        auto scripts = vke_common::ScriptManager::GetScriptList(selectedEntity);
+        auto scripts = synmer::common::ScriptManager::GetScriptList(selectedEntity);
         if (!scripts)
         {
             ImGui::TextWrapped("Cannot list scripts: %s", scripts.error().c_str());
@@ -146,21 +146,21 @@ namespace vke_editor
                 continue;
             }
 
-            auto data = vke_common::ScriptManager::GetScriptData(selectedEntity, scriptClassName);
+            auto data = synmer::common::ScriptManager::GetScriptData(selectedEntity, scriptClassName);
             if (!data)
             {
                 ImGui::TextWrapped("Cannot export %s: %s", className, data.error().c_str());
             }
             else
             {
-                const auto type = vke_common::ScriptManager::GetInstance()->FindTypeInfo(className);
-                auto editor = vke_common::ValueEditor::Parse(type, *data);
+                const auto type = synmer::common::ScriptManager::GetInstance()->FindTypeInfo(className);
+                auto editor = synmer::common::ValueEditor::Parse(type, *data);
                 if (!editor)
                 {
                     ImGui::TextWrapped("Cannot read %s: %s", className,
-                                       vke_common::ToString(editor.error().code).data());
+                                       synmer::common::ToString(editor.error().code).data());
                 }
-                else if (const auto *structure = type->GetIf<vke_common::StructTypeInfo>())
+                else if (const auto *structure = type->GetIf<synmer::common::StructTypeInfo>())
                 {
                     // Only expanded scripts have a binary draft; C# owns the state.
                     PendingEdit edit;
@@ -170,11 +170,11 @@ namespace vke_editor
                     {
                         if (auto result = edit(); !result)
                         {
-                            VKE_LOG_ERROR("Cannot edit {}: {}", className, vke_common::ToString(result.error().code));
+                            SYNMER_LOG_ERROR("Cannot edit {}: {}", className, synmer::common::ToString(result.error().code));
                         }
-                        else if (auto applied = vke_common::ScriptManager::SetScriptData(selectedEntity, scriptClassName, *data); !applied)
+                        else if (auto applied = synmer::common::ScriptManager::SetScriptData(selectedEntity, scriptClassName, *data); !applied)
                         {
-                            VKE_LOG_ERROR("Cannot edit {}: {}", className, applied.error());
+                            SYNMER_LOG_ERROR("Cannot edit {}: {}", className, applied.error());
                         }
                     }
                 }

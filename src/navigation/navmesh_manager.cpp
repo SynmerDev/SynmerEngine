@@ -9,9 +9,9 @@
 #include <cstring>
 #include <logger.hpp>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
-    using vke_common::Result;
+    using synmer::common::Result;
 
     NavMeshManager *NavMeshManager::instance = nullptr;
 
@@ -168,17 +168,17 @@ namespace vke_navmesh
         if (!refreshed)
         {
             auto detached = entry.detachObstacles();
-            VKE_FATAL_IF(!detached, "Cannot roll back navigation registration ({}): {}", refreshed.error(), detached.error())
+            SYNMER_FATAL_IF(!detached, "Cannot roll back navigation registration ({}): {}", refreshed.error(), detached.error())
             rollback();
             auto restored = entry.attachObstacles();
-            VKE_FATAL_IF(!restored, "Cannot restore navigation obstacles ({}): {}", refreshed.error(), restored.error())
+            SYNMER_FATAL_IF(!restored, "Cannot restore navigation obstacles ({}): {}", refreshed.error(), restored.error())
             return fail(refreshed.error().c_str());
         }
         entry.resources.emplace(resource, std::move(registration));
         return {};
     }
 
-    void NavMeshManager::Unregister(uint32_t id, vke_common::AssetHandle resource)
+    void NavMeshManager::Unregister(uint32_t id, synmer::common::AssetHandle resource)
     {
         auto it = meshes.find(id);
         if (it == meshes.end())
@@ -187,7 +187,7 @@ namespace vke_navmesh
         if (found == it->second.resources.end() || --found->second.users != 0)
             return;
         auto detached = it->second.detachObstacles();
-        VKE_FATAL_IF(!detached, "Cannot detach navigation obstacles during unregister: {}", detached.error())
+        SYNMER_FATAL_IF(!detached, "Cannot detach navigation obstacles during unregister: {}", detached.error())
         ++it->second.revision;
         it->second.removeTiles(found->second);
         it->second.resources.erase(found);
@@ -205,7 +205,7 @@ namespace vke_navmesh
         else
         {
             auto attached = it->second.attachObstacles();
-            VKE_FATAL_IF(!attached, "Cannot attach navigation obstacles during unregister: {}", attached.error())
+            SYNMER_FATAL_IF(!attached, "Cannot attach navigation obstacles during unregister: {}", attached.error())
         }
     }
 
@@ -247,7 +247,7 @@ namespace vke_navmesh
         if (auto attached = entry.attachObstacle(record); !attached)
         {
             auto removed = RemoveObstacle(id, handle);
-            VKE_FATAL_IF(!removed, "Cannot roll back navigation obstacle ({}): {}", attached.error(), removed.error())
+            SYNMER_FATAL_IF(!removed, "Cannot roll back navigation obstacle ({}): {}", attached.error(), removed.error())
             return std::unexpected(attached.error());
         }
         return handle;
@@ -268,7 +268,7 @@ namespace vke_navmesh
                 return std::unexpected("cannot remove tile cache obstacle");
             // Detour has consumed the removal; failed rebuilding cannot preserve the old mesh.
             auto rebuilt = entry.flushObstacles();
-            VKE_FATAL_IF(!rebuilt, "Cannot rebuild navigation after obstacle removal: {}", rebuilt.error())
+            SYNMER_FATAL_IF(!rebuilt, "Cannot rebuild navigation after obstacle removal: {}", rebuilt.error())
         }
         entry.obstacles.erase(found);
         if (entry.unused())
@@ -302,7 +302,7 @@ namespace vke_navmesh
         return {};
     }
 
-    const NavMeshState *NavMeshManager::GetAgentMesh(uint32_t id, vke_common::AssetHandle agent) const
+    const NavMeshState *NavMeshManager::GetAgentMesh(uint32_t id, synmer::common::AssetHandle agent) const
     {
         auto it = meshes.find(id);
         return it != meshes.end() && it->second.mesh && it->second.agent == agent ? &it->second : nullptr;

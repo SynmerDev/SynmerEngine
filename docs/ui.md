@@ -10,7 +10,7 @@ UI 系统负责 Canvas、节点层级、RectTransform 布局、文字、图片�
 
 ## Canvas 与 UI 节点
 
-`vke_component::Canvas` 是挂在场景实体上的组件，组件类型为 `ComponentType::Canvas`，拥有独立于实体 Transform 层级的 UI 树。UI 节点由 `unique_ptr<UIComponent>` 持有，父指针为非拥有引用。
+`synmer::component::Canvas` 是挂在场景实体上的组件，组件类型为 `ComponentType::Canvas`，拥有独立于实体 Transform 层级的 UI 树。UI 节点由 `unique_ptr<UIComponent>` 持有，父指针为非拥有引用。
 
 ```text
 Canvas（场景组件，拥有根节点列表）
@@ -25,7 +25,7 @@ UIComponent（节点基类）
       └─ UIButton
 ```
 
-`include/ui/` 下的节点类型、RectTransform 和节点数据属于 `vke_ui` 命名空间；`Canvas` 与 `CanvasData` 位于 `include/component/canvas.hpp`，属于 `vke_component` 命名空间。
+`include/ui/` 下的节点类型、RectTransform 和节点数据属于 `synmer::ui` 命名空间；`Canvas` 与 `CanvasData` 位于 `include/component/canvas.hpp`，属于 `synmer::component` 命名空间。
 
 节点类与对应的数据类型位于同一头文件：`ui.hpp` 定义基类与容器，`text.hpp`、`image.hpp`、`button.hpp` 分别定义文字、图片和按钮。`UIManager` 持有场景 registry 引用及悬停、按下目标，负责 Canvas 排序、布局调度和鼠标事件分发；Canvas 和节点保存布局状态。
 

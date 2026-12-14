@@ -1,11 +1,11 @@
 #include <render/frame_graph.hpp>
 #include <logger.hpp>
 #include <algorithm>
-#ifdef VKE_ENABLE_FRAME_GRAPH_PROFILING
+#ifdef SYNMER_ENABLE_FRAME_GRAPH_PROFILING
 #include <chrono>
 #endif
 
-namespace vke_render
+namespace synmer::render
 {
 
     void FrameGraph::init()
@@ -24,8 +24,8 @@ namespace vke_render
         for (int i = 1; i < TASK_TYPE_CNT - 1; i++)
             if (RenderEnvironment::HasQueue(QueueType(i)))
                 for (int j = 0; j < framesInFlight; j++)
-                    VKE_VK_CHECK(vkCreateFence(globalLogicalDevice, &fenceInfo, nullptr, &fences[i - 1][j]),
-                                 "Cannot create fence")
+                    SYNMER_VK_CHECK(vkCreateFence(globalLogicalDevice, &fenceInfo, nullptr, &fences[i - 1][j]),
+                                    "Cannot create fence")
 
         for (int i = 0; i < TASK_TYPE_CNT - 1; i++)
             if (RenderEnvironment::HasQueue(QueueType(i)))
@@ -37,7 +37,7 @@ namespace vke_render
         for (int j = 0; j < framesInFlight; j++)
             semaphorePools[j] = std::make_unique<SemaphorePool>();
 
-#ifdef VKE_ENABLE_FRAME_GRAPH_PROFILING
+#ifdef SYNMER_ENABLE_FRAME_GRAPH_PROFILING
         initProfiler();
 #endif
     }
@@ -80,14 +80,14 @@ namespace vke_render
 
     void FrameGraph::Compile()
     {
-        VKE_LOG_INFO("-------------------------- BEGIN COMPILE-----------------------")
+        SYNMER_LOG_INFO("-------------------------- BEGIN COMPILE-----------------------")
         orderedTasks.clear();
-        std::set<vke_ds::id32_t> visited;
-        std::queue<vke_ds::id32_t> taskQueue;
+        std::set<synmer::ds::id32_t> visited;
+        std::queue<synmer::ds::id32_t> taskQueue;
 
         // find valid tasks
 
-        VKE_LOG_INFO("task node cnt {}", taskNodes.size())
+        SYNMER_LOG_INFO("task node cnt {}", taskNodes.size())
 
         for (auto &kv : taskNodes)
         {
@@ -123,7 +123,7 @@ namespace vke_render
                 }
             }
         }
-        VKE_LOG_INFO("final out cnt {}", taskQueue.size())
+        SYNMER_LOG_INFO("final out cnt {}", taskQueue.size())
 
         while (!taskQueue.empty())
         {
@@ -137,7 +137,7 @@ namespace vke_render
                 if (ref.loadOp == VK_ATTACHMENT_LOAD_OP_LOAD)
                 {
                     ResourceNode &resourceNode = *resourceNodes[ref.inResourceNodeID];
-                    vke_ds::id32_t srcTaskID = resourceNode.srcTaskID;
+                    synmer::ds::id32_t srcTaskID = resourceNode.srcTaskID;
                     if (srcTaskID != 0)
                     {
                         ++node.indeg;
@@ -169,7 +169,7 @@ namespace vke_render
             {
                 if (ref.second.storeOp == VK_ATTACHMENT_STORE_OP_STORE)
                 {
-                    vke_ds::id32_t resourceNodeID = ref.second.outResourceNodeID;
+                    synmer::ds::id32_t resourceNodeID = ref.second.outResourceNodeID;
                     ResourceNode &resourceNode = *resourceNodes[resourceNodeID];
                     for (auto dstTaskID : resourceNode.dstTaskIDs)
                     {
@@ -213,7 +213,7 @@ namespace vke_render
         // construct last access
         for (int i = orderedTasks.size() - 1; i >= 0; --i)
         {
-            vke_ds::id32_t taskID = orderedTasks[i];
+            synmer::ds::id32_t taskID = orderedTasks[i];
             TaskNode &taskNode = *taskNodes[taskID];
             for (auto &[resourceID, ref] : taskNode.resourceRefs)
             {
@@ -250,7 +250,7 @@ namespace vke_render
                         continue;
                     if (resource->firstAccessTaskID == taskID) // transient first access must be RENDER/COMPUTE TASK
                     {
-                        VKE_FATAL_IF((taskNode.actualTaskType != RENDER_TASK) && (taskNode.actualTaskType != COMPUTE_TASK), "transient first access must be RENDER/COMPUTE TASK")
+                        SYNMER_FATAL_IF((taskNode.actualTaskType != RENDER_TASK) && (taskNode.actualTaskType != COMPUTE_TASK), "transient first access must be RENDER/COMPUTE TASK")
                         recreateTransientResource(resourceID, *resource, 0);
                         if (resource->resourceType == IMAGE_RESOURCE)
                         {
@@ -275,7 +275,7 @@ namespace vke_render
                     if (resource->lastAccessTaskID == taskID)
                     {
                         TransientMemoryAllocation &allocation = transientMemoryAllocationMap[resourceID];
-                        VKE_FATAL_IF(allocation.type != taskNode.actualTaskType, "transient resource must be de/allocated from the same queue")
+                        SYNMER_FATAL_IF(allocation.type != taskNode.actualTaskType, "transient resource must be de/allocated from the same queue")
                         transientMemorySimulator.PreDeallocMemory(allocation);
                     }
                 }
@@ -283,10 +283,10 @@ namespace vke_render
             transientMemoryUpdateCnt = framesInFlight;
         }
         needRecompile = false;
-        VKE_LOG_INFO("orderedTask cnt {}", orderedTasks.size())
+        SYNMER_LOG_INFO("orderedTask cnt {}", orderedTasks.size())
         for (auto taskID : orderedTasks)
-            VKE_LOG_INFO("task id {}", taskID)
-        VKE_LOG_INFO("-------------------------- END COMPILE-----------------------")
+            SYNMER_LOG_INFO("task id {}", taskID)
+        SYNMER_LOG_INFO("-------------------------- END COMPILE-----------------------")
     }
 
     void FrameGraph::cleanupTransientResource(RenderResource &resource)
@@ -326,27 +326,27 @@ namespace vke_render
             cleanupTransientResource(*resource);
     }
 
-    void FrameGraph::recreateTransientResource(const vke_ds::id32_t resourceID, RenderResource &resource, const uint32_t currentFrame)
+    void FrameGraph::recreateTransientResource(const synmer::ds::id32_t resourceID, RenderResource &resource, const uint32_t currentFrame)
     {
-        VKE_FATAL_IF(!resource.isTransient, "resource not transient")
+        SYNMER_FATAL_IF(!resource.isTransient, "resource not transient")
 
         if (resource.resourceType == IMAGE_RESOURCE)
         {
             ImageResource *imageResource = static_cast<ImageResource *>(&resource);
-            VKE_FATAL_IF(transientImageCreateInfos.find(resourceID) == transientImageCreateInfos.end(), "transient image create info not found")
+            SYNMER_FATAL_IF(transientImageCreateInfos.find(resourceID) == transientImageCreateInfos.end(), "transient image create info not found")
             if (imageResource->images[currentFrame] != VK_NULL_HANDLE)
                 vkDestroyImage(globalLogicalDevice, imageResource->images[currentFrame], nullptr);
-            VKE_VK_CHECK(vkCreateImage(globalLogicalDevice, &transientImageCreateInfos[resourceID], nullptr, &imageResource->images[currentFrame]),
-                         "failed to create transient image!")
+            SYNMER_VK_CHECK(vkCreateImage(globalLogicalDevice, &transientImageCreateInfos[resourceID], nullptr, &imageResource->images[currentFrame]),
+                            "failed to create transient image!")
         }
         else
         {
             BufferResource *bufferResource = static_cast<BufferResource *>(&resource);
-            VKE_FATAL_IF(transientBufferCreateInfos.find(resourceID) == transientBufferCreateInfos.end(), "transient buffer create info not found")
+            SYNMER_FATAL_IF(transientBufferCreateInfos.find(resourceID) == transientBufferCreateInfos.end(), "transient buffer create info not found")
             if (bufferResource->buffers[currentFrame] != VK_NULL_HANDLE)
                 vkDestroyBuffer(globalLogicalDevice, bufferResource->buffers[currentFrame], nullptr);
-            VKE_VK_CHECK(vkCreateBuffer(globalLogicalDevice, &transientBufferCreateInfos[resourceID], nullptr, &bufferResource->buffers[currentFrame]),
-                         "failed to create transient buffer!")
+            SYNMER_VK_CHECK(vkCreateBuffer(globalLogicalDevice, &transientBufferCreateInfos[resourceID], nullptr, &bufferResource->buffers[currentFrame]),
+                            "failed to create transient buffer!")
         }
     }
 
@@ -416,7 +416,7 @@ namespace vke_render
                     layoutChanged = true;
                     // std::cout << "  FIRST IMAGE USE\n";
                     ImageResource *imageResource = (ImageResource *)resource.get();
-                    VKE_LOG_DEBUG("FIRST IMAGE USE {} {}", imageResource->name, (void *)(imageResource->GetCurrentImage(currentFrame, imageIndex)))
+                    SYNMER_LOG_DEBUG("FIRST IMAGE USE {} {}", imageResource->name, (void *)(imageResource->GetCurrentImage(currentFrame, imageIndex)))
                     imageMemoryBarriers.emplace_back();
                     VkImageMemoryBarrier2 &barrier = imageMemoryBarriers.back();
                     barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
@@ -445,11 +445,11 @@ namespace vke_render
             // std::cout << "PREVUSED TASK " << prevUsedTask.name << "\n";
             if (prevUsedTask.actualTaskType != taskNode.actualTaskType) // cross queue
             {
-                // VKE_LOG_DEBUG("CROSS QUEUE {} {}", (uint32_t)prevUsedRef.imageLayout, (uint32_t)ref.imageLayout)
+                // SYNMER_LOG_DEBUG("CROSS QUEUE {} {}", (uint32_t)prevUsedRef.imageLayout, (uint32_t)ref.imageLayout)
                 needQueueSubmit = true;
                 waitDstStageMask |= ref.stageMask;
 
-                VKE_FATAL_IF(!prevUsedTask.HasCurrentSemaphore() && !prevUsedTask.HasLastSemaphore(), "cross queue wait without previous semaphore")
+                SYNMER_FATAL_IF(!prevUsedTask.HasCurrentSemaphore() && !prevUsedTask.HasLastSemaphore(), "cross queue wait without previous semaphore")
                 VkSemaphore prevSemaphore = prevUsedTask.HasCurrentSemaphore() ? prevUsedTask.currentSemaphore : prevUsedTask.lastSemaphore;
                 const uint64_t prevSemaphoreValue = prevUsedTask.HasCurrentSemaphore() ? prevUsedTask.currentSemaphoreValue : prevUsedTask.lastSemaphoreValue;
                 auto it = waitSemaphoreMap.find(prevSemaphore);
@@ -467,7 +467,7 @@ namespace vke_render
                     if (layoutChanged)
                         waitDstStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT; // prevent layout transfer conflict with prev write op in another queue
                     ImageResource *imageResource = (ImageResource *)resource.get();
-                    VKE_LOG_DEBUG("CROSS QUEUE IMAGE RECEIVE {} {}", imageResource->name, (void *)(imageResource->GetCurrentImage(currentFrame, imageIndex)))
+                    SYNMER_LOG_DEBUG("CROSS QUEUE IMAGE RECEIVE {} {}", imageResource->name, (void *)(imageResource->GetCurrentImage(currentFrame, imageIndex)))
                     imageMemoryBarriers.emplace_back();
                     VkImageMemoryBarrier2 &barrier = imageMemoryBarriers.back();
                     barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
@@ -481,7 +481,7 @@ namespace vke_render
                     if (prevUsedTask.actualTaskType != CPU_TASK && taskNode.actualTaskType != CPU_TASK &&
                         resource->prevWrite && ref.loadOp == VK_ATTACHMENT_LOAD_OP_LOAD)
                     {
-                        VKE_LOG_DEBUG("REAL CROSS QUEUE IMAGE RECEIVE")
+                        SYNMER_LOG_DEBUG("REAL CROSS QUEUE IMAGE RECEIVE")
                         barrier.srcQueueFamilyIndex = queueFamilies[resource->prevUsedTask->actualTaskType];
                         barrier.dstQueueFamilyIndex = queueFamilies[taskNode.actualTaskType];
                     }
@@ -579,7 +579,7 @@ namespace vke_render
                 crossQueueRef.loadOp == VK_ATTACHMENT_LOAD_OP_LOAD)
             {
                 ImageResource *imageResource = (ImageResource *)resource.get();
-                VKE_LOG_DEBUG("CROSS QUEUE IMAGE RELEASE {} {}", imageResource->name, (void *)(imageResource->GetCurrentImage(currentFrame, imageIndex)))
+                SYNMER_LOG_DEBUG("CROSS QUEUE IMAGE RELEASE {} {}", imageResource->name, (void *)(imageResource->GetCurrentImage(currentFrame, imageIndex)))
                 imageMemoryBarriers.emplace_back();
                 VkImageMemoryBarrier2 &barrier = imageMemoryBarriers.back();
                 barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
@@ -593,7 +593,7 @@ namespace vke_render
                 if (taskNode.actualTaskType != CPU_TASK &&
                     ref.crossQueueTask->actualTaskType != CPU_TASK)
                 {
-                    VKE_LOG_DEBUG("REAL CROSS QUEUE IMAGE RELEASE")
+                    SYNMER_LOG_DEBUG("REAL CROSS QUEUE IMAGE RELEASE")
                     barrier.srcQueueFamilyIndex = queueFamilies[taskNode.actualTaskType];
                     barrier.dstQueueFamilyIndex = queueFamilies[ref.crossQueueTask->actualTaskType];
                 }
@@ -646,17 +646,17 @@ namespace vke_render
         for (int i = 1; i < TASK_TYPE_CNT - 1; ++i)
             if (RenderEnvironment::HasQueue(QueueType(i)))
             {
-                VKE_LOG_DEBUG("WAIT FOR FENCE0 {} {}", i, (void *)(fences[i - 1][currentFrame]))
-                VKE_VK_CHECK(vkWaitForFences(globalLogicalDevice, 1, &(fences[i - 1][currentFrame]), VK_TRUE, UINT64_MAX),
-                             "Cannot wait for fence")
-                VKE_LOG_DEBUG("WAIT FOR FENCE1 {} {}", i, (void *)(fences[i - 1][currentFrame]))
+                SYNMER_LOG_DEBUG("WAIT FOR FENCE0 {} {}", i, (void *)(fences[i - 1][currentFrame]))
+                SYNMER_VK_CHECK(vkWaitForFences(globalLogicalDevice, 1, &(fences[i - 1][currentFrame]), VK_TRUE, UINT64_MAX),
+                                "Cannot wait for fence")
+                SYNMER_LOG_DEBUG("WAIT FOR FENCE1 {} {}", i, (void *)(fences[i - 1][currentFrame]))
             }
 
         if (!cpuSemaphores[currentFrame]->load())
         {
-            VKE_LOG_DEBUG("WAIT FOR CPU0 {}", (void *)(cpuSemaphores[currentFrame].get()))
+            SYNMER_LOG_DEBUG("WAIT FOR CPU0 {}", (void *)(cpuSemaphores[currentFrame].get()))
             cpuSemaphores[currentFrame]->wait(false);
-            VKE_LOG_DEBUG("WAIT FOR CPU1 {}", (void *)(cpuSemaphores[currentFrame].get()))
+            SYNMER_LOG_DEBUG("WAIT FOR CPU1 {}", (void *)(cpuSemaphores[currentFrame].get()))
         }
     }
 
@@ -681,7 +681,7 @@ namespace vke_render
         {
             if (!kv.second->isTransient)
                 continue;
-            vke_ds::id32_t resourceID = kv.first;
+            synmer::ds::id32_t resourceID = kv.first;
             RenderResource *resource = kv.second.get();
 
             auto allocationIt = transientMemoryAllocationMap.find(resourceID);
@@ -695,15 +695,15 @@ namespace vke_render
             if (resource->resourceType == IMAGE_RESOURCE)
             {
                 ImageResource *imageResource = (ImageResource *)resource;
-                VKE_VK_CHECK(vmaBindImageMemory2(env->vmaAllocator, poolAllocation, bindOffset, imageResource->images[currentFrame], nullptr),
-                             "failed to bind transient image memory!")
-                VKE_LOG_INFO("IMAGE BIND MEMORY {} {}", resource->name, (void *)(imageResource->images[currentFrame]))
+                SYNMER_VK_CHECK(vmaBindImageMemory2(env->vmaAllocator, poolAllocation, bindOffset, imageResource->images[currentFrame], nullptr),
+                                "failed to bind transient image memory!")
+                SYNMER_LOG_INFO("IMAGE BIND MEMORY {} {}", resource->name, (void *)(imageResource->images[currentFrame]))
             }
             else
             {
                 BufferResource *bufferResource = (BufferResource *)resource;
-                VKE_VK_CHECK(vmaBindBufferMemory2(env->vmaAllocator, poolAllocation, bindOffset, bufferResource->buffers[currentFrame], nullptr),
-                             "failed to bind transient buffer memory!")
+                SYNMER_VK_CHECK(vmaBindBufferMemory2(env->vmaAllocator, poolAllocation, bindOffset, bufferResource->buffers[currentFrame], nullptr),
+                                "failed to bind transient buffer memory!")
             }
         }
 
@@ -724,7 +724,7 @@ namespace vke_render
         for (auto taskID : orderedTasks)
             taskNodes[taskID]->ResetCurrentSemaphore();
 
-#ifdef VKE_ENABLE_FRAME_GRAPH_PROFILING
+#ifdef SYNMER_ENABLE_FRAME_GRAPH_PROFILING
         FrameProfile &frameProfile = frameProfiles[currentFrame];
         frameProfile.frameNumber = profileFrameNumber++;
         frameProfile.pending = false;
@@ -744,13 +744,13 @@ namespace vke_render
                 commandPool->Reset();
                 commandPool->PreAllocateCommandBuffer(submitCntEstimates[i]);
                 commandBuffers[i] = commandPool->AllocateAndBegin(&beginInfo);
-#ifdef VKE_ENABLE_FRAME_GRAPH_PROFILING
+#ifdef SYNMER_ENABLE_FRAME_GRAPH_PROFILING
                 if (i != CPU_TASK && profileQueryPools[i][currentFrame] != VK_NULL_HANDLE)
                     vkCmdResetQueryPool(commandBuffers[i], profileQueryPools[i][currentFrame],
                                         0, PROFILE_QUERY_POOL_SIZE);
 #endif
             }
-        VKE_LOG_DEBUG("---------------------EXE-------------------")
+        SYNMER_LOG_DEBUG("---------------------EXE-------------------")
         uint32_t actualSubmitCnts[TASK_TYPE_CNT] = {0, 0, 0, 0};
         VkPipelineStageFlags2 waitDstStageMask = 0;
         std::vector<VkBufferMemoryBarrier2> bufferMemoryBarriers;
@@ -786,7 +786,7 @@ namespace vke_render
             TaskType actualTaskType = taskNode.actualTaskType;
             bool needQueueSubmit = taskNode.isFinalTask;
             VkCommandBuffer commandBuffer = commandBuffers[actualTaskType];
-#ifdef VKE_ENABLE_FRAME_GRAPH_PROFILING
+#ifdef SYNMER_ENABLE_FRAME_GRAPH_PROFILING
             const bool profileTask = actualTaskType != CPU_TASK;
             const bool hasGpuTimestamps = profileTask &&
                                           profileQueryPools[actualTaskType][currentFrame] != VK_NULL_HANDLE;
@@ -797,13 +797,13 @@ namespace vke_render
                 cpuRecordBegin = std::chrono::steady_clock::now();
                 if (hasGpuTimestamps)
                 {
-                    VKE_FATAL_IF(profileTaskCounts[actualTaskType] >= PROFILE_MAX_TASKS_PER_QUEUE,
-                                 "too many FrameGraph tasks for profile query pool")
+                    SYNMER_FATAL_IF(profileTaskCounts[actualTaskType] >= PROFILE_MAX_TASKS_PER_QUEUE,
+                                    "too many FrameGraph tasks for profile query pool")
                     profileQueryIndex = profileTaskCounts[actualTaskType]++ * PROFILE_QUERY_COUNT_PER_TASK;
                 }
             }
 #endif
-            VKE_LOG_DEBUG("-----------TASK <{}> TYPE {} ACTUAL {}", taskNode.name, (uint32_t)taskNode.taskType, (uint32_t)actualTaskType)
+            SYNMER_LOG_DEBUG("-----------TASK <{}> TYPE {} ACTUAL {}", taskNode.name, (uint32_t)taskNode.taskType, (uint32_t)actualTaskType)
             bufferMemoryBarriers.clear();
             imageMemoryBarriers.clear();
             for (auto &ref : taskNode.resourceRefs)
@@ -814,7 +814,7 @@ namespace vke_render
             dependencyInfo.pBufferMemoryBarriers = bufferMemoryBarriers.data();
             dependencyInfo.imageMemoryBarrierCount = imageMemoryBarriers.size();
             dependencyInfo.pImageMemoryBarriers = imageMemoryBarriers.data();
-#ifdef VKE_ENABLE_FRAME_GRAPH_PROFILING
+#ifdef SYNMER_ENABLE_FRAME_GRAPH_PROFILING
             const bool hasPreBarrier = dependencyInfo.bufferMemoryBarrierCount > 0 || dependencyInfo.imageMemoryBarrierCount > 0;
             if (hasGpuTimestamps)
                 vkCmdWriteTimestamp2(commandBuffer, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
@@ -823,13 +823,13 @@ namespace vke_render
             if (dependencyInfo.bufferMemoryBarrierCount > 0 || dependencyInfo.imageMemoryBarrierCount > 0)
                 vkCmdPipelineBarrier2(commandBuffer, &dependencyInfo);
 
-#ifdef VKE_ENABLE_FRAME_GRAPH_PROFILING
+#ifdef SYNMER_ENABLE_FRAME_GRAPH_PROFILING
             if (hasGpuTimestamps)
                 vkCmdWriteTimestamp2(commandBuffer, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
                                      profileQueryPools[actualTaskType][currentFrame], profileQueryIndex + 1);
 #endif
             taskNode.executeCallback(taskNode, *this, commandBuffer, currentFrame, imageIndex);
-#ifdef VKE_ENABLE_FRAME_GRAPH_PROFILING
+#ifdef SYNMER_ENABLE_FRAME_GRAPH_PROFILING
             if (hasGpuTimestamps)
                 vkCmdWriteTimestamp2(commandBuffer, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
                                      profileQueryPools[actualTaskType][currentFrame], profileQueryIndex + 2);
@@ -849,7 +849,7 @@ namespace vke_render
                 {
                     if (ref.second.storeOp == VK_ATTACHMENT_STORE_OP_STORE)
                     {
-                        vke_ds::id32_t resourceNodeID = ref.second.outResourceNodeID;
+                        synmer::ds::id32_t resourceNodeID = ref.second.outResourceNodeID;
                         ResourceNode &resourceNode = *resourceNodes[resourceNodeID];
                         for (auto dstTaskID : resourceNode.dstTaskIDs)
                         {
@@ -871,12 +871,12 @@ namespace vke_render
             dependencyInfo.pBufferMemoryBarriers = bufferMemoryBarriers.data();
             dependencyInfo.imageMemoryBarrierCount = imageMemoryBarriers.size();
             dependencyInfo.pImageMemoryBarriers = imageMemoryBarriers.data();
-#ifdef VKE_ENABLE_FRAME_GRAPH_PROFILING
+#ifdef SYNMER_ENABLE_FRAME_GRAPH_PROFILING
             const bool hasPostBarrier = dependencyInfo.bufferMemoryBarrierCount > 0 || dependencyInfo.imageMemoryBarrierCount > 0;
 #endif
             if (dependencyInfo.bufferMemoryBarrierCount > 0 || dependencyInfo.imageMemoryBarrierCount > 0)
                 vkCmdPipelineBarrier2(commandBuffer, &dependencyInfo);
-#ifdef VKE_ENABLE_FRAME_GRAPH_PROFILING
+#ifdef SYNMER_ENABLE_FRAME_GRAPH_PROFILING
             if (profileTask)
             {
                 if (hasGpuTimestamps)
@@ -898,8 +898,8 @@ namespace vke_render
             if (needQueueSubmit)
             {
                 if (actualTaskType != CPU_TASK)
-                    VKE_VK_CHECK(vkEndCommandBuffer(commandBuffer),
-                                 "Cannot end command buffer")
+                    SYNMER_VK_CHECK(vkEndCommandBuffer(commandBuffer),
+                                    "Cannot end command buffer")
 
                 commandBufferSubmitInfo.commandBuffer = commandBuffer;
 
@@ -911,7 +911,7 @@ namespace vke_render
                         .value = v,
                         .stageMask = waitDstStageMask,
                         .deviceIndex = 0});
-                    VKE_LOG_DEBUG("------TASK <{}> WAIT FOR {} {}", taskNode.name, (void *)(k), v)
+                    SYNMER_LOG_DEBUG("------TASK <{}> WAIT FOR {} {}", taskNode.name, (void *)(k), v)
                 }
 
                 submitInfo.waitSemaphoreInfoCount = waitSemaphoreMap.size();
@@ -923,7 +923,7 @@ namespace vke_render
 
                 CommandQueue *queue = RenderEnvironment::GetQueue(QueueType(actualTaskType));
 
-                VKE_LOG_DEBUG("------TASK <{}> SUBMIT TO QUEUE {} COMMAND BUFFER {} SIGNAL {} {}", taskNode.name, (void *)queue, (void *)commandBuffer, (void *)(signalSemaphoreInfo.semaphore), signalSemaphoreValue)
+                SYNMER_LOG_DEBUG("------TASK <{}> SUBMIT TO QUEUE {} COMMAND BUFFER {} SIGNAL {} {}", taskNode.name, (void *)queue, (void *)commandBuffer, (void *)(signalSemaphoreInfo.semaphore), signalSemaphoreValue)
                 ++actualSubmitCnts[actualTaskType];
 
                 if (taskNode.isFinalTask)
@@ -931,17 +931,17 @@ namespace vke_render
                     VkFence fence = nullptr;
                     if (actualTaskType == CPU_TASK)
                     {
-                        VKE_LOG_DEBUG("RESET CPU FENCE {}", (void *)(cpuSemaphores[currentFrame].get()))
+                        SYNMER_LOG_DEBUG("RESET CPU FENCE {}", (void *)(cpuSemaphores[currentFrame].get()))
                         cpuSemaphores[currentFrame]->store(false);
                         fence = (VkFence)(cpuSemaphores[currentFrame].get());
                     }
                     else if (actualTaskType != RENDER_TASK)
                     {
                         fence = fences[actualTaskType - 1][currentFrame];
-                        VKE_LOG_DEBUG("RESET FENCE {} {}", (uint32_t)actualTaskType, (void *)fence)
-                        VKE_VK_CHECK(vkResetFences(globalLogicalDevice, 1, &fence),
-                                     "Cannot reset fence")
-                        VKE_LOG_DEBUG("RESET FENCE {} {}", (uint32_t)actualTaskType, (void *)fence)
+                        SYNMER_LOG_DEBUG("RESET FENCE {} {}", (uint32_t)actualTaskType, (void *)fence)
+                        SYNMER_VK_CHECK(vkResetFences(globalLogicalDevice, 1, &fence),
+                                        "Cannot reset fence")
+                        SYNMER_LOG_DEBUG("RESET FENCE {} {}", (uint32_t)actualTaskType, (void *)fence)
                     }
                     queue->Submit(1, &submitInfo, fence);
                 }
@@ -964,7 +964,7 @@ namespace vke_render
         for (auto &[id, resource] : resources)
             if (resource->isTransient || resource->framesInFlight)
                 resource->ResetPrev();
-#ifdef VKE_ENABLE_FRAME_GRAPH_PROFILING
+#ifdef SYNMER_ENABLE_FRAME_GRAPH_PROFILING
         frameProfile.pending = !frameProfile.tasks.empty();
 #endif
     }

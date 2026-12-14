@@ -6,7 +6,7 @@
 #include <entt/entity/entity.hpp>
 #include <vector>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
     struct NavMeshGeometry
     {
@@ -15,7 +15,7 @@ namespace vke_navmesh
         std::vector<NavOffMeshLink> links;
     };
 
-    vke_common::Result<std::vector<NavMeshTile>> BuildNavMeshTiles(
+    synmer::common::Result<std::vector<NavMeshTile>> BuildNavMeshTiles(
         const NavMeshGeometry &geometry,
         const NavMeshBuildSettings &settings,
         const NavAgentConfig &agent, bool updatable = false);
@@ -23,12 +23,12 @@ namespace vke_navmesh
     struct NavMeshBakeResult
     {
         uint32_t navMeshId = 1;
-        vke_common::AssetHandle agentConfig = 0;
+        synmer::common::AssetHandle agentConfig = 0;
         NavMeshBuildSettings settings;
         std::vector<NavMeshTile> tiles;
     };
 
-    vke_common::Result<NavMeshBakeResult> BakeNavMeshRegion(entt::entity regionEntity, vke_common::AssetHandle agentConfigHandle);
+    synmer::common::Result<NavMeshBakeResult> BakeNavMeshRegion(entt::entity regionEntity, synmer::common::AssetHandle agentConfigHandle);
 }
 
 #endif

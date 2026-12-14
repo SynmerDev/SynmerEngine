@@ -10,7 +10,7 @@
 #include <glm/mat4x4.hpp>
 #include <glm/gtc/matrix_inverse.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     struct CameraInfo
     {

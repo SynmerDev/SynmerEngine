@@ -4,7 +4,7 @@
 #include <Jolt/Math/Quat.h>
 #include <glm/gtc/quaternion.hpp>
 
-namespace vke_math
+namespace synmer::math
 {
     inline glm::vec3 ToGlm(const JPH::Float3 &v)
     {

@@ -18,7 +18,7 @@
 #define LIB_HANDLE void *
 #endif
 
-namespace vke_common
+namespace synmer::common
 {
     Result<std::vector<std::string>> ScriptManager::GetScriptList(entt::entity entity)
     {
@@ -60,11 +60,11 @@ namespace vke_common
         return {};
     }
 
-    Result<std::vector<vke_component::ScriptStateData>> ScriptManager::GetEntityScriptsData(entt::entity entity)
+    Result<std::vector<synmer::component::ScriptStateData>> ScriptManager::GetEntityScriptsData(entt::entity entity)
     {
         struct ExportContext
         {
-            std::vector<vke_component::ScriptStateData> scripts;
+            std::vector<synmer::component::ScriptStateData> scripts;
             std::string error;
         } context;
         const auto receive = +[](void *opaque, const char *className, const std::byte *bytes, int32_t size)
@@ -83,7 +83,7 @@ namespace vke_common
                 result.error = std::string("invalid script export: ") + std::string(ToString(value.error().code));
                 return;
             }
-            vke_component::ScriptStateData state;
+            synmer::component::ScriptStateData state;
             state.className = className;
             if (size != 0) state.data.assign(bytes, bytes + size);
             result.scripts.push_back(std::move(state));
@@ -94,7 +94,7 @@ namespace vke_common
         return std::move(context.scripts);
     }
 
-    static const char_t *CSHARP_TYPE_NAME = L"vkEngine.EngineCore.EntryPoint, EngineCore";
+    static const char_t *CSHARP_TYPE_NAME = L"Synmer.EngineCore.EntryPoint, EngineCore";
     static const char_t *CSHARP_GET_EXPORTS_METHOD_NAME = L"GetCSharpExports";
 
     typedef void(CORECLR_DELEGATE_CALLTYPE *CSharpSideGetExportsFunction)(CSharpExports *);
@@ -123,25 +123,25 @@ namespace vke_common
     {
         hostfxr_handle cxt = nullptr;
         int rc = initFptr(config_path, nullptr, &cxt);
-        VKE_FATAL_IF(rc != 0 || cxt == nullptr, "HostFxr Init failed: {}", rc)
+        SYNMER_FATAL_IF(rc != 0 || cxt == nullptr, "HostFxr Init failed: {}", rc)
 
         rc = getDelegateFptr(
             cxt,
             hdt_load_assembly_and_get_function_pointer,
             (void **)&(functionPointers.loadAssemblyAndGetFunctionPointer));
-        VKE_FATAL_IF(rc != 0 || functionPointers.loadAssemblyAndGetFunctionPointer == nullptr, "Get loadAssemblyAndGetFunctionPointer failed: {}", rc)
+        SYNMER_FATAL_IF(rc != 0 || functionPointers.loadAssemblyAndGetFunctionPointer == nullptr, "Get loadAssemblyAndGetFunctionPointer failed: {}", rc)
 
         rc = getDelegateFptr(
             cxt,
             hdt_load_assembly,
             (void **)&(functionPointers.loadAssembly));
-        VKE_FATAL_IF(rc != 0 || functionPointers.loadAssembly == nullptr, "Get loadAssembly failed: {}", rc)
+        SYNMER_FATAL_IF(rc != 0 || functionPointers.loadAssembly == nullptr, "Get loadAssembly failed: {}", rc)
 
         rc = getDelegateFptr(
             cxt,
             hdt_get_function_pointer,
             (void **)&(functionPointers.getFunctionPointer));
-        VKE_FATAL_IF(rc != 0 || functionPointers.getFunctionPointer == nullptr, "Get getFunctionPointer failed: {}", rc)
+        SYNMER_FATAL_IF(rc != 0 || functionPointers.getFunctionPointer == nullptr, "Get getFunctionPointer failed: {}", rc)
 
         closeFptr(cxt);
     }
@@ -152,12 +152,12 @@ namespace vke_common
     {
         int rc = functionPointers.getFunctionPointer(
             typeName, methodName, UNMANAGEDCALLERSONLY_METHOD, nullptr, nullptr, func);
-        VKE_FATAL_IF(rc != 0 || *func == nullptr, "getFunctionPointer failed: {}", rc)
+        SYNMER_FATAL_IF(rc != 0 || *func == nullptr, "getFunctionPointer failed: {}", rc)
     }
 
     void ScriptManager::init()
     {
-        VKE_FATAL_IF(!loadHostFXR(), "Failed to load hostfxr")
+        SYNMER_FATAL_IF(!loadHostFXR(), "Failed to load hostfxr")
         const auto runtimeConfig = Paths::Engine("csharp/EngineCore.runtimeconfig.json");
         const auto coreAssembly = Paths::Engine("csharp/EngineCore.dll");
         getDotnetLoadAssembly(runtimeConfig.c_str(), functionPointers);
@@ -169,31 +169,31 @@ namespace vke_common
             functionPointers.loadAssembly(Paths::Project(PathFromUTF8(gameAssemblyPath)).c_str(), nullptr, nullptr);
             const std::string &typeInfoPath =
                 GameConfig::GetInstance()->gameScriptTypeInfoPath;
-            VKE_FATAL_IF(typeInfoPath.empty(),
-                         "gameScriptTypeInfoPath is required when gameScriptPath is configured")
+            SYNMER_FATAL_IF(typeInfoPath.empty(),
+                            "gameScriptTypeInfoPath is required when gameScriptPath is configured")
             loadTypeInfos(Paths::Project(PathFromUTF8(typeInfoPath)));
         }
 
         getCSharpExports();
         int rc = csharpExports.init();
-        VKE_FATAL_IF(rc != 0, "C# Init failed: {}", rc)
+        SYNMER_FATAL_IF(rc != 0, "C# Init failed: {}", rc)
         registerNativeFunctions();
     }
 
     void ScriptManager::loadTypeInfos(const std::filesystem::path &path)
     {
         std::ifstream input(path);
-        VKE_FATAL_IF(!input, "Failed to open game script type information: {}", PathToUTF8(path))
+        SYNMER_FATAL_IF(!input, "Failed to open game script type information: {}", PathToUTF8(path))
 
         const nlohmann::json document = nlohmann::json::parse(input, nullptr, false);
-        VKE_FATAL_IF(document.is_discarded() || !document.is_object(),
-                     "Invalid game script type information JSON: {}", PathToUTF8(path))
+        SYNMER_FATAL_IF(document.is_discarded() || !document.is_object(),
+                        "Invalid game script type information JSON: {}", PathToUTF8(path))
 
         const auto types = document.find("types");
-        VKE_FATAL_IF(types == document.end(),
-                     "Game script type information is missing field $.types: {}", PathToUTF8(path))
-        VKE_FATAL_IF(!types->is_array(),
-                     "Game script type information field $.types must be an array: {}", PathToUTF8(path))
+        SYNMER_FATAL_IF(types == document.end(),
+                        "Game script type information is missing field $.types: {}", PathToUTF8(path))
+        SYNMER_FATAL_IF(!types->is_array(),
+                        "Game script type information field $.types must be an array: {}", PathToUTF8(path))
 
         typeInfos.clear();
         typeInfos.reserve(types->size());
@@ -202,16 +202,16 @@ namespace vke_common
             auto type = TypeInfo::FromJson((*types)[i]);
             if (!type)
             {
-                VKE_FATAL("Invalid game script TypeInfo at $.types[{}]{}: {} ({})",
-                          i, type.error().path.substr(1),
-                          ToString(type.error().code), PathToUTF8(path))
+                SYNMER_FATAL("Invalid game script TypeInfo at $.types[{}]{}: {} ({})",
+                             i, type.error().path.substr(1),
+                             ToString(type.error().code), PathToUTF8(path))
             }
 
             const std::string name = (*type)->Name();
             const auto [_, inserted] = typeInfos.emplace(name, std::move(*type));
-            VKE_FATAL_IF(!inserted,
-                         "Duplicate game script TypeInfo name '{}' at $.types[{}]: {}",
-                         name, i, PathToUTF8(path))
+            SYNMER_FATAL_IF(!inserted,
+                            "Duplicate game script TypeInfo name '{}' at $.types[{}]: {}",
+                            name, i, PathToUTF8(path))
         }
     }
 

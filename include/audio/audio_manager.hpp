@@ -3,7 +3,7 @@
 
 struct ma_engine;
 
-namespace vke_audio
+namespace synmer::audio
 {
     class AudioManager
     {

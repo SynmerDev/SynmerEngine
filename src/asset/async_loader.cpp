@@ -1,7 +1,7 @@
 #include <asset/asset_manager.hpp>
 #include <asset/loader.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     void AssetLoadTaskState::WaitForLoad() const
     {
@@ -22,7 +22,7 @@ namespace vke_common
                          { return loadTexture2D(handle, *asset, path, &upload); });
     }
 
-    Result<std::shared_ptr<vke_render::Texture2D>> AssetManager::WaitAsyncLoadTexture2D(AssetHandle handle)
+    Result<std::shared_ptr<synmer::render::Texture2D>> AssetManager::WaitAsyncLoadTexture2D(AssetHandle handle)
     {
         auto found = getTextureAsset(handle);
         if (!found)
@@ -55,7 +55,7 @@ namespace vke_common
                          { return loadMesh(handle, path, &upload); });
     }
 
-    Result<std::shared_ptr<vke_render::Mesh>> AssetManager::WaitAsyncLoadMesh(AssetHandle handle)
+    Result<std::shared_ptr<synmer::render::Mesh>> AssetManager::WaitAsyncLoadMesh(AssetHandle handle)
     {
         auto found = getMeshAsset(handle);
         if (!found)
@@ -88,7 +88,7 @@ namespace vke_common
                          { return loadVertFragShader(path, fragmentPath); });
     }
 
-    Result<std::shared_ptr<vke_render::ShaderModuleSet>> AssetManager::WaitAsyncLoadVertFragShader(AssetHandle handle)
+    Result<std::shared_ptr<synmer::render::ShaderModuleSet>> AssetManager::WaitAsyncLoadVertFragShader(AssetHandle handle)
     {
         auto found = getVFShaderAsset(handle);
         if (!found)
@@ -121,7 +121,7 @@ namespace vke_common
                          { return loadComputeShader(path); });
     }
 
-    Result<std::shared_ptr<vke_render::ShaderModuleSet>> AssetManager::WaitAsyncLoadComputeShader(AssetHandle handle)
+    Result<std::shared_ptr<synmer::render::ShaderModuleSet>> AssetManager::WaitAsyncLoadComputeShader(AssetHandle handle)
     {
         auto found = getComputeShaderAsset(handle);
         if (!found)
@@ -148,7 +148,7 @@ namespace vke_common
         return AsyncBatchLoad(batch);
     }
 
-    Result<std::shared_ptr<vke_render::Material>> AssetManager::WaitAsyncLoadMaterial(AssetHandle handle)
+    Result<std::shared_ptr<synmer::render::Material>> AssetManager::WaitAsyncLoadMaterial(AssetHandle handle)
     {
         auto found = getMaterialAsset(handle);
         if (!found)
@@ -177,7 +177,7 @@ namespace vke_common
         return CancelAsyncBatchLoad(batch, wait);
     }
 
-    Result<std::shared_ptr<vke_render::Material>> AssetManager::waitAsyncLoad(MaterialAsset &asset)
+    Result<std::shared_ptr<synmer::render::Material>> AssetManager::waitAsyncLoad(MaterialAsset &asset)
     {
         if (asset.loadState == AssetLoadState::Cancelled)
         {
@@ -192,7 +192,7 @@ namespace vke_common
         }
         if (asset.loadState == AssetLoadState::Loading)
         {
-            auto material = std::make_shared<vke_render::Material>(asset.id);
+            auto material = std::make_shared<synmer::render::Material>(asset.id);
             std::string error;
             for (auto handle : asset.textures)
             {
@@ -234,7 +234,7 @@ namespace vke_common
                          { return loadSkeleton(*asset, path); });
     }
 
-    Result<std::shared_ptr<vke_anim::Skeleton>> AssetManager::WaitAsyncLoadSkeleton(AssetHandle handle)
+    Result<std::shared_ptr<synmer::anim::Skeleton>> AssetManager::WaitAsyncLoadSkeleton(AssetHandle handle)
     {
         auto found = getSkeletonAsset(handle);
         if (!found)
@@ -267,7 +267,7 @@ namespace vke_common
                          { return loadAnimation(*asset, path); });
     }
 
-    Result<std::shared_ptr<vke_anim::Animation>> AssetManager::WaitAsyncLoadAnimation(AssetHandle handle)
+    Result<std::shared_ptr<synmer::anim::Animation>> AssetManager::WaitAsyncLoadAnimation(AssetHandle handle)
     {
         auto found = getAnimationAsset(handle);
         if (!found)
@@ -333,7 +333,7 @@ namespace vke_common
                          { return loadAudioClip(*asset, path); });
     }
 
-    Result<std::shared_ptr<vke_audio::AudioClip>> AssetManager::WaitAsyncLoadAudioClip(AssetHandle handle)
+    Result<std::shared_ptr<synmer::audio::AudioClip>> AssetManager::WaitAsyncLoadAudioClip(AssetHandle handle)
     {
         auto found = getAudioClipAsset(handle);
         if (!found)
@@ -366,7 +366,7 @@ namespace vke_common
                          { return loadPhysicsShapeAsset(*asset); });
     }
 
-    Result<std::shared_ptr<vke_physics::PhyscisShape>> AssetManager::WaitAsyncLoadPhysicsShape(AssetHandle handle)
+    Result<std::shared_ptr<synmer::physics::PhyscisShape>> AssetManager::WaitAsyncLoadPhysicsShape(AssetHandle handle)
     {
         auto found = getPhysicsShapeAsset(handle);
         if (!found)
@@ -399,7 +399,7 @@ namespace vke_common
                          { return loadNavAgentConfig(*asset); });
     }
 
-    Result<std::shared_ptr<vke_navmesh::NavAgentConfig>> AssetManager::WaitAsyncLoadNavAgentConfig(AssetHandle handle)
+    Result<std::shared_ptr<synmer::navmesh::NavAgentConfig>> AssetManager::WaitAsyncLoadNavAgentConfig(AssetHandle handle)
     {
         auto found = getNavAgentConfigAsset(handle);
         if (!found)
@@ -432,7 +432,7 @@ namespace vke_common
                          { return loadNavMeshTiles(*asset, path); });
     }
 
-    Result<std::shared_ptr<vke_navmesh::NavMeshTilesData>> AssetManager::WaitAsyncLoadNavMeshTiles(AssetHandle handle)
+    Result<std::shared_ptr<synmer::navmesh::NavMeshTilesData>> AssetManager::WaitAsyncLoadNavMeshTiles(AssetHandle handle)
     {
         auto found = getNavMeshTilesAsset(handle);
         if (!found)
@@ -579,7 +579,7 @@ namespace vke_common
             asset.loadReferences = 1;
             return;
         }
-        auto task = std::make_shared<AssetLoadTask<vke_render::Material>>();
+        auto task = std::make_shared<AssetLoadTask<synmer::render::Material>>();
         task->Complete();
         asset.loadTask = std::move(task);
         asset.loadState = AssetLoadState::Loading;
@@ -590,11 +590,11 @@ namespace vke_common
     {
         switch (type)
         {
-#define VKE_CANCEL_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) \
-    case typeId:                                                                            \
+#define SYNMER_CANCEL_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) \
+    case typeId:                                                                               \
         return CancelAsyncLoad##loader(handle, wait);
-            VKE_INDEPENDENT_ASSET_TYPES(VKE_CANCEL_ASSET)
-#undef VKE_CANCEL_ASSET
+            SYNMER_INDEPENDENT_ASSET_TYPES(SYNMER_CANCEL_ASSET)
+#undef SYNMER_CANCEL_ASSET
         case ASSET_MATERIAL:
         {
             auto found = getMaterialAsset(handle);
@@ -625,12 +625,12 @@ namespace vke_common
                 Result<void> requested;
                 switch (type)
                 {
-#define VKE_LOAD_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) \
-    case typeId:                                                                          \
-        requested = AsyncLoad##loader(handle);                                            \
+#define SYNMER_LOAD_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) \
+    case typeId:                                                                             \
+        requested = AsyncLoad##loader(handle);                                               \
         break;
-                    VKE_INDEPENDENT_ASSET_TYPES(VKE_LOAD_ASSET)
-#undef VKE_LOAD_ASSET
+                    SYNMER_INDEPENDENT_ASSET_TYPES(SYNMER_LOAD_ASSET)
+#undef SYNMER_LOAD_ASSET
                 }
                 if (!requested)
                 {
@@ -649,12 +649,12 @@ namespace vke_common
     BatchResult AssetManager::WaitAsyncBatchLoad(const LoadBatch &batch)
     {
         BatchResult result;
-#define VKE_WAIT_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) \
-    if (auto entries = batch.find(typeId); entries != batch.end())                        \
-        for (auto handle : entries->second)                                               \
+#define SYNMER_WAIT_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) \
+    if (auto entries = batch.find(typeId); entries != batch.end())                           \
+        for (auto handle : entries->second)                                                  \
             result.field.emplace(handle, WaitAsyncLoad##loader(handle));
-        VKE_INDEPENDENT_ASSET_TYPES(VKE_WAIT_ASSET)
-#undef VKE_WAIT_ASSET
+        SYNMER_INDEPENDENT_ASSET_TYPES(SYNMER_WAIT_ASSET)
+#undef SYNMER_WAIT_ASSET
         if (auto entries = batch.find(ASSET_MATERIAL); entries != batch.end())
             for (auto handle : entries->second)
                 result.materials.emplace(handle, WaitAsyncLoadMaterial(handle));

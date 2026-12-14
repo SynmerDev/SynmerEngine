@@ -126,7 +126,7 @@ float32 或 float64。fields 按二进制编码顺序排列，每项严格包含
           "name": "position",
           "type": {
             "kind": "vector",
-            "name": "vkEngine.EngineCore.NVec3",
+            "name": "Synmer.EngineCore.NVec3",
             "scalarType": {
               "kind": "float32"
             },

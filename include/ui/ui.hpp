@@ -13,12 +13,12 @@
 #include <cmath>
 #include <optional>
 
-namespace vke_component
+namespace synmer::component
 {
     class Canvas;
 }
 
-namespace vke_ui
+namespace synmer::ui
 {
     using UIHandle = uint64_t;
 
@@ -64,10 +64,10 @@ namespace vke_ui
         virtual UIType GetType() const = 0;
         virtual std::unique_ptr<UINodeData> Clone() const = 0;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json);
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json);
         static std::unique_ptr<UINodeData> FromJSON(const nlohmann::json &json);
 
-        virtual vke_common::Result<void> Validate() const
+        virtual synmer::common::Result<void> Validate() const
         {
             if (auto valid = rectTransform.Validate(); !valid)
                 return valid;
@@ -85,13 +85,13 @@ namespace vke_ui
             return {};
         }
 
-        virtual void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
+        virtual void ConstructAssetLoadBatch(synmer::common::LoadBatch &batch) const
         {
             for (const auto &child : children)
                 child->ConstructAssetLoadBatch(batch);
         }
 
-        virtual vke_common::Result<void> ValidateAssets() const
+        virtual synmer::common::Result<void> ValidateAssets() const
         {
             for (const auto &child : children)
                 if (auto valid = child->ValidateAssets(); !valid)
@@ -99,7 +99,7 @@ namespace vke_ui
             return {};
         }
 
-        virtual vke_common::Result<void> LoadAssets()
+        virtual synmer::common::Result<void> LoadAssets()
         {
             for (auto &child : children)
                 if (auto loaded = child->LoadAssets(); !loaded)
@@ -107,7 +107,7 @@ namespace vke_ui
             return {};
         }
 
-        virtual vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded)
+        virtual synmer::common::Result<void> ResolveAssets(const synmer::common::BatchResult &loaded)
         {
             for (auto &child : children)
                 if (auto result = child->ResolveAssets(loaded); !result)
@@ -125,7 +125,7 @@ namespace vke_ui
             return json;
         }
 
-        static vke_common::Result<void> ValidateChildrenJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateChildrenJSON(const nlohmann::json &json)
         {
             if (!json.contains("children"))
                 return {};
@@ -143,9 +143,9 @@ namespace vke_ui
             return std::isfinite(color.r) && std::isfinite(color.g) && std::isfinite(color.b) && std::isfinite(color.a);
         }
 
-        static vke_common::Result<void> validateCommonJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> validateCommonJSON(const nlohmann::json &json)
         {
-            if (auto valid = vke_common::json_validation::Object(json).Strings({"name"}).Booleans({"hitTestEnabled", "interactable"}).Result(); !valid)
+            if (auto valid = synmer::common::json_validation::Object(json).Strings({"name"}).Booleans({"hitTestEnabled", "interactable"}).Result(); !valid)
                 return valid;
             if (json.contains("rectTransform"))
                 if (auto valid = RectTransform::ValidateJSON(json["rectTransform"]); !valid)
@@ -238,7 +238,7 @@ namespace vke_ui
         UIComponent &operator=(const UIComponent &) = delete;
 
         virtual UIType GetType() const = 0;
-        vke_common::Result<void> SetRectTransform(const RectTransform &value)
+        synmer::common::Result<void> SetRectTransform(const RectTransform &value)
         {
             if (auto valid = value.Validate(); !valid)
                 return valid;
@@ -248,7 +248,7 @@ namespace vke_ui
         }
         virtual std::unique_ptr<UINodeData> ToData() const = 0;
         const UISelfLayoutOptions &GetSelfLayout() const { return selfLayout; }
-        vke_common::Result<void> SetSelfLayout(const UISelfLayoutOptions &value)
+        synmer::common::Result<void> SetSelfLayout(const UISelfLayoutOptions &value)
         {
             if (auto valid = value.Validate(); !valid)
                 return valid;
@@ -258,7 +258,7 @@ namespace vke_ui
         }
 
         const UIGroupLayoutOptions &GetGroupLayout() const { return groupLayout; }
-        vke_common::Result<void> SetGroupLayout(const UIGroupLayoutOptions &value)
+        synmer::common::Result<void> SetGroupLayout(const UIGroupLayoutOptions &value)
         {
             if (auto valid = value.Validate(); !valid)
                 return valid;
@@ -290,7 +290,7 @@ namespace vke_ui
         void invalidateLayout() { layoutDirty = true; }
 
     private:
-        friend class vke_component::Canvas;
+        friend class synmer::component::Canvas;
         friend class UIManager;
         void setPointerState(bool over, bool down)
         {
@@ -315,7 +315,7 @@ namespace vke_ui
         UIContainerData() = default;
         explicit UIContainerData(const nlohmann::json &json) : UINodeData(json) {}
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             return validateCommonJSON(json);
         }

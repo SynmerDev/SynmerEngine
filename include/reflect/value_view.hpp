@@ -1,5 +1,5 @@
-#ifndef VKE_REFLECT_VALUE_VIEW_H
-#define VKE_REFLECT_VALUE_VIEW_H
+#ifndef SYNMER_REFLECT_VALUE_VIEW_H
+#define SYNMER_REFLECT_VALUE_VIEW_H
 
 #include <reflect/type_info.hpp>
 
@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace vke_common
+namespace synmer::common
 {
     enum class ValueViewErrorCode
     {

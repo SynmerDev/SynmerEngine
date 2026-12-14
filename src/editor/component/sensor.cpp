@@ -4,7 +4,7 @@
 #include <physics/physics.hpp>
 #include <algorithm>
 
-namespace vke_editor
+namespace synmer::editor
 {
     static void DrawReadOnlyUInt(const char *label, uint32_t value)
     {
@@ -17,14 +17,14 @@ namespace vke_editor
     void Editor::drawSensorComponent()
     {
         if (selectedEntity == entt::null ||
-            !sceneManager->registry.all_of<vke_component::Sensor>(selectedEntity))
+            !sceneManager->registry.all_of<synmer::component::Sensor>(selectedEntity))
             return;
 
         if (!ImGui::TreeNodeEx("Sensor", ImGuiTreeNodeFlags_DefaultOpen))
             return;
 
-        vke_component::Sensor &sensor = sceneManager->registry.get<vke_component::Sensor>(selectedEntity);
-        JPH::BodyInterface &bodyInterface = vke_physics::PhysicsManager::GetBodyInterface();
+        synmer::component::Sensor &sensor = sceneManager->registry.get<synmer::component::Sensor>(selectedEntity);
+        JPH::BodyInterface &bodyInterface = synmer::physics::PhysicsManager::GetBodyInterface();
 
         auto settings = sensor.GetSettings();
         const uint32_t objectLayer = settings.mObjectLayer;
@@ -33,7 +33,7 @@ namespace vke_editor
         if (auto shape = drawPhysicsShapeAssetPicker(sensor.shapeAsset))
         {
             if (settings.mMotionType != JPH::EMotionType::Static && shape->shapeRef->MustBeStatic())
-                VKE_LOG_ERROR("Shape requires a static sensor")
+                SYNMER_LOG_ERROR("Shape requires a static sensor")
             else
                 sensor.SetShapeAsset(std::move(shape));
         }
@@ -46,7 +46,7 @@ namespace vke_editor
             motionType = std::clamp(motionType, 0, 1);
             const auto newMotionType = motionType == 0 ? JPH::EMotionType::Static : JPH::EMotionType::Kinematic;
             if (newMotionType == JPH::EMotionType::Kinematic && settings.GetShape()->MustBeStatic())
-                VKE_LOG_ERROR("Shape requires a static sensor")
+                SYNMER_LOG_ERROR("Shape requires a static sensor")
             else
                 bodyInterface.SetMotionType(sensor.bodyID, newMotionType, JPH::EActivation::Activate);
         }

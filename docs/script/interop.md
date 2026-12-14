@@ -23,7 +23,7 @@
 
    数组、类名和二进制缓冲区只保证在同步 `Load` 调用期间有效，C# 不得保存指针。
 5. C# 解码类名并校验缓冲区后，将原生字段缓冲区直接交给游戏程序集内生成的
-   `vkEngine.Generated.EntityScriptBinaryReaders.Parse` 同步解析。生成的 reader 构造
+   `Synmer.Generated.EntityScriptBinaryReaders.Parse` 同步解析。生成的 reader 构造
    脚本并按确定的二进制布局读取字段。
 6. `SceneManager.Load` 返回 void，不捕获加载异常。加载完成后，运行模式仅启动本批实体；编辑模式由切换到运行的入口显式调用全场景 Start。生命周期钩子异常记录后继续分派。
 

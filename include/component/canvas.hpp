@@ -9,13 +9,13 @@
 #include <climits>
 #include <unordered_map>
 
-namespace vke_component
+namespace synmer::component
 {
     struct CanvasData
     {
         glm::vec2 referenceResolution{1920.0f, 1080.0f};
         int32_t sortOrder = 0;
-        std::vector<std::unique_ptr<vke_ui::UINodeData>> children;
+        std::vector<std::unique_ptr<synmer::ui::UINodeData>> children;
 
         CanvasData() = default;
         CanvasData(const CanvasData &other)
@@ -43,29 +43,29 @@ namespace vke_component
             referenceResolution = json.value("referenceResolution", referenceResolution);
             if (json.contains("children"))
                 for (const auto &child : json["children"])
-                    children.push_back(vke_ui::UINodeData::FromJSON(child));
+                    children.push_back(synmer::ui::UINodeData::FromJSON(child));
         }
 
-        static vke_common::Result<void> ValidateResolution(const glm::vec2 &value)
+        static synmer::common::Result<void> ValidateResolution(const glm::vec2 &value)
         {
             if (!std::isfinite(value.x) || !std::isfinite(value.y) || value.x <= 0 || value.y <= 0)
                 return std::unexpected("reference resolution must be positive");
             return {};
         }
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            if (auto valid = vke_common::json_validation::Object(json).Vectors({"referenceResolution"}, 2).Strings({"mode"}).Result(); !valid)
+            if (auto valid = synmer::common::json_validation::Object(json).Vectors({"referenceResolution"}, 2).Strings({"mode"}).Result(); !valid)
                 return valid;
             if (json.contains("mode") && json["mode"] != "screenSpace")
                 return std::unexpected("only screenSpace Canvas is supported");
             if (json.contains("sortOrder") && (!json["sortOrder"].is_number_integer() ||
                                                json["sortOrder"].get<double>() < INT32_MIN || json["sortOrder"].get<double>() > INT32_MAX))
                 return std::unexpected("sortOrder must be a 32-bit integer");
-            return vke_ui::UINodeData::ValidateChildrenJSON(json);
+            return synmer::ui::UINodeData::ValidateChildrenJSON(json);
         }
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             if (auto valid = ValidateResolution(referenceResolution); !valid)
                 return valid;
@@ -79,13 +79,13 @@ namespace vke_component
             return {};
         }
 
-        void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
+        void ConstructAssetLoadBatch(synmer::common::LoadBatch &batch) const
         {
             for (const auto &child : children)
                 child->ConstructAssetLoadBatch(batch);
         }
 
-        vke_common::Result<void> ValidateAssets() const
+        synmer::common::Result<void> ValidateAssets() const
         {
             for (const auto &child : children)
                 if (auto valid = child->ValidateAssets(); !valid)
@@ -93,7 +93,7 @@ namespace vke_component
             return {};
         }
 
-        vke_common::Result<void> LoadAssets()
+        synmer::common::Result<void> LoadAssets()
         {
             for (auto &child : children)
                 if (auto loaded = child->LoadAssets(); !loaded)
@@ -101,7 +101,7 @@ namespace vke_component
             return {};
         }
 
-        vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded)
+        synmer::common::Result<void> ResolveAssets(const synmer::common::BatchResult &loaded)
         {
             for (auto &child : children)
                 if (auto result = child->ResolveAssets(loaded); !result)
@@ -111,7 +111,7 @@ namespace vke_component
 
         nlohmann::json ToJSON() const
         {
-            nlohmann::json json{{"type", vke_common::component_info::Canvas.jsonName}, {"mode", "screenSpace"}, {"sortOrder", sortOrder}, {"referenceResolution", referenceResolution}, {"children", nlohmann::json::array()}};
+            nlohmann::json json{{"type", synmer::common::component_info::Canvas.jsonName}, {"mode", "screenSpace"}, {"sortOrder", sortOrder}, {"referenceResolution", referenceResolution}, {"children", nlohmann::json::array()}};
             for (const auto &child : children)
                 json["children"].push_back(child->ToJSON());
             return json;
@@ -148,13 +148,13 @@ namespace vke_component
             return *this;
         }
 
-        vke_ui::UIComponent *Get(vke_ui::UIHandle handle) const
+        synmer::ui::UIComponent *Get(synmer::ui::UIHandle handle) const
         {
             auto it = nodes.find(handle);
             return it == nodes.end() ? nullptr : it->second;
         }
 
-        vke_ui::UIComponent *Find(std::string_view name, vke_ui::UIHandle parent = 0) const
+        synmer::ui::UIComponent *Find(std::string_view name, synmer::ui::UIHandle parent = 0) const
         {
             auto *node = Get(parent);
             if (parent && !node)
@@ -166,7 +166,7 @@ namespace vke_component
         }
 
         const auto &GetChildren() const { return children; }
-        vke_common::Result<vke_ui::UIComponent *> Add(const vke_ui::UINodeData &data, vke_ui::UIHandle parent = 0)
+        synmer::common::Result<synmer::ui::UIComponent *> Add(const synmer::ui::UINodeData &data, synmer::ui::UIHandle parent = 0)
         {
             auto *parentNode = Get(parent);
             if (parent && !parentNode)
@@ -181,7 +181,7 @@ namespace vke_component
             return addPrepared(*prepared, parentNode);
         }
 
-        vke_common::Result<void> Remove(vke_ui::UIHandle handle)
+        synmer::common::Result<void> Remove(synmer::ui::UIHandle handle)
         {
             auto *node = Get(handle);
             if (!node)
@@ -194,7 +194,7 @@ namespace vke_component
             return {};
         }
 
-        vke_common::Result<void> SetParent(vke_ui::UIHandle handle, vke_ui::UIHandle parent)
+        synmer::common::Result<void> SetParent(synmer::ui::UIHandle handle, synmer::ui::UIHandle parent)
         {
             auto *node = Get(handle);
             auto *parentNode = Get(parent);
@@ -216,7 +216,7 @@ namespace vke_component
             return {};
         }
 
-        vke_common::Result<void> SetSiblingIndex(vke_ui::UIHandle handle, size_t index)
+        synmer::common::Result<void> SetSiblingIndex(synmer::ui::UIHandle handle, size_t index)
         {
             auto *node = Get(handle);
             if (!node)
@@ -233,7 +233,7 @@ namespace vke_component
             return {};
         }
 
-        vke_common::Result<void> SetReferenceResolution(const glm::vec2 &value)
+        synmer::common::Result<void> SetReferenceResolution(const glm::vec2 &value)
         {
             if (auto valid = CanvasData::ValidateResolution(value); !valid)
                 return valid;
@@ -267,7 +267,7 @@ namespace vke_component
                     measureAxis(*child, 1);
                     const auto &rect = child->rectTransform;
                     auto size = child->measuredSize;
-                    if (child->selfLayout.height == vke_ui::SizeMode::Rect)
+                    if (child->selfLayout.height == synmer::ui::SizeMode::Rect)
                         size.y = glm::max((rect.anchorMax.y - rect.anchorMin.y) * resolvedSize.y +
                                               rect.offsetMax.y - rect.offsetMin.y,
                                           0.0f);
@@ -297,30 +297,30 @@ namespace vke_component
         }
 
     private:
-        inline static vke_ui::UIHandle nextHandle = 1;
+        inline static synmer::ui::UIHandle nextHandle = 1;
         glm::vec2 referenceResolution;
         glm::vec2 layoutViewportSize{0.0f};
         glm::vec2 resolvedSize{0.0f};
         bool layoutDirty = true;
-        std::vector<std::unique_ptr<vke_ui::UIComponent>> children;
-        std::unordered_map<vke_ui::UIHandle, vke_ui::UIComponent *> nodes;
+        std::vector<std::unique_ptr<synmer::ui::UIComponent>> children;
+        std::unordered_map<synmer::ui::UIHandle, synmer::ui::UIComponent *> nodes;
 
-        vke_ui::UIComponent *addPrepared(const vke_ui::UINodeData &data, vke_ui::UIComponent *parent)
+        synmer::ui::UIComponent *addPrepared(const synmer::ui::UINodeData &data, synmer::ui::UIComponent *parent)
         {
-            std::unique_ptr<vke_ui::UIComponent> owned;
+            std::unique_ptr<synmer::ui::UIComponent> owned;
             switch (data.GetType())
             {
-            case vke_ui::UIType::Text:
-                owned = std::make_unique<vke_ui::UIText>(static_cast<const vke_ui::UITextData &>(data));
+            case synmer::ui::UIType::Text:
+                owned = std::make_unique<synmer::ui::UIText>(static_cast<const synmer::ui::UITextData &>(data));
                 break;
-            case vke_ui::UIType::Button:
-                owned = std::make_unique<vke_ui::UIButton>(static_cast<const vke_ui::UIButtonData &>(data));
+            case synmer::ui::UIType::Button:
+                owned = std::make_unique<synmer::ui::UIButton>(static_cast<const synmer::ui::UIButtonData &>(data));
                 break;
-            case vke_ui::UIType::Image:
-                owned = std::make_unique<vke_ui::UIImage>(static_cast<const vke_ui::UIImageData &>(data));
+            case synmer::ui::UIType::Image:
+                owned = std::make_unique<synmer::ui::UIImage>(static_cast<const synmer::ui::UIImageData &>(data));
                 break;
-            case vke_ui::UIType::Container:
-                owned = std::make_unique<vke_ui::UIContainer>(static_cast<const vke_ui::UIContainerData &>(data));
+            case synmer::ui::UIType::Container:
+                owned = std::make_unique<synmer::ui::UIContainer>(static_cast<const synmer::ui::UIContainerData &>(data));
                 break;
             }
             auto *node = owned.get();
@@ -333,15 +333,15 @@ namespace vke_component
             return node;
         }
 
-        void unloadSubtree(vke_ui::UIComponent &node);
+        void unloadSubtree(synmer::ui::UIComponent &node);
 
-        static bool needsLayout(const vke_ui::UIComponent &node);
-        static void measureAxis(vke_ui::UIComponent &node, int axis);
-        static void resolveWidths(vke_ui::UIComponent &node, float parentWidth, const vke_ui::UIGroupLayoutOptions *group);
-        static void arrangeSubtree(vke_ui::UIComponent &node, const glm::vec2 &minimum, const glm::vec2 &size,
+        static bool needsLayout(const synmer::ui::UIComponent &node);
+        static void measureAxis(synmer::ui::UIComponent &node, int axis);
+        static void resolveWidths(synmer::ui::UIComponent &node, float parentWidth, const synmer::ui::UIGroupLayoutOptions *group);
+        static void arrangeSubtree(synmer::ui::UIComponent &node, const glm::vec2 &minimum, const glm::vec2 &size,
                                    const glm::vec2 &parentSize, const glm::vec2 &parentPivot, const glm::mat4 &parentMatrix);
-        static void updateRenderSubtree(vke_ui::UIComponent &node, uint32_t &drawOrder);
+        static void updateRenderSubtree(synmer::ui::UIComponent &node, uint32_t &drawOrder);
 
-        std::vector<std::unique_ptr<vke_ui::UIComponent>> &siblings(vke_ui::UIComponent &node) { return node.parent ? node.parent->children : children; }
+        std::vector<std::unique_ptr<synmer::ui::UIComponent>> &siblings(synmer::ui::UIComponent &node) { return node.parent ? node.parent->children : children; }
     };
 }

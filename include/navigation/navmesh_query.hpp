@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
     enum class PathStatus : int32_t
     {

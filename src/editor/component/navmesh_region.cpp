@@ -10,7 +10,7 @@
 #include <system_error>
 #include <unordered_set>
 
-namespace vke_editor
+namespace synmer::editor
 {
     namespace
     {
@@ -48,12 +48,12 @@ namespace vke_editor
             return stem;
         }
 
-        vke_common::Result<std::filesystem::path> MakeUniqueNavMeshPath(const std::string &entityName)
+        synmer::common::Result<std::filesystem::path> MakeUniqueNavMeshPath(const std::string &entityName)
         {
             std::unordered_set<std::string> usedPaths;
-            if (auto listed = vke_common::AssetManager::IterateNavMeshTilesAsset(
-                    [&usedPaths](const vke_common::NavMeshTilesAsset &asset)
-                    { usedPaths.insert(vke_common::PathToUTF8(asset.path)); });
+            if (auto listed = synmer::common::AssetManager::IterateNavMeshTilesAsset(
+                    [&usedPaths](const synmer::common::NavMeshTilesAsset &asset)
+                    { usedPaths.insert(synmer::common::PathToUTF8(asset.path)); });
                 !listed)
                 return std::unexpected("cannot list navmesh assets: " + listed.error());
 
@@ -61,47 +61,47 @@ namespace vke_editor
             if (stem.empty())
                 stem = "NavMesh";
 
-            const std::filesystem::path directory = vke_common::PathFromUTF8(NavMeshDirectory);
-            std::filesystem::path relative = directory / vke_common::PathFromUTF8(stem + ".navmesh");
+            const std::filesystem::path directory = synmer::common::PathFromUTF8(NavMeshDirectory);
+            std::filesystem::path relative = directory / synmer::common::PathFromUTF8(stem + ".navmesh");
             for (int suffix = 2;; ++suffix)
             {
                 std::error_code error;
-                if (!usedPaths.contains(vke_common::PathToUTF8(relative)))
+                if (!usedPaths.contains(synmer::common::PathToUTF8(relative)))
                 {
-                    const bool exists = std::filesystem::exists(vke_common::Paths::Project(relative), error);
+                    const bool exists = std::filesystem::exists(synmer::common::Paths::Project(relative), error);
                     if (error)
-                        return std::unexpected(vke_common::PathToUTF8(relative) + ": cannot check navmesh path: " + error.message());
+                        return std::unexpected(synmer::common::PathToUTF8(relative) + ": cannot check navmesh path: " + error.message());
                     if (!exists)
                         return relative;
                 }
-                relative = directory / vke_common::PathFromUTF8(stem + " " + std::to_string(suffix) + ".navmesh");
+                relative = directory / synmer::common::PathFromUTF8(stem + " " + std::to_string(suffix) + ".navmesh");
             }
         }
 
-        vke_common::Result<vke_common::AssetHandle> CreateNavMeshTilesAsset(
-            const std::string &entityName, const vke_navmesh::NavMeshBakeResult &baked)
+        synmer::common::Result<synmer::common::AssetHandle> CreateNavMeshTilesAsset(
+            const std::string &entityName, const synmer::navmesh::NavMeshBakeResult &baked)
         {
             auto uniquePath = MakeUniqueNavMeshPath(entityName);
             if (!uniquePath)
                 return std::unexpected(uniquePath.error());
             const std::filesystem::path relativePath = *uniquePath;
-            const std::filesystem::path fullPath = vke_common::Paths::Project(relativePath);
+            const std::filesystem::path fullPath = synmer::common::Paths::Project(relativePath);
             std::error_code error;
             std::filesystem::create_directories(fullPath.parent_path(), error);
             if (error)
                 return std::unexpected("cannot create navmesh directory: " + error.message());
-            if (auto written = vke_navmesh::WriteNavMeshFile(fullPath, baked.tiles); !written)
+            if (auto written = synmer::navmesh::WriteNavMeshFile(fullPath, baked.tiles); !written)
                 return std::unexpected(written.error());
 
-            vke_common::NavMeshTilesAsset asset;
-            asset.name = vke_common::PathToUTF8(relativePath.stem());
+            synmer::common::NavMeshTilesAsset asset;
+            asset.name = synmer::common::PathToUTF8(relativePath.stem());
             asset.path = relativePath;
             asset.navMeshId = baked.navMeshId;
             asset.agentConfig = baked.agentConfig;
             asset.settings = baked.settings;
 
-            vke_common::AssetDBBase *database = vke_common::AssetManager::GetAssetDB();
-            const vke_common::AssetHandle id = database->CreateNavMeshTilesAsset(std::move(asset));
+            synmer::common::AssetDBBase *database = synmer::common::AssetManager::GetAssetDB();
+            const synmer::common::AssetHandle id = database->CreateNavMeshTilesAsset(std::move(asset));
             if (auto synced = database->SyncAll(); !synced)
             {
                 database->RemoveNavMeshTilesAsset(id);
@@ -109,7 +109,7 @@ namespace vke_editor
                 std::filesystem::remove(fullPath, removeError);
                 std::string message = synced.error();
                 if (removeError)
-                    message += "; remove navmesh file " + vke_common::PathToUTF8(fullPath) + ": " + removeError.message();
+                    message += "; remove navmesh file " + synmer::common::PathToUTF8(fullPath) + ": " + removeError.message();
                 return std::unexpected(std::move(message));
             }
             return id;
@@ -118,7 +118,7 @@ namespace vke_editor
 
     void Editor::drawNavMeshLinkComponent()
     {
-        auto *component = sceneManager->registry.try_get<vke_component::NavMeshLink>(selectedEntity);
+        auto *component = sceneManager->registry.try_get<synmer::component::NavMeshLink>(selectedEntity);
         if (!component || !ImGui::CollapsingHeader("NavMeshLink"))
             return;
         auto &data = component->data;
@@ -140,7 +140,7 @@ namespace vke_editor
 
     void Editor::drawNavMeshSurfaceComponent()
     {
-        auto *surface = sceneManager->registry.try_get<vke_component::NavMeshSurface>(selectedEntity);
+        auto *surface = sceneManager->registry.try_get<synmer::component::NavMeshSurface>(selectedEntity);
         if (!surface || !ImGui::CollapsingHeader("NavMeshSurface"))
             return;
         int area = surface->area;
@@ -155,13 +155,13 @@ namespace vke_editor
     void Editor::drawNavMeshRegionComponent()
     {
         if (selectedEntity == entt::null ||
-            !sceneManager->registry.all_of<vke_component::NavMeshRegion>(selectedEntity))
+            !sceneManager->registry.all_of<synmer::component::NavMeshRegion>(selectedEntity))
             return;
         if (!ImGui::TreeNodeEx("NavMeshRegion", ImGuiTreeNodeFlags_DefaultOpen))
             return;
 
-        vke_component::NavMeshRegion &region =
-            sceneManager->registry.get<vke_component::NavMeshRegion>(selectedEntity);
+        synmer::component::NavMeshRegion &region =
+            sceneManager->registry.get<synmer::component::NavMeshRegion>(selectedEntity);
         ImGui::InputScalar("NavMesh ID", ImGuiDataType_U32, &region.navMeshId);
         ImGui::Checkbox("Collect Subtree Only", &region.collectSubtreeOnly);
         if (ImGui::IsItemHovered())
@@ -177,14 +177,14 @@ namespace vke_editor
         if (ImGui::Button("Bake NavMesh"))
             ImGui::OpenPopup("NavMeshAgentConfig");
 
-        vke_common::AssetHandle agentConfigToBake = 0;
+        synmer::common::AssetHandle agentConfigToBake = 0;
         if (ImGui::BeginPopup("NavMeshAgentConfig"))
         {
             ImGui::TextUnformatted("Select Agent Config");
             ImGui::Separator();
             bool hasConfigs = false;
-            ShowAssetIterationResult(vke_common::AssetManager::IterateNavAgentConfigAsset(
-                [&](const vke_common::NavAgentConfigAsset &asset)
+            ShowAssetIterationResult(synmer::common::AssetManager::IterateNavAgentConfigAsset(
+                [&](const synmer::common::NavAgentConfigAsset &asset)
                 {
                     hasConfigs = true;
                     const std::string label = std::to_string(asset.id) + "  " + asset.name;
@@ -198,25 +198,25 @@ namespace vke_editor
 
         if (agentConfigToBake != 0)
         {
-            auto baked = vke_navmesh::BakeNavMeshRegion(selectedEntity, agentConfigToBake);
+            auto baked = synmer::navmesh::BakeNavMeshRegion(selectedEntity, agentConfigToBake);
             if (!baked)
             {
-                VKE_LOG_ERROR("NavMesh bake failed: {}", baked.error())
+                SYNMER_LOG_ERROR("NavMesh bake failed: {}", baked.error())
             }
             else
             {
                 const std::string &entityName =
-                    sceneManager->registry.get<vke_common::GameObject>(selectedEntity).name;
+                    sceneManager->registry.get<synmer::common::GameObject>(selectedEntity).name;
                 auto created = CreateNavMeshTilesAsset(entityName, *baked);
                 if (!created)
                 {
-                    VKE_LOG_ERROR("NavMesh bake failed: {}", created.error())
+                    SYNMER_LOG_ERROR("NavMesh bake failed: {}", created.error())
                 }
                 else
                 {
-                    VKE_LOG_INFO("Baked navmesh asset {} with {} tiles", *created, baked->tiles.size());
+                    SYNMER_LOG_INFO("Baked navmesh asset {} with {} tiles", *created, baked->tiles.size());
                     assetDirectoryTree = {};
-                    selectAsset(vke_common::ASSET_NAV_MESH_TILES, *created);
+                    selectAsset(synmer::common::ASSET_NAV_MESH_TILES, *created);
                 }
             }
         }
@@ -226,8 +226,8 @@ namespace vke_editor
 
     void Editor::drawNavMeshTileComponent()
     {
-        using namespace vke_component;
-        using namespace vke_common;
+        using namespace synmer::component;
+        using namespace synmer::common;
         auto &registry = sceneManager->registry;
         if (auto *tile = registry.try_get<NavMeshTile>(selectedEntity))
         {
@@ -248,15 +248,15 @@ namespace vke_editor
                 NavMeshTileData data;
                 data.tiles.SetHandle(selected);
                 if (auto added = sceneManager->AddComponent(selectedEntity, data); !added)
-                    VKE_LOG_ERROR("Cannot add NavMeshTile: {}", added.error());
+                    SYNMER_LOG_ERROR("Cannot add NavMeshTile: {}", added.error());
             }
         }
     }
 
     void Editor::drawNavMeshAgentComponent()
     {
-        using namespace vke_component;
-        using namespace vke_common;
+        using namespace synmer::component;
+        using namespace synmer::common;
         auto &registry = sceneManager->registry;
         if (auto *agent = registry.try_get<NavMeshAgent>(selectedEntity))
         {
@@ -282,7 +282,7 @@ namespace vke_editor
                     data.navMeshId = meshId;
                     data.agentConfig.SetHandle(selected);
                     if (auto added = sceneManager->AddComponent(selectedEntity, data); !added)
-                        VKE_LOG_ERROR("Cannot add NavMeshAgent: {}", added.error());
+                        SYNMER_LOG_ERROR("Cannot add NavMeshAgent: {}", added.error());
                 }
             }
         }
@@ -290,7 +290,7 @@ namespace vke_editor
 
     void Editor::drawNavMeshObstacleComponent()
     {
-        using namespace vke_component;
+        using namespace synmer::component;
         auto *obstacle = sceneManager->registry.try_get<NavMeshObstacle>(selectedEntity);
         if (!obstacle || !ImGui::CollapsingHeader("NavMeshObstacle"))
             return;
@@ -300,34 +300,34 @@ namespace vke_editor
         changed |= ImGui::InputScalar("Obstacle NavMesh ID", ImGuiDataType_U32, &data.navMeshId);
         int shape = static_cast<int>(data.shape);
         changed |= ImGui::Combo("Obstacle shape", &shape, "Box\0Cylinder\0");
-        data.shape = static_cast<vke_navmesh::ObstacleShape>(shape);
-        if (data.shape == vke_navmesh::ObstacleShape::Box)
+        data.shape = static_cast<synmer::navmesh::ObstacleShape>(shape);
+        if (data.shape == synmer::navmesh::ObstacleShape::Box)
             changed |= ImGui::Checkbox("Use oriented box (OBB)", &data.useOrientedBox);
         changed |= ImGui::DragFloat3("Obstacle center", &data.center.x, 0.1f);
         changed |= ImGui::DragFloat3("Obstacle half extents", &data.halfExtents.x, 0.1f, 0.01f, 1000.0f);
-        if (data.shape == vke_navmesh::ObstacleShape::Cylinder)
+        if (data.shape == synmer::navmesh::ObstacleShape::Cylinder)
             data.halfExtents.z = data.halfExtents.x;
         if (changed && data.Validate())
         {
-            if (auto removed = sceneManager->RemoveComponent(selectedEntity, vke_common::ComponentType::NavMeshObstacle); !removed)
+            if (auto removed = sceneManager->RemoveComponent(selectedEntity, synmer::common::ComponentType::NavMeshObstacle); !removed)
             {
-                VKE_LOG_ERROR("Cannot update NavMeshObstacle: {}", removed.error());
+                SYNMER_LOG_ERROR("Cannot update NavMeshObstacle: {}", removed.error());
                 return;
             }
             if (auto added = sceneManager->AddComponent(selectedEntity, data); !added)
-                VKE_LOG_ERROR("Cannot update NavMeshObstacle: {}", added.error());
+                SYNMER_LOG_ERROR("Cannot update NavMeshObstacle: {}", added.error());
         }
     }
 
     void Editor::createNavAgentConfig()
     {
         std::unordered_set<std::string> names;
-        if (auto listed = vke_common::AssetManager::IterateNavAgentConfigAsset(
-                [&names](const vke_common::NavAgentConfigAsset &asset)
+        if (auto listed = synmer::common::AssetManager::IterateNavAgentConfigAsset(
+                [&names](const synmer::common::NavAgentConfigAsset &asset)
                 { names.insert(asset.name); });
             !listed)
         {
-            VKE_LOG_ERROR("Cannot list nav agent configs: {}", listed.error());
+            SYNMER_LOG_ERROR("Cannot list nav agent configs: {}", listed.error());
             return;
         }
 
@@ -335,17 +335,17 @@ namespace vke_editor
         for (int suffix = 2; names.contains(name); ++suffix)
             name = "Nav Agent Config " + std::to_string(suffix);
 
-        vke_common::AssetDBBase *database = vke_common::AssetManager::GetAssetDB();
-        vke_common::NavAgentConfigAsset asset;
+        synmer::common::AssetDBBase *database = synmer::common::AssetManager::GetAssetDB();
+        synmer::common::NavAgentConfigAsset asset;
         asset.name = name;
-        const vke_common::AssetHandle id = database->CreateNavAgentConfigAsset(std::move(asset));
+        const synmer::common::AssetHandle id = database->CreateNavAgentConfigAsset(std::move(asset));
         if (auto synced = database->SyncAll(); !synced)
         {
             database->RemoveNavAgentConfigAsset(id);
-            VKE_LOG_ERROR("Cannot create nav agent config: {}", synced.error());
+            SYNMER_LOG_ERROR("Cannot create nav agent config: {}", synced.error());
             return;
         }
         assetDirectoryTree = {};
-        selectAsset(vke_common::ASSET_NAV_AGENT, id);
+        selectAsset(synmer::common::ASSET_NAV_AGENT, id);
     }
 }

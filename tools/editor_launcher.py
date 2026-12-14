@@ -1,7 +1,7 @@
 """
-vkEngine Editor Launcher
+Synmer Editor Launcher
 ========================
-A standalone GUI launcher for the vkEngine editor.
+A standalone GUI launcher for the Synmer Editor.
 
 Provides two workflows:
   1. Open Project  — file dialog to pick an editorconfig.json, then launch editor.exe
@@ -220,7 +220,7 @@ class EditorLauncher(tk.Tk):
 
     def __init__(self):
         super().__init__()
-        self.title("vkEngine Editor Launcher")
+        self.title("Synmer Editor Launcher")
         self.resizable(False, False)
         self.minsize(480, 320)
 
@@ -273,7 +273,7 @@ class MainMenu(tk.Frame):
         self.spacer_top = tk.Frame(self)
         self.spacer_top.pack(fill=tk.BOTH, expand=True)
 
-        title = tk.Label(self, text="vkEngine Editor",
+        title = tk.Label(self, text="Synmer Editor",
                          font=("Segoe UI", 18, "bold"))
         title.pack(pady=(0, 10))
 

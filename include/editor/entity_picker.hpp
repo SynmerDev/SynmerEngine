@@ -8,23 +8,23 @@
 #include <map>
 #include <memory>
 
-namespace vke_common { class SceneManager; }
+namespace synmer::common { class SceneManager; }
 
-namespace vke_editor
+namespace synmer::editor
 {
     class EntityPicker
     {
     public:
         explicit EntityPicker(VkFormat depthFormat);
-        entt::entity Pick(vke_common::SceneManager &scene, const vke_render::CameraInfo &camera,
+        entt::entity Pick(synmer::common::SceneManager &scene, const synmer::render::CameraInfo &camera,
                           glm::uvec2 extent, glm::uvec2 pixel);
 
     private:
         VkFormat depthFormat;
-        std::shared_ptr<vke_render::ShaderModuleSet> shaders[2];
-        std::map<std::pair<bool, uint32_t>, std::unique_ptr<vke_render::GraphicsPipeline>> pipelines;
+        std::shared_ptr<synmer::render::ShaderModuleSet> shaders[2];
+        std::map<std::pair<bool, uint32_t>, std::unique_ptr<synmer::render::GraphicsPipeline>> pipelines;
 
-        vke_render::GraphicsPipeline &getPipeline(bool skinned, uint32_t stride);
+        synmer::render::GraphicsPipeline &getPipeline(bool skinned, uint32_t stride);
     };
 }
 

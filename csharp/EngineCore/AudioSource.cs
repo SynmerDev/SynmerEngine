@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     public unsafe sealed class AudioSource
     {

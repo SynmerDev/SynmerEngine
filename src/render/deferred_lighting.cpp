@@ -1,6 +1,6 @@
 #include <render/deferred_lighting.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     struct DeferredLightingConstants
     {
@@ -9,17 +9,17 @@ namespace vke_render
     };
 
     void DeferredLightingPass::constructFrameGraph(FrameGraph &frameGraph,
-                                                   std::map<std::string, vke_ds::id32_t> &blackboard,
+                                                   std::map<std::string, synmer::ds::id32_t> &blackboard,
                                                    ResourceNodeIDMap &currentResourceNodeID)
     {
-        vke_ds::id32_t irradianceResourceID = blackboard.at("skyIrradianceLUT");
-        vke_ds::id32_t specularResourceID = blackboard.at("skySpecularLUT");
-        vke_ds::id32_t irradianceOutResourceNodeID = currentResourceNodeID[irradianceResourceID];
-        vke_ds::id32_t specularOutResourceNodeID = currentResourceNodeID[specularResourceID];
+        synmer::ds::id32_t irradianceResourceID = blackboard.at("skyIrradianceLUT");
+        synmer::ds::id32_t specularResourceID = blackboard.at("skySpecularLUT");
+        synmer::ds::id32_t irradianceOutResourceNodeID = currentResourceNodeID[irradianceResourceID];
+        synmer::ds::id32_t specularOutResourceNodeID = currentResourceNodeID[specularResourceID];
 
         hdrColorImageIndex = hdrColorManager->GetLatestImageIndex();
-        vke_ds::id32_t hdrColorResourceID = hdrColorManager->GetResourceID(hdrColorImageIndex);
-        vke_ds::id32_t lightingOutColorResourceNodeID = frameGraph.AllocResourceNode("deferredLightingOutHDRColor", hdrColorResourceID);
+        synmer::ds::id32_t hdrColorResourceID = hdrColorManager->GetResourceID(hdrColorImageIndex);
+        synmer::ds::id32_t lightingOutColorResourceNodeID = frameGraph.AllocResourceNode("deferredLightingOutHDRColor", hdrColorResourceID);
 
         lightingTaskNodeID = frameGraph.AllocTaskNode("deferred lighting", RENDER_TASK,
                                                       std::bind(&DeferredLightingPass::Render, this,
@@ -116,7 +116,7 @@ namespace vke_render
         for (int i = 0; i < GBUFFER_SURFACE_CNT; ++i)
         {
             imageInfos[i] = {gbuffer->sampler, gbuffer->imageViews[i][currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-            vke_render::ConstructDescriptorSetWrite(descriptorWrites[i], lightingDescriptorSets[currentFrame], i, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[i]));
+            synmer::render::ConstructDescriptorSetWrite(descriptorWrites[i], lightingDescriptorSets[currentFrame], i, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[i]));
         }
 
         imageInfos[GBUFFER_SURFACE_CNT] = getDepthDescriptor(currentFrame);
@@ -128,18 +128,18 @@ namespace vke_render
         CubeMap *skySpecularLUT = skyboxManager->GetSkySpecularLUT(currentFrame);
 
         imageInfos[environmentBinding] = {skyIrradianceLUT->sampler, skyIrradianceLUT->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        vke_render::ConstructDescriptorSetWrite(descriptorWrites[environmentBinding], lightingDescriptorSets[currentFrame], environmentBinding, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[environmentBinding]));
+        synmer::render::ConstructDescriptorSetWrite(descriptorWrites[environmentBinding], lightingDescriptorSets[currentFrame], environmentBinding, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[environmentBinding]));
 
         imageInfos[environmentBinding + 1] = {skySpecularLUT->sampler, skySpecularLUT->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        vke_render::ConstructDescriptorSetWrite(descriptorWrites[environmentBinding + 1], lightingDescriptorSets[currentFrame], environmentBinding + 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[environmentBinding + 1]));
+        synmer::render::ConstructDescriptorSetWrite(descriptorWrites[environmentBinding + 1], lightingDescriptorSets[currentFrame], environmentBinding + 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[environmentBinding + 1]));
 
         imageInfos[environmentBinding + 2] = {brdfLUT->textureSampler, brdfLUT->textureImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        vke_render::ConstructDescriptorSetWrite(descriptorWrites[environmentBinding + 2], lightingDescriptorSets[currentFrame], environmentBinding + 2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[environmentBinding + 2]));
+        synmer::render::ConstructDescriptorSetWrite(descriptorWrites[environmentBinding + 2], lightingDescriptorSets[currentFrame], environmentBinding + 2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[environmentBinding + 2]));
 
         VkSampler ambientOcclusionSampler = ssaoSampler != VK_NULL_HANDLE ? ssaoSampler : defaultOcclusionTexture->textureSampler;
         VkImageView ambientOcclusionView = ssaoImageViewGetter ? ssaoImageViewGetter(currentFrame) : defaultOcclusionTexture->textureImageView;
         imageInfos[environmentBinding + 3] = {ambientOcclusionSampler, ambientOcclusionView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        vke_render::ConstructDescriptorSetWrite(descriptorWrites[environmentBinding + 3], lightingDescriptorSets[currentFrame], environmentBinding + 3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[environmentBinding + 3]));
+        synmer::render::ConstructDescriptorSetWrite(descriptorWrites[environmentBinding + 3], lightingDescriptorSets[currentFrame], environmentBinding + 3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[environmentBinding + 3]));
 
         vkUpdateDescriptorSets(globalLogicalDevice, GBUFFER_SURFACE_CNT + extraTextureCnt, descriptorWrites, 0, nullptr);
     }

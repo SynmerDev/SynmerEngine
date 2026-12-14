@@ -4,12 +4,12 @@
 #include <render/math_json.hpp>
 #include <navigation/navmesh.hpp>
 
-namespace vke_component
+namespace synmer::component
 {
     struct NavMeshLinkData
     {
         uint32_t navMeshId = 1;
-        vke_navmesh::NavOffMeshLink link;
+        synmer::navmesh::NavOffMeshLink link;
 
         NavMeshLinkData() = default;
         NavMeshLinkData(const nlohmann::json &json)
@@ -24,19 +24,19 @@ namespace vke_component
             link.bidirectional = json.value("bidirectional", true);
             link.enabled = json.value("enabled", true);
         }
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             return Object(json).Require({"start", "end"}).Vectors({"start", "end"}, 3).Unsigneds({"navMeshId", "linkId"}, UINT32_MAX).Unsigneds({"area"}, UINT8_MAX).Unsigneds({"flags"}, UINT16_MAX).Numbers({"radius"}).Booleans({"bidirectional", "enabled"}).Result();
         }
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             return link.Validate();
         }
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::NavMeshLink.jsonName},
+            return {{"type", synmer::common::component_info::NavMeshLink.jsonName},
                     {"navMeshId", navMeshId},
                     {"linkId", link.id},
                     {"start", link.start},

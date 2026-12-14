@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     public sealed unsafe class Canvas
     {

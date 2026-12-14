@@ -8,24 +8,24 @@
 #include <fstream>
 #include <math/glm_assimp.hpp>
 
-static vke_common::Result<void> processNode(aiNode *node, const aiScene *scene,
-                                            std::vector<vke_render::Vertex> &vertices, std::vector<uint32_t> &indices, std::vector<vke_render::MeshInfo> &infos);
+static synmer::common::Result<void> processNode(aiNode *node, const aiScene *scene,
+                                                std::vector<synmer::render::Vertex> &vertices, std::vector<uint32_t> &indices, std::vector<synmer::render::MeshInfo> &infos);
 
 int main(int argc, char **argv)
 {
     if (argc != 3 && (argc != 5 || std::string_view(argv[3]) != "--lod-levels"))
     {
-        VKE_LOG_ERROR("Usage: obj_conv <input.obj> <output.mesh> [--lod-levels 1..4]\n"
+        SYNMER_LOG_ERROR("Usage: obj_conv <input.obj> <output.mesh> [--lod-levels 1..4]\n"
                       "LOD levels include LOD0; default: 1; 1 disables simplification")
         return -1;
     }
-    uint32_t lodLevels = vke_tools::DEFAULT_MESH_LOD_LEVELS;
+    uint32_t lodLevels = synmer::tools::DEFAULT_MESH_LOD_LEVELS;
     if (argc == 5)
     {
-        const auto value = vke_tools::ParseMeshLodLevels(std::string_view(argv[4]));
+        const auto value = synmer::tools::ParseMeshLodLevels(std::string_view(argv[4]));
         if (!value)
         {
-            VKE_LOG_ERROR("--lod-levels requires an integer from 1 to 4, including LOD0")
+            SYNMER_LOG_ERROR("--lod-levels requires an integer from 1 to 4, including LOD0")
             return -1;
         }
         lodLevels = *value;
@@ -34,7 +34,7 @@ int main(int argc, char **argv)
     std::string pth(argv[1]);
     std::string opth(argv[2]);
 
-    VKE_LOG_INFO("PTH {} OPTH {}", pth, opth)
+    SYNMER_LOG_INFO("PTH {} OPTH {}", pth, opth)
 
     Assimp::Importer importer;
 
@@ -42,60 +42,60 @@ int main(int argc, char **argv)
                                              aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_CalcTangentSpace | aiProcess_GenNormals | aiProcess_MakeLeftHanded | aiProcess_FlipWindingOrder);
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
     {
-        VKE_LOG_ERROR("ERROR::ASSIMP::{}", importer.GetErrorString())
+        SYNMER_LOG_ERROR("ERROR::ASSIMP::{}", importer.GetErrorString())
         return -1;
     }
 
-    std::vector<vke_render::Vertex> vertices;
+    std::vector<synmer::render::Vertex> vertices;
     std::vector<uint32_t> indices;
-    std::vector<vke_render::MeshInfo> infos;
+    std::vector<synmer::render::MeshInfo> infos;
 
     if (auto result = processNode(scene->mRootNode, scene, vertices, indices, infos); !result)
     {
-        VKE_LOG_ERROR("{}", result.error())
+        SYNMER_LOG_ERROR("{}", result.error())
         return EXIT_FAILURE;
     }
 
-    VKE_LOG_INFO("VCNT {} ICNT {} INFOCNT {}", vertices.size(), indices.size(), infos.size())
+    SYNMER_LOG_INFO("VCNT {} ICNT {} INFOCNT {}", vertices.size(), indices.size(), infos.size())
     for (auto &info : infos)
-        VKE_LOG_INFO("VO {} VS {} IO {} IS {} IC {}", info.vertexOffset, info.vertexSize, info.indexOffset, info.indexSize, info.indexCnt)
+        SYNMER_LOG_INFO("VO {} VS {} IO {} IS {} IC {}", info.vertexOffset, info.vertexSize, info.indexOffset, info.indexSize, info.indexCnt)
 
     std::ofstream outFile(opth, std::ios::binary);
-    auto result = vke_tools::WriteMeshWithLods(outFile, infos, std::as_bytes(std::span(vertices)), std::as_bytes(std::span(indices)), lodLevels);
+    auto result = synmer::tools::WriteMeshWithLods(outFile, infos, std::as_bytes(std::span(vertices)), std::as_bytes(std::span(indices)), lodLevels);
     outFile.close();
     if (!result || !outFile)
     {
-        VKE_LOG_ERROR("{}", result ? "Cannot close mesh file" : result.error())
+        SYNMER_LOG_ERROR("{}", result ? "Cannot close mesh file" : result.error())
         return EXIT_FAILURE;
     }
 
     return 0;
 }
 
-static vke_common::Result<void> processMesh(aiMesh *mesh, const aiScene *scene,
-                                            std::vector<vke_render::Vertex> &vertices, std::vector<uint32_t> &indices,
-                                            std::vector<vke_render::MeshInfo> &infos)
+static synmer::common::Result<void> processMesh(aiMesh *mesh, const aiScene *scene,
+                                                std::vector<synmer::render::Vertex> &vertices, std::vector<uint32_t> &indices,
+                                                std::vector<synmer::render::MeshInfo> &infos)
 {
     if (!mesh->HasPositions() || !mesh->HasNormals() || !mesh->HasTangentsAndBitangents())
         return std::unexpected("OBJ mesh requires positions, normals and tangents; provide UVs for tangent generation");
-    vke_render::MeshInfo info;
-    info.vertexOffset = vertices.size() * sizeof(vke_render::Vertex);
+    synmer::render::MeshInfo info;
+    info.vertexOffset = vertices.size() * sizeof(synmer::render::Vertex);
     info.vertexCnt = mesh->mNumVertices;
-    info.vertexSize = mesh->mNumVertices * sizeof(vke_render::Vertex);
+    info.vertexSize = mesh->mNumVertices * sizeof(synmer::render::Vertex);
     info.indexOffset = indices.size() * sizeof(uint32_t);
 
     for (unsigned int i = 0; i < mesh->mNumVertices; i++)
     {
-        const glm::vec3 pos = vke_math::ToGlm(mesh->mVertices[i]);
-        const glm::vec3 T = vke_math::ToGlm(mesh->mTangents[i]);
-        const glm::vec3 B = vke_math::ToGlm(mesh->mBitangents[i]);
-        const glm::vec3 normal = vke_math::ToGlm(mesh->mNormals[i]);
+        const glm::vec3 pos = synmer::math::ToGlm(mesh->mVertices[i]);
+        const glm::vec3 T = synmer::math::ToGlm(mesh->mTangents[i]);
+        const glm::vec3 B = synmer::math::ToGlm(mesh->mBitangents[i]);
+        const glm::vec3 normal = synmer::math::ToGlm(mesh->mNormals[i]);
 
         float tw = (glm::dot(glm::cross(normal, T), B) < 0.0f) ? -1.0f : +1.0f;
         glm::vec4 tangent(T, tw);
         glm::vec2 texcoord(0, 0);
         if (mesh->mTextureCoords[0])
-            texcoord = glm::vec2(vke_math::ToGlm(mesh->mTextureCoords[0][i]));
+            texcoord = glm::vec2(synmer::math::ToGlm(mesh->mTextureCoords[0][i]));
 
         vertices.emplace_back(pos, normal, tangent, texcoord);
     }
@@ -114,9 +114,9 @@ static vke_common::Result<void> processMesh(aiMesh *mesh, const aiScene *scene,
     return {};
 }
 
-static vke_common::Result<void> processNode(aiNode *node, const aiScene *scene,
-                                            std::vector<vke_render::Vertex> &vertices, std::vector<uint32_t> &indices,
-                                            std::vector<vke_render::MeshInfo> &infos)
+static synmer::common::Result<void> processNode(aiNode *node, const aiScene *scene,
+                                                std::vector<synmer::render::Vertex> &vertices, std::vector<uint32_t> &indices,
+                                                std::vector<synmer::render::MeshInfo> &infos)
 {
     for (int i = 0; i < node->mNumMeshes; i++)
         if (auto result = processMesh(scene->mMeshes[node->mMeshes[i]], scene, vertices, indices, infos); !result)

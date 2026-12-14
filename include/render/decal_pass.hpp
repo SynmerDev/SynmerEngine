@@ -8,7 +8,7 @@
 #include <render/subpass.hpp>
 #include <ds/id_allocator.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     struct DecalUnit
     {
@@ -25,13 +25,13 @@ namespace vke_render
             : RenderPassBase(DECAL_PASS, ctx, sets), cameraInfo(camera) {}
         ~DecalPass() override;
         void Init(int subpassID, FrameGraph &frameGraph,
-                  std::map<std::string, vke_ds::id32_t> &blackboard,
+                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                   ResourceNodeIDMap &currentResourceNodeID) override;
         void Reset() override;
-        static vke_common::Result<void> ValidateMaterial(const Material &material);
+        static synmer::common::Result<void> ValidateMaterial(const Material &material);
         void RegisterMaterial(const std::shared_ptr<Material> &material);
-        vke_ds::id64_t AddUnit(DecalUnit *unit);
-        void RemoveUnit(vke_ds::id64_t id) { units.erase(id); }
+        synmer::ds::id64_t AddUnit(DecalUnit *unit);
+        void RemoveUnit(synmer::ds::id64_t id) { units.erase(id); }
         void Render(TaskNode &, FrameGraph &, VkCommandBuffer commandBuffer,
                     uint32_t currentFrame, uint32_t imageIndex) override;
 
@@ -47,8 +47,8 @@ namespace vke_render
         GBuffer *gbuffer = nullptr;
         VkDescriptorSet depthDescriptorSets[MAX_FRAMES_IN_FLIGHT]{};
         std::map<Material *, std::unique_ptr<MaterialState>> materials;
-        std::map<vke_ds::id64_t, DecalUnit *> units;
-        vke_ds::NaiveIDAllocator<vke_ds::id64_t> allocator{1};
+        std::map<synmer::ds::id64_t, DecalUnit *> units;
+        synmer::ds::NaiveIDAllocator<synmer::ds::id64_t> allocator{1};
         void updateDepthDescriptor(uint32_t frame);
         void onTransientResourcesReady(FrameGraph &, uint32_t frame);
         VkRect2D projectionScissor(const glm::mat4 &modelViewProjection) const;

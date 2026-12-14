@@ -12,7 +12,7 @@ sponza-gltf-pbr
 tools/*.dll
 !builtin_assets/**/*.obj
 src/generated/*
-vkEngine.sln
+SynmerEngine.sln
 imgui.ini
 
 tests/from_source2

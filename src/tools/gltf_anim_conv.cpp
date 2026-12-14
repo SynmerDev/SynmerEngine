@@ -85,7 +85,7 @@ static bool parseArgs(int argc, char **argv, Args &args)
 
 static void usage()
 {
-    VKE_LOG_ERROR(
+    SYNMER_LOG_ERROR(
         "Usage: gltf_anim_conv <input.glb> <output_dir> [options]\n"
         "  Default outputs: <stem>.mesh, <stem>_skeleton.ozz\n"
         "  Options:\n"
@@ -101,8 +101,8 @@ static void usage()
 // GLTF scene validation
 // ---------------------------------------------------------------------------
 // The caller validates the accessor index and supported element type first.
-static vke_common::Result<void> validateAccessorRange(const tinygltf::Model &model,
-                                                      const tinygltf::Accessor &accessor)
+static synmer::common::Result<void> validateAccessorRange(const tinygltf::Model &model,
+                                                          const tinygltf::Accessor &accessor)
 {
     if (accessor.sparse.isSparse)
         return std::unexpected("Sparse accessors are unsupported");
@@ -124,10 +124,10 @@ static vke_common::Result<void> validateAccessorRange(const tinygltf::Model &mod
     return {};
 }
 
-static vke_common::Result<void> checkAttribute(const char *name,
-                                               const tinygltf::Model &model,
-                                               const tinygltf::Primitive &prim,
-                                               int type, int ctype)
+static synmer::common::Result<void> checkAttribute(const char *name,
+                                                   const tinygltf::Model &model,
+                                                   const tinygltf::Primitive &prim,
+                                                   int type, int ctype)
 {
     const auto it = prim.attributes.find(name);
     if (it == prim.attributes.end())
@@ -140,7 +140,7 @@ static vke_common::Result<void> checkAttribute(const char *name,
     return {};
 }
 
-static vke_common::Result<void> checkSkin(const tinygltf::Model &model, int meshID)
+static synmer::common::Result<void> checkSkin(const tinygltf::Model &model, int meshID)
 {
     const auto &mesh = model.meshes[meshID];
     for (const auto &prim : mesh.primitives)
@@ -181,7 +181,7 @@ static vke_common::Result<void> checkSkin(const tinygltf::Model &model, int mesh
     return {};
 }
 
-static vke_common::Result<int> findSkinNode(const tinygltf::Model &model, const tinygltf::Scene &scene)
+static synmer::common::Result<int> findSkinNode(const tinygltf::Model &model, const tinygltf::Scene &scene)
 {
     std::vector<bool> visited(model.nodes.size(), false);
     std::vector<int> pending(scene.nodes);
@@ -239,7 +239,7 @@ static vke_common::Result<int> findSkinNode(const tinygltf::Model &model, const 
 template <typename IT, typename OT, size_t OSTRIDE>
 static void copyGLTFBuffer(const tinygltf::Model &model,
                            uint32_t accessorIdx,
-                           vke_render::CPUBuffer<> &obuffer,
+                           synmer::render::CPUBuffer<> &obuffer,
                            size_t offset, size_t count)
 {
     auto &accessor = model.accessors[accessorIdx];
@@ -269,33 +269,33 @@ template <typename IT, typename OT>
 static void copyAttribute(const tinygltf::Model &model,
                           const tinygltf::Primitive &prim,
                           const char *name,
-                          vke_render::CPUBuffer<> &obuffer,
+                          synmer::render::CPUBuffer<> &obuffer,
                           size_t offset)
 {
-    VKE_LOG_INFO("CPOY ATTR {}", name)
+    SYNMER_LOG_INFO("CPOY ATTR {}", name)
     auto it = prim.attributes.find(name);
     if (it != prim.attributes.end())
-        copyGLTFBuffer<IT, OT, sizeof(vke_render::SkinVertex)>(model, it->second, obuffer, offset, model.accessors[it->second].count);
+        copyGLTFBuffer<IT, OT, sizeof(synmer::render::SkinVertex)>(model, it->second, obuffer, offset, model.accessors[it->second].count);
 }
 
 // ---------------------------------------------------------------------------
 // Skinned-mesh processing
 // ---------------------------------------------------------------------------
-static vke_common::Result<void> processSkinNode(const tinygltf::Model &model, const tinygltf::Node &node,
-                                                const std::string &opth,
-                                                const std::vector<int> &nodeToJoint)
+static synmer::common::Result<void> processSkinNode(const tinygltf::Model &model, const tinygltf::Node &node,
+                                                    const std::string &opth,
+                                                    const std::vector<int> &nodeToJoint)
 {
     auto &mesh = model.meshes[node.mesh];
     size_t vertexSumSize = 0, indexSumSize = 0;
-    std::vector<vke_render::MeshInfo> meshInfos(mesh.primitives.size());
+    std::vector<synmer::render::MeshInfo> meshInfos(mesh.primitives.size());
     std::map<uint32_t, uint32_t> indexFirstPrim;
     int i = 0;
     for (auto &prim : mesh.primitives)
     {
-        vke_render::MeshInfo &meshInfo = meshInfos[i];
+        synmer::render::MeshInfo &meshInfo = meshInfos[i];
         meshInfo.vertexOffset = vertexSumSize;
         meshInfo.vertexCnt = model.accessors[prim.attributes.begin()->second].count;
-        meshInfo.vertexSize = sizeof(vke_render::SkinVertex) * meshInfo.vertexCnt;
+        meshInfo.vertexSize = sizeof(synmer::render::SkinVertex) * meshInfo.vertexCnt;
         vertexSumSize += meshInfo.vertexSize;
 
         auto it = indexFirstPrim.find(prim.indices);
@@ -311,28 +311,28 @@ static vke_common::Result<void> processSkinNode(const tinygltf::Model &model, co
         }
         else
         {
-            vke_render::MeshInfo &prevInfo = meshInfos[it->second];
+            synmer::render::MeshInfo &prevInfo = meshInfos[it->second];
             meshInfo.indexOffset = prevInfo.indexOffset;
             meshInfo.indexSize = prevInfo.indexSize;
             meshInfo.indexCnt = prevInfo.indexCnt;
         }
 
-        VKE_LOG_INFO("VOFF {} VSIZ {} IOFF {} ISIZ {}",
-                     meshInfo.vertexOffset, meshInfo.vertexSize,
-                     meshInfo.indexOffset, meshInfo.indexSize)
+        SYNMER_LOG_INFO("VOFF {} VSIZ {} IOFF {} ISIZ {}",
+                        meshInfo.vertexOffset, meshInfo.vertexSize,
+                        meshInfo.indexOffset, meshInfo.indexSize)
         ++i;
     }
 
-    vke_render::CPUBuffer<> vertices(vertexSumSize);
-    vke_render::CPUBuffer<> indices(indexSumSize);
+    synmer::render::CPUBuffer<> vertices(vertexSumSize);
+    synmer::render::CPUBuffer<> indices(indexSumSize);
     // Optional attributes absent from the source retain zero values.
     std::memset(vertices.data, 0, vertices.size);
 
     i = 0;
     for (auto &prim : mesh.primitives)
     {
-        VKE_LOG_INFO("DO COPY {}", i)
-        vke_render::MeshInfo &meshInfo = meshInfos[i++];
+        SYNMER_LOG_INFO("DO COPY {}", i)
+        synmer::render::MeshInfo &meshInfo = meshInfos[i++];
         copyAttribute<float, float>(model, prim, "POSITION", vertices, meshInfo.vertexOffset);
         copyAttribute<float, float>(model, prim, "NORMAL", vertices, meshInfo.vertexOffset + 3 * sizeof(float));
         copyAttribute<float, float>(model, prim, "TANGENT", vertices, meshInfo.vertexOffset + 6 * sizeof(float));
@@ -341,21 +341,21 @@ static vke_common::Result<void> processSkinNode(const tinygltf::Model &model, co
         copyAttribute<uint8_t, uint32_t>(model, prim, "JOINTS_0", vertices, meshInfo.vertexOffset + 16 * sizeof(float));
         if (i > 1 && meshInfo.indexOffset < meshInfos[i - 2].indexOffset)
             continue;
-        VKE_LOG_INFO("COPY INDEX0 {}", meshInfo.indexOffset)
+        SYNMER_LOG_INFO("COPY INDEX0 {}", meshInfo.indexOffset)
         if (meshInfo.indexSize / meshInfo.indexCnt == 2)
             copyGLTFBuffer<uint16_t, uint16_t, sizeof(uint16_t)>(model, prim.indices, indices, meshInfo.indexOffset, meshInfo.indexCnt);
         else
             copyGLTFBuffer<uint32_t, uint32_t, sizeof(uint32_t)>(model, prim.indices, indices, meshInfo.indexOffset, meshInfo.indexCnt);
-        VKE_LOG_INFO("COPY INDEX1 {}", meshInfo.indexOffset)
+        SYNMER_LOG_INFO("COPY INDEX1 {}", meshInfo.indexOffset)
     }
     for (auto &info : meshInfos)
-        VKE_LOG_INFO("VO {} VS {} VC {} IO {} IS {} IC {}",
-                     info.vertexOffset, info.vertexSize, info.vertexCnt,
-                     info.indexOffset, info.indexSize, info.indexCnt)
+        SYNMER_LOG_INFO("VO {} VS {} VC {} IO {} IS {} IC {}",
+                        info.vertexOffset, info.vertexSize, info.vertexCnt,
+                        info.indexOffset, info.indexSize, info.indexCnt)
 
     const auto &skin = model.skins[node.skin];
     size_t skinSize = skin.joints.size() * sizeof(glm::mat4);
-    vke_render::CPUBuffer<> ibmBuffer(skinSize);
+    synmer::render::CPUBuffer<> ibmBuffer(skinSize);
     if (skin.inverseBindMatrices >= 0)
         copyGLTFBuffer<float, float, sizeof(glm::mat4)>(
             model, skin.inverseBindMatrices, ibmBuffer, 0, skin.joints.size());
@@ -369,7 +369,7 @@ static vke_common::Result<void> processSkinNode(const tinygltf::Model &model, co
     for (auto &jointID : skin.joints)
         joints.push_back(nodeToJoint[jointID]);
 
-    vke_render::Mesh::MeshDataToBinary(outFile, meshInfos, vertices, indices, ibmBuffer, joints);
+    synmer::render::Mesh::MeshDataToBinary(outFile, meshInfos, vertices, indices, ibmBuffer, joints);
     outFile.close();
     if (!outFile)
         return std::unexpected("Cannot write mesh: " + opth);
@@ -379,7 +379,7 @@ static vke_common::Result<void> processSkinNode(const tinygltf::Model &model, co
 // ---------------------------------------------------------------------------
 // OZZ skeleton helpers
 // ---------------------------------------------------------------------------
-static vke_common::Result<void> convertNodeToJoint(
+static synmer::common::Result<void> convertNodeToJoint(
     const tinygltf::Model &model,
     int nodeID,
     ozz::animation::offline::RawSkeleton::Joint *joint,
@@ -431,7 +431,7 @@ static vke_common::Result<void> convertNodeToJoint(
     return {};
 }
 
-static vke_common::Result<ozz::unique_ptr<ozz::animation::Skeleton>> buildOzzSkeleton(
+static synmer::common::Result<ozz::unique_ptr<ozz::animation::Skeleton>> buildOzzSkeleton(
     const tinygltf::Model &model, const tinygltf::Scene &scene, std::vector<int> &nodeToJoint)
 {
     ozz::animation::offline::RawSkeleton rawSkeleton;
@@ -457,7 +457,7 @@ static vke_common::Result<ozz::unique_ptr<ozz::animation::Skeleton>> buildOzzSke
     return skeleton;
 }
 
-static vke_common::Result<void> writeArchive(const std::filesystem::path &output, ozz::io::MemoryStream &stream)
+static synmer::common::Result<void> writeArchive(const std::filesystem::path &output, ozz::io::MemoryStream &stream)
 {
     std::ofstream file(output, std::ios::binary);
     if (!file)
@@ -476,8 +476,8 @@ static vke_common::Result<void> writeArchive(const std::filesystem::path &output
     return {};
 }
 
-static vke_common::Result<void> saveOzzSkeleton(const std::filesystem::path &output,
-                                                const ozz::animation::Skeleton &skeleton)
+static synmer::common::Result<void> saveOzzSkeleton(const std::filesystem::path &output,
+                                                    const ozz::animation::Skeleton &skeleton)
 {
     ozz::io::MemoryStream file;
     ozz::io::OArchive archive(&file);
@@ -522,8 +522,8 @@ static std::filesystem::path outputPathForAnimation(
     return outputDirectory / fileName;
 }
 
-static vke_common::Result<std::vector<float>> readFloatAccessor(const tinygltf::Model &model,
-                                                                int accessorIndex, int expectedType)
+static synmer::common::Result<std::vector<float>> readFloatAccessor(const tinygltf::Model &model,
+                                                                    int accessorIndex, int expectedType)
 {
     if (accessorIndex < 0 || accessorIndex >= model.accessors.size())
         return std::unexpected("Animation accessor index is invalid");
@@ -550,7 +550,7 @@ static vke_common::Result<std::vector<float>> readFloatAccessor(const tinygltf::
     return out;
 }
 
-static vke_common::Result<std::vector<float>> readAnimationValues(
+static synmer::common::Result<std::vector<float>> readAnimationValues(
     const tinygltf::Model &model, const tinygltf::AnimationSampler &sampler, int type)
 {
     if (sampler.interpolation != "LINEAR" && sampler.interpolation != "STEP")
@@ -592,7 +592,7 @@ static vke_common::Result<std::vector<float>> readAnimationValues(
     return loaded;
 }
 
-static vke_common::Result<ozz::animation::offline::RawAnimation> buildRawAnimation(
+static synmer::common::Result<ozz::animation::offline::RawAnimation> buildRawAnimation(
     const tinygltf::Model &model,
     const tinygltf::Animation &gltfAnimation,
     const ozz::animation::Skeleton &skeleton,
@@ -610,7 +610,7 @@ static vke_common::Result<ozz::animation::offline::RawAnimation> buildRawAnimati
         const int joint = nodeToJoint[channel.target_node];
         if (joint == -1)
         {
-            VKE_LOG_INFO("Skipping animation channel for node {} outside the selected scene", channel.target_node)
+            SYNMER_LOG_INFO("Skipping animation channel for node {} outside the selected scene", channel.target_node)
             continue;
         }
 
@@ -627,7 +627,7 @@ static vke_common::Result<ozz::animation::offline::RawAnimation> buildRawAnimati
 
         if (channel.target_path != "translation" && channel.target_path != "rotation" && channel.target_path != "scale")
         {
-            VKE_LOG_INFO("Skipping unsupported animation target path {}", channel.target_path)
+            SYNMER_LOG_INFO("Skipping unsupported animation target path {}", channel.target_path)
             continue;
         }
         const int type = channel.target_path == "rotation" ? TINYGLTF_TYPE_VEC4 : TINYGLTF_TYPE_VEC3;
@@ -669,10 +669,10 @@ static vke_common::Result<ozz::animation::offline::RawAnimation> buildRawAnimati
     return raw;
 }
 
-static vke_common::Result<int> rootJointIndex(const ozz::animation::Skeleton &skeleton,
-                                              const tinygltf::Skin &skin,
-                                              const std::vector<int> &nodeToJoint,
-                                              const std::string &rootJointName)
+static synmer::common::Result<int> rootJointIndex(const ozz::animation::Skeleton &skeleton,
+                                                  const tinygltf::Skin &skin,
+                                                  const std::vector<int> &nodeToJoint,
+                                                  const std::string &rootJointName)
 {
     const auto parents = skeleton.joint_parents();
     auto isAncestor = [parents](int ancestor, int joint)
@@ -714,7 +714,7 @@ static vke_common::Result<int> rootJointIndex(const ozz::animation::Skeleton &sk
     return root;
 }
 
-static vke_common::Result<void> extractRootMotion(
+static synmer::common::Result<void> extractRootMotion(
     const ozz::animation::offline::RawAnimation &raw,
     const ozz::animation::Skeleton &skeleton, int rootJoint,
     ozz::animation::offline::RawFloat3Track &position,
@@ -837,7 +837,7 @@ static vke_common::Result<void> extractRootMotion(
     return {};
 }
 
-static vke_common::Result<void> saveAnimation(
+static synmer::common::Result<void> saveAnimation(
     const std::filesystem::path &output,
     const ozz::animation::offline::RawAnimation &raw,
     const ozz::animation::Skeleton &skeleton,
@@ -908,7 +908,7 @@ int main(int argc, char **argv)
         return -1;
     }
 
-    VKE_LOG_INFO("PTH {} ODIR {}", args.input.string(), args.output.string())
+    SYNMER_LOG_INFO("PTH {} ODIR {}", args.input.string(), args.output.string())
 
     tinygltf::Model model;
     tinygltf::TinyGLTF loader;
@@ -916,17 +916,17 @@ int main(int argc, char **argv)
     std::string warn;
     if (!loader.LoadBinaryFromFile(&model, &err, &warn, args.input.string().c_str()))
     {
-        VKE_LOG_ERROR("Failed to load GLTF {}: {}", args.input.string(), err)
+        SYNMER_LOG_ERROR("Failed to load GLTF {}: {}", args.input.string(), err)
         return -1;
     }
     if (!warn.empty())
-        VKE_LOG_INFO("GLTF warning: {}", warn)
+        SYNMER_LOG_INFO("GLTF warning: {}", warn)
 
     const int sceneIndex = model.defaultScene >= 0 ? model.defaultScene : 0;
-    VKE_FATAL_IF(sceneIndex >= model.scenes.size(), "GLTF has no valid default scene.")
+    SYNMER_FATAL_IF(sceneIndex >= model.scenes.size(), "GLTF has no valid default scene.")
     const auto &scene = model.scenes[sceneIndex];
     const auto skinNode = findSkinNode(model, scene);
-    VKE_FATAL_IF(!skinNode, "{}", skinNode.error())
+    SYNMER_FATAL_IF(!skinNode, "{}", skinNode.error())
     const auto &node = model.nodes[*skinNode];
 
     // Output paths
@@ -937,7 +937,7 @@ int main(int argc, char **argv)
     // Build the skeleton to establish the mesh's joint mapping.
     std::vector<int> nodeToJoint(model.nodes.size(), -1);
     auto builtSkeleton = buildOzzSkeleton(model, scene, nodeToJoint);
-    VKE_FATAL_IF(!builtSkeleton, "{}", builtSkeleton.error())
+    SYNMER_FATAL_IF(!builtSkeleton, "{}", builtSkeleton.error())
     auto &skeleton = *builtSkeleton;
     int rootJnt = -1;
     if (args.anim && args.rootMotion)
@@ -945,7 +945,7 @@ int main(int argc, char **argv)
         const auto root = rootJointIndex(*skeleton, model.skins[node.skin], nodeToJoint, args.rootJointName);
         if (!root)
         {
-            VKE_LOG_ERROR("{}", root.error())
+            SYNMER_LOG_ERROR("{}", root.error())
             return 1;
         }
         rootJnt = *root;
@@ -954,28 +954,28 @@ int main(int argc, char **argv)
     std::filesystem::create_directories(args.output, ec);
     if (ec)
     {
-        VKE_LOG_ERROR("Failed to create output directory {}: {}", args.output.string(), ec.message())
+        SYNMER_LOG_ERROR("Failed to create output directory {}: {}", args.output.string(), ec.message())
         return 1;
     }
     if (!args.meshOnly)
         if (auto saved = saveOzzSkeleton(skeletonPath, *skeleton); !saved)
         {
-            VKE_LOG_ERROR("{}", saved.error())
+            SYNMER_LOG_ERROR("{}", saved.error())
             return EXIT_FAILURE;
         }
 
     // Process skinned mesh
     if (auto saved = processSkinNode(model, node, meshPath.string(), nodeToJoint); !saved)
     {
-        VKE_LOG_ERROR("{}", saved.error())
+        SYNMER_LOG_ERROR("{}", saved.error())
         return EXIT_FAILURE;
     }
-    VKE_LOG_INFO("Wrote mesh {}", meshPath.string())
+    SYNMER_LOG_INFO("Wrote mesh {}", meshPath.string())
 
     // Extract animations (optional)
     if (args.anim)
     {
-        VKE_FATAL_IF(model.animations.empty(), "GLTF has no animations.")
+        SYNMER_FATAL_IF(model.animations.empty(), "GLTF has no animations.")
         if (args.animAll)
         {
             std::unordered_map<std::string, size_t> nameCounts;
@@ -985,7 +985,7 @@ int main(int argc, char **argv)
                 const auto raw = buildRawAnimation(model, gltfAnimation, *skeleton, nodeToJoint);
                 if (!raw)
                 {
-                    VKE_LOG_ERROR("Animation {}: {}", gltfAnimation.name, raw.error())
+                    SYNMER_LOG_ERROR("Animation {}: {}", gltfAnimation.name, raw.error())
                     return -1;
                 }
                 const std::filesystem::path output =
@@ -993,10 +993,10 @@ int main(int argc, char **argv)
                 const auto saved = saveAnimation(output, *raw, *skeleton, args.rootMotion, rootJnt, args.additive);
                 if (!saved)
                 {
-                    VKE_LOG_ERROR("Animation {}: {}", gltfAnimation.name, saved.error())
+                    SYNMER_LOG_ERROR("Animation {}: {}", gltfAnimation.name, saved.error())
                     return 1;
                 }
-                VKE_LOG_INFO("Wrote animation {} rootMotion={}", output.string(), args.rootMotion)
+                SYNMER_LOG_INFO("Wrote animation {} rootMotion={}", output.string(), args.rootMotion)
             }
         }
         else
@@ -1004,7 +1004,7 @@ int main(int argc, char **argv)
             const auto raw = buildRawAnimation(model, model.animations[0], *skeleton, nodeToJoint);
             if (!raw)
             {
-                VKE_LOG_ERROR("Animation {}: {}", model.animations[0].name, raw.error())
+                SYNMER_LOG_ERROR("Animation {}: {}", model.animations[0].name, raw.error())
                 return -1;
             }
             const std::string animName = sanitizeFileName(model.animations[0].name, 0);
@@ -1012,10 +1012,10 @@ int main(int argc, char **argv)
             const auto saved = saveAnimation(animPath, *raw, *skeleton, args.rootMotion, rootJnt, args.additive);
             if (!saved)
             {
-                VKE_LOG_ERROR("Animation {}: {}", model.animations[0].name, saved.error())
+                SYNMER_LOG_ERROR("Animation {}: {}", model.animations[0].name, saved.error())
                 return 1;
             }
-            VKE_LOG_INFO("Wrote animation {} rootMotion={}", animPath.string(), args.rootMotion)
+            SYNMER_LOG_INFO("Wrote animation {} rootMotion={}", animPath.string(), args.rootMotion)
         }
     }
 

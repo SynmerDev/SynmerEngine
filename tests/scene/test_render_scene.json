@@ -571,7 +571,7 @@
           "children": [
             {
               "type": "uiText",
-              "text": "vkEngine 2D Text",
+              "text": "Synmer Engine 2D Text",
               "color": [0.95, 0.85, 0.25, 1.0],
               "material": 0,
               "name": "Text",

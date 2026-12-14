@@ -1,6 +1,6 @@
 #include <input.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     void InputManager::Reset()
     {

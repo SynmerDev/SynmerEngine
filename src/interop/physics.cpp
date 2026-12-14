@@ -11,12 +11,12 @@
 #include <math/glm_interop.hpp>
 #include <math/jolt_interop.hpp>
 
-namespace vke_interop
+namespace synmer::interop
 {
-    using vke_math::ToInterop;
-    using vke_math::ToJoltQuat;
-    using vke_math::ToJoltRVec3;
-    using vke_math::ToJoltVec3;
+    using synmer::math::ToInterop;
+    using synmer::math::ToJoltQuat;
+    using synmer::math::ToJoltRVec3;
+    using synmer::math::ToJoltVec3;
 
     static JPH::BodyID ToBodyID(uint32_t bodyID)
     {
@@ -33,38 +33,38 @@ namespace vke_interop
         if (shapeParams == nullptr)
             return nullptr;
 
-        switch (static_cast<vke_physics::PhyscisShapeType>(shapeType))
+        switch (static_cast<synmer::physics::PhyscisShapeType>(shapeType))
         {
-        case vke_physics::PHYSICS_SHAPE_SPHERE:
+        case synmer::physics::PHYSICS_SHAPE_SPHERE:
         {
             const auto *shape = static_cast<const NativeSphereShape *>(shapeParams);
             return new JPH::SphereShape(shape->Radius);
         }
-        case vke_physics::PHYSICS_SHAPE_BOX:
+        case synmer::physics::PHYSICS_SHAPE_BOX:
         {
             const auto *shape = static_cast<const NativeBoxShape *>(shapeParams);
             const auto extent = ToJoltVec3(shape->HalfExtent);
             return new JPH::BoxShape(extent, std::min(JPH::cDefaultConvexRadius, extent.ReduceMin()));
         }
-        case vke_physics::PHYSICS_SHAPE_CAPSULE:
+        case synmer::physics::PHYSICS_SHAPE_CAPSULE:
         {
             const auto *shape = static_cast<const NativeCapsuleShape *>(shapeParams);
             if (shape->HalfHeight == 0)
                 return new JPH::SphereShape(shape->Radius);
             return new JPH::CapsuleShape(shape->HalfHeight, shape->Radius);
         }
-        case vke_physics::PHYSICS_SHAPE_CYLINDER:
+        case synmer::physics::PHYSICS_SHAPE_CYLINDER:
         {
             const auto *shape = static_cast<const NativeCylinderShape *>(shapeParams);
             const float convexRadius = std::min({JPH::cDefaultConvexRadius, shape->HalfHeight, shape->Radius});
             return new JPH::CylinderShape(shape->HalfHeight, shape->Radius, convexRadius);
         }
-        case vke_physics::PHYSICS_SHAPE_TRIANGLE:
+        case synmer::physics::PHYSICS_SHAPE_TRIANGLE:
         {
             const auto *shape = static_cast<const NativeTriangleShape *>(shapeParams);
             return new JPH::TriangleShape(ToJoltVec3(shape->V1), ToJoltVec3(shape->V2), ToJoltVec3(shape->V3));
         }
-        case vke_physics::PHYSICS_SHAPE_PLANE:
+        case synmer::physics::PHYSICS_SHAPE_PLANE:
         {
             const auto *shape = static_cast<const NativePlaneShape *>(shapeParams);
             return new JPH::PlaneShape(JPH::Plane(ToJoltVec3(shape->Normal), shape->Constant));
@@ -74,22 +74,22 @@ namespace vke_interop
         }
     }
 
-    ShapeReference *VKE_INTEROP_CDECL CreatePhysicsShape(int32_t shapeType, const void *parameters)
+    ShapeReference *SYNMER_INTEROP_CDECL CreatePhysicsShape(int32_t shapeType, const void *parameters)
     {
         return ShapeReference::Create(CreateJoltShape(shapeType, parameters));
     }
 
-    float VKE_INTEROP_CDECL GetSphereRadius(const ShapeReference *reference)
+    float SYNMER_INTEROP_CDECL GetSphereRadius(const ShapeReference *reference)
     {
         return static_cast<const JPH::SphereShape *>((*reference)->GetPtr())->GetRadius();
     }
 
-    void VKE_INTEROP_CDECL GetBoxHalfExtent(const ShapeReference *reference, Vector3<float> *value)
+    void SYNMER_INTEROP_CDECL GetBoxHalfExtent(const ShapeReference *reference, Vector3<float> *value)
     {
         *value = ToInterop(static_cast<const JPH::BoxShape *>((*reference)->GetPtr())->GetHalfExtent());
     }
 
-    float VKE_INTEROP_CDECL GetCapsuleHalfHeight(const ShapeReference *reference)
+    float SYNMER_INTEROP_CDECL GetCapsuleHalfHeight(const ShapeReference *reference)
     {
         // Jolt represents a capsule with zero half-height as a sphere.
         if ((**reference)->GetSubType() == JPH::EShapeSubType::Sphere)
@@ -97,49 +97,49 @@ namespace vke_interop
         return static_cast<const JPH::CapsuleShape *>((*reference)->GetPtr())->GetHalfHeightOfCylinder();
     }
 
-    float VKE_INTEROP_CDECL GetCapsuleRadius(const ShapeReference *reference)
+    float SYNMER_INTEROP_CDECL GetCapsuleRadius(const ShapeReference *reference)
     {
         if ((**reference)->GetSubType() == JPH::EShapeSubType::Sphere)
             return GetSphereRadius(reference);
         return static_cast<const JPH::CapsuleShape *>((*reference)->GetPtr())->GetRadius();
     }
 
-    float VKE_INTEROP_CDECL GetCylinderHalfHeight(const ShapeReference *reference)
+    float SYNMER_INTEROP_CDECL GetCylinderHalfHeight(const ShapeReference *reference)
     {
         return static_cast<const JPH::CylinderShape *>((*reference)->GetPtr())->GetHalfHeight();
     }
 
-    float VKE_INTEROP_CDECL GetCylinderRadius(const ShapeReference *reference)
+    float SYNMER_INTEROP_CDECL GetCylinderRadius(const ShapeReference *reference)
     {
         return static_cast<const JPH::CylinderShape *>((*reference)->GetPtr())->GetRadius();
     }
 
-    void VKE_INTEROP_CDECL GetTriangleVertex1(const ShapeReference *reference, Vector3<float> *value)
+    void SYNMER_INTEROP_CDECL GetTriangleVertex1(const ShapeReference *reference, Vector3<float> *value)
     {
         *value = ToInterop(static_cast<const JPH::TriangleShape *>((*reference)->GetPtr())->GetVertex1());
     }
 
-    void VKE_INTEROP_CDECL GetTriangleVertex2(const ShapeReference *reference, Vector3<float> *value)
+    void SYNMER_INTEROP_CDECL GetTriangleVertex2(const ShapeReference *reference, Vector3<float> *value)
     {
         *value = ToInterop(static_cast<const JPH::TriangleShape *>((*reference)->GetPtr())->GetVertex2());
     }
 
-    void VKE_INTEROP_CDECL GetTriangleVertex3(const ShapeReference *reference, Vector3<float> *value)
+    void SYNMER_INTEROP_CDECL GetTriangleVertex3(const ShapeReference *reference, Vector3<float> *value)
     {
         *value = ToInterop(static_cast<const JPH::TriangleShape *>((*reference)->GetPtr())->GetVertex3());
     }
 
-    void VKE_INTEROP_CDECL GetPlaneNormal(const ShapeReference *reference, Vector3<float> *value)
+    void SYNMER_INTEROP_CDECL GetPlaneNormal(const ShapeReference *reference, Vector3<float> *value)
     {
         *value = ToInterop(static_cast<const JPH::PlaneShape *>((*reference)->GetPtr())->GetPlane().GetNormal());
     }
 
-    float VKE_INTEROP_CDECL GetPlaneConstant(const ShapeReference *reference)
+    float SYNMER_INTEROP_CDECL GetPlaneConstant(const ShapeReference *reference)
     {
         return static_cast<const JPH::PlaneShape *>((*reference)->GetPtr())->GetPlane().GetConstant();
     }
 
-    ShapeReference *VKE_INTEROP_CDECL CreateCompoundShape(const NativeCompoundChild *children, uint32_t count)
+    ShapeReference *SYNMER_INTEROP_CDECL CreateCompoundShape(const NativeCompoundChild *children, uint32_t count)
     {
         if (!children || count < 2)
             return nullptr;
@@ -158,12 +158,12 @@ namespace vke_interop
         return result.HasError() ? nullptr : ShapeReference::Create(result.Get());
     }
 
-    uint32_t VKE_INTEROP_CDECL GetCompoundChildCount(const ShapeReference *reference)
+    uint32_t SYNMER_INTEROP_CDECL GetCompoundChildCount(const ShapeReference *reference)
     {
         return static_cast<const JPH::CompoundShape *>((*reference)->GetPtr())->GetNumSubShapes();
     }
 
-    ShapeReference *VKE_INTEROP_CDECL GetCompoundChild(const ShapeReference *reference, uint32_t index, Vector3<float> *position, Quaternion<float> *rotation, int32_t *type)
+    ShapeReference *SYNMER_INTEROP_CDECL GetCompoundChild(const ShapeReference *reference, uint32_t index, Vector3<float> *position, Quaternion<float> *rotation, int32_t *type)
     {
         const auto *compound = static_cast<const JPH::CompoundShape *>((*reference)->GetPtr());
         if (index >= compound->GetNumSubShapes())
@@ -172,272 +172,272 @@ namespace vke_interop
         const auto q = child.GetRotation();
         *position = ToInterop(child.GetPositionCOM() + compound->GetCenterOfMass() - q * child.mShape->GetCenterOfMass());
         *rotation = ToInterop(q);
-        const auto shapeType = vke_physics::GetPhysicsShapeType(child.mShape->GetSubType());
+        const auto shapeType = synmer::physics::GetPhysicsShapeType(child.mShape->GetSubType());
         *type = shapeType ? static_cast<int32_t>(*shapeType) : -1;
         return ShapeReference::Create(child.mShape);
     }
 
-    ShapeReference *VKE_INTEROP_CDECL GetBodyShape(uint32_t bodyID, int32_t *shapeType)
+    ShapeReference *SYNMER_INTEROP_CDECL GetBodyShape(uint32_t bodyID, int32_t *shapeType)
     {
-        const auto shape = vke_physics::PhysicsManager::GetBodyInterface().GetShape(ToBodyID(bodyID));
+        const auto shape = synmer::physics::PhysicsManager::GetBodyInterface().GetShape(ToBodyID(bodyID));
         if (shape == nullptr)
             return nullptr;
-        const auto type = vke_physics::GetPhysicsShapeType(shape->GetSubType());
+        const auto type = synmer::physics::GetPhysicsShapeType(shape->GetSubType());
         *shapeType = type ? static_cast<int32_t>(*type) : -1;
         return ShapeReference::Create(shape);
     }
 
-    int32_t VKE_INTEROP_CDECL SetRigidBodyShape(uint32_t entity, uint32_t bodyID, const ShapeReference *reference)
+    int32_t SYNMER_INTEROP_CDECL SetRigidBodyShape(uint32_t entity, uint32_t bodyID, const ShapeReference *reference)
     {
-        auto *body = vke_common::SceneManager::GetInstance()->registry.try_get<vke_component::RigidBody>(static_cast<entt::entity>(entity));
+        auto *body = synmer::common::SceneManager::GetInstance()->registry.try_get<synmer::component::RigidBody>(static_cast<entt::entity>(entity));
         if (!body || body->bodyID != ToBodyID(bodyID))
             return 0;
         return body->SetShape(**reference) ? 1 : 0;
     }
 
-    uint32_t VKE_INTEROP_CDECL GetRigidBodyBodyID(uint32_t entity)
+    uint32_t SYNMER_INTEROP_CDECL GetRigidBodyBodyID(uint32_t entity)
     {
-        auto *scene = vke_common::SceneManager::GetInstance();
+        auto *scene = synmer::common::SceneManager::GetInstance();
         entt::entity ent = static_cast<entt::entity>(entity);
-        if (!scene->registry.valid(ent) || !scene->registry.all_of<vke_component::RigidBody>(ent))
+        if (!scene->registry.valid(ent) || !scene->registry.all_of<synmer::component::RigidBody>(ent))
             return JPH::BodyID::cInvalidBodyID;
 
-        return scene->registry.get<vke_component::RigidBody>(ent).bodyID.GetIndexAndSequenceNumber();
+        return scene->registry.get<synmer::component::RigidBody>(ent).bodyID.GetIndexAndSequenceNumber();
     }
 
-    uint32_t VKE_INTEROP_CDECL GetSensorBodyID(uint32_t entity)
+    uint32_t SYNMER_INTEROP_CDECL GetSensorBodyID(uint32_t entity)
     {
-        auto *scene = vke_common::SceneManager::GetInstance();
+        auto *scene = synmer::common::SceneManager::GetInstance();
         entt::entity ent = static_cast<entt::entity>(entity);
-        if (!scene->registry.valid(ent) || !scene->registry.all_of<vke_component::Sensor>(ent))
+        if (!scene->registry.valid(ent) || !scene->registry.all_of<synmer::component::Sensor>(ent))
             return JPH::BodyID::cInvalidBodyID;
 
-        return scene->registry.get<vke_component::Sensor>(ent).bodyID.GetIndexAndSequenceNumber();
+        return scene->registry.get<synmer::component::Sensor>(ent).bodyID.GetIndexAndSequenceNumber();
     }
 
-    void VKE_INTEROP_CDECL ActivateBody(uint32_t bodyID)
+    void SYNMER_INTEROP_CDECL ActivateBody(uint32_t bodyID)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().ActivateBody(ToBodyID(bodyID));
+        synmer::physics::PhysicsManager::GetBodyInterface().ActivateBody(ToBodyID(bodyID));
     }
 
-    void VKE_INTEROP_CDECL DeactivateBody(uint32_t bodyID)
+    void SYNMER_INTEROP_CDECL DeactivateBody(uint32_t bodyID)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().DeactivateBody(ToBodyID(bodyID));
+        synmer::physics::PhysicsManager::GetBodyInterface().DeactivateBody(ToBodyID(bodyID));
     }
 
-    int32_t VKE_INTEROP_CDECL IsBodyActive(uint32_t bodyID)
+    int32_t SYNMER_INTEROP_CDECL IsBodyActive(uint32_t bodyID)
     {
-        return vke_physics::PhysicsManager::GetBodyInterface().IsActive(ToBodyID(bodyID)) ? 1 : 0;
+        return synmer::physics::PhysicsManager::GetBodyInterface().IsActive(ToBodyID(bodyID)) ? 1 : 0;
     }
 
-    void VKE_INTEROP_CDECL SetBodyObjectLayer(uint32_t bodyID, uint32_t objectLayer)
+    void SYNMER_INTEROP_CDECL SetBodyObjectLayer(uint32_t bodyID, uint32_t objectLayer)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().SetObjectLayer(ToBodyID(bodyID), static_cast<JPH::ObjectLayer>(objectLayer));
+        synmer::physics::PhysicsManager::GetBodyInterface().SetObjectLayer(ToBodyID(bodyID), static_cast<JPH::ObjectLayer>(objectLayer));
     }
 
-    uint32_t VKE_INTEROP_CDECL GetBodyObjectLayer(uint32_t bodyID)
+    uint32_t SYNMER_INTEROP_CDECL GetBodyObjectLayer(uint32_t bodyID)
     {
-        return vke_physics::PhysicsManager::GetBodyInterface().GetObjectLayer(ToBodyID(bodyID));
+        return synmer::physics::PhysicsManager::GetBodyInterface().GetObjectLayer(ToBodyID(bodyID));
     }
 
-    void VKE_INTEROP_CDECL SetBodyRestitution(uint32_t bodyID, float restitution)
+    void SYNMER_INTEROP_CDECL SetBodyRestitution(uint32_t bodyID, float restitution)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().SetRestitution(ToBodyID(bodyID), restitution);
+        synmer::physics::PhysicsManager::GetBodyInterface().SetRestitution(ToBodyID(bodyID), restitution);
     }
 
-    float VKE_INTEROP_CDECL GetBodyRestitution(uint32_t bodyID)
+    float SYNMER_INTEROP_CDECL GetBodyRestitution(uint32_t bodyID)
     {
-        return vke_physics::PhysicsManager::GetBodyInterface().GetRestitution(ToBodyID(bodyID));
+        return synmer::physics::PhysicsManager::GetBodyInterface().GetRestitution(ToBodyID(bodyID));
     }
 
-    void VKE_INTEROP_CDECL SetBodyFriction(uint32_t bodyID, float friction)
+    void SYNMER_INTEROP_CDECL SetBodyFriction(uint32_t bodyID, float friction)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().SetFriction(ToBodyID(bodyID), friction);
+        synmer::physics::PhysicsManager::GetBodyInterface().SetFriction(ToBodyID(bodyID), friction);
     }
 
-    float VKE_INTEROP_CDECL GetBodyFriction(uint32_t bodyID)
+    float SYNMER_INTEROP_CDECL GetBodyFriction(uint32_t bodyID)
     {
-        return vke_physics::PhysicsManager::GetBodyInterface().GetFriction(ToBodyID(bodyID));
+        return synmer::physics::PhysicsManager::GetBodyInterface().GetFriction(ToBodyID(bodyID));
     }
 
-    void VKE_INTEROP_CDECL SetBodyGravityFactor(uint32_t bodyID, float gravityFactor)
+    void SYNMER_INTEROP_CDECL SetBodyGravityFactor(uint32_t bodyID, float gravityFactor)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().SetGravityFactor(ToBodyID(bodyID), gravityFactor);
+        synmer::physics::PhysicsManager::GetBodyInterface().SetGravityFactor(ToBodyID(bodyID), gravityFactor);
     }
 
-    float VKE_INTEROP_CDECL GetBodyGravityFactor(uint32_t bodyID)
+    float SYNMER_INTEROP_CDECL GetBodyGravityFactor(uint32_t bodyID)
     {
-        return vke_physics::PhysicsManager::GetBodyInterface().GetGravityFactor(ToBodyID(bodyID));
+        return synmer::physics::PhysicsManager::GetBodyInterface().GetGravityFactor(ToBodyID(bodyID));
     }
 
-    void VKE_INTEROP_CDECL GetBodyCenterOfMassPosition(uint32_t bodyID, Vector3<float> *position)
+    void SYNMER_INTEROP_CDECL GetBodyCenterOfMassPosition(uint32_t bodyID, Vector3<float> *position)
     {
-        const JPH::RVec3 value = vke_physics::PhysicsManager::GetBodyInterface().GetCenterOfMassPosition(ToBodyID(bodyID));
+        const JPH::RVec3 value = synmer::physics::PhysicsManager::GetBodyInterface().GetCenterOfMassPosition(ToBodyID(bodyID));
         *position = ToInterop(JPH::Vec3(value));
     }
 
-    void VKE_INTEROP_CDECL MoveKinematicBody(uint32_t bodyID, const Vector3<float> *targetPosition, const Quaternion<float> *targetRotation, float deltaTime)
+    void SYNMER_INTEROP_CDECL MoveKinematicBody(uint32_t bodyID, const Vector3<float> *targetPosition, const Quaternion<float> *targetRotation, float deltaTime)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().MoveKinematic(ToBodyID(bodyID), ToJoltRVec3(*targetPosition), ToJoltQuat(*targetRotation).Normalized(), deltaTime);
+        synmer::physics::PhysicsManager::GetBodyInterface().MoveKinematic(ToBodyID(bodyID), ToJoltRVec3(*targetPosition), ToJoltQuat(*targetRotation).Normalized(), deltaTime);
     }
 
-    void VKE_INTEROP_CDECL SetBodyLinearAndAngularVelocity(uint32_t bodyID, const Vector3<float> *linearVelocity, const Vector3<float> *angularVelocity)
+    void SYNMER_INTEROP_CDECL SetBodyLinearAndAngularVelocity(uint32_t bodyID, const Vector3<float> *linearVelocity, const Vector3<float> *angularVelocity)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().SetLinearAndAngularVelocity(ToBodyID(bodyID), ToJoltVec3(*linearVelocity), ToJoltVec3(*angularVelocity));
+        synmer::physics::PhysicsManager::GetBodyInterface().SetLinearAndAngularVelocity(ToBodyID(bodyID), ToJoltVec3(*linearVelocity), ToJoltVec3(*angularVelocity));
     }
 
-    void VKE_INTEROP_CDECL GetBodyLinearAndAngularVelocity(uint32_t bodyID, Vector3<float> *linearVelocity, Vector3<float> *angularVelocity)
+    void SYNMER_INTEROP_CDECL GetBodyLinearAndAngularVelocity(uint32_t bodyID, Vector3<float> *linearVelocity, Vector3<float> *angularVelocity)
     {
         JPH::Vec3 linear;
         JPH::Vec3 angular;
-        vke_physics::PhysicsManager::GetBodyInterface().GetLinearAndAngularVelocity(ToBodyID(bodyID), linear, angular);
+        synmer::physics::PhysicsManager::GetBodyInterface().GetLinearAndAngularVelocity(ToBodyID(bodyID), linear, angular);
         *linearVelocity = ToInterop(linear);
         *angularVelocity = ToInterop(angular);
     }
 
-    void VKE_INTEROP_CDECL SetBodyLinearVelocity(uint32_t bodyID, const Vector3<float> *linearVelocity)
+    void SYNMER_INTEROP_CDECL SetBodyLinearVelocity(uint32_t bodyID, const Vector3<float> *linearVelocity)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().SetLinearVelocity(ToBodyID(bodyID), ToJoltVec3(*linearVelocity));
+        synmer::physics::PhysicsManager::GetBodyInterface().SetLinearVelocity(ToBodyID(bodyID), ToJoltVec3(*linearVelocity));
     }
 
-    void VKE_INTEROP_CDECL GetBodyLinearVelocity(uint32_t bodyID, Vector3<float> *linearVelocity)
+    void SYNMER_INTEROP_CDECL GetBodyLinearVelocity(uint32_t bodyID, Vector3<float> *linearVelocity)
     {
-        *linearVelocity = ToInterop(vke_physics::PhysicsManager::GetBodyInterface().GetLinearVelocity(ToBodyID(bodyID)));
+        *linearVelocity = ToInterop(synmer::physics::PhysicsManager::GetBodyInterface().GetLinearVelocity(ToBodyID(bodyID)));
     }
 
-    void VKE_INTEROP_CDECL AddBodyLinearVelocity(uint32_t bodyID, const Vector3<float> *linearVelocity)
+    void SYNMER_INTEROP_CDECL AddBodyLinearVelocity(uint32_t bodyID, const Vector3<float> *linearVelocity)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().AddLinearVelocity(ToBodyID(bodyID), ToJoltVec3(*linearVelocity));
+        synmer::physics::PhysicsManager::GetBodyInterface().AddLinearVelocity(ToBodyID(bodyID), ToJoltVec3(*linearVelocity));
     }
 
-    void VKE_INTEROP_CDECL AddBodyLinearAndAngularVelocity(uint32_t bodyID, const Vector3<float> *linearVelocity, const Vector3<float> *angularVelocity)
+    void SYNMER_INTEROP_CDECL AddBodyLinearAndAngularVelocity(uint32_t bodyID, const Vector3<float> *linearVelocity, const Vector3<float> *angularVelocity)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().AddLinearAndAngularVelocity(ToBodyID(bodyID), ToJoltVec3(*linearVelocity), ToJoltVec3(*angularVelocity));
+        synmer::physics::PhysicsManager::GetBodyInterface().AddLinearAndAngularVelocity(ToBodyID(bodyID), ToJoltVec3(*linearVelocity), ToJoltVec3(*angularVelocity));
     }
 
-    void VKE_INTEROP_CDECL SetBodyAngularVelocity(uint32_t bodyID, const Vector3<float> *angularVelocity)
+    void SYNMER_INTEROP_CDECL SetBodyAngularVelocity(uint32_t bodyID, const Vector3<float> *angularVelocity)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().SetAngularVelocity(ToBodyID(bodyID), ToJoltVec3(*angularVelocity));
+        synmer::physics::PhysicsManager::GetBodyInterface().SetAngularVelocity(ToBodyID(bodyID), ToJoltVec3(*angularVelocity));
     }
 
-    void VKE_INTEROP_CDECL GetBodyAngularVelocity(uint32_t bodyID, Vector3<float> *angularVelocity)
+    void SYNMER_INTEROP_CDECL GetBodyAngularVelocity(uint32_t bodyID, Vector3<float> *angularVelocity)
     {
-        *angularVelocity = ToInterop(vke_physics::PhysicsManager::GetBodyInterface().GetAngularVelocity(ToBodyID(bodyID)));
+        *angularVelocity = ToInterop(synmer::physics::PhysicsManager::GetBodyInterface().GetAngularVelocity(ToBodyID(bodyID)));
     }
 
-    void VKE_INTEROP_CDECL GetBodyPointVelocity(uint32_t bodyID, const Vector3<float> *point, Vector3<float> *velocity)
+    void SYNMER_INTEROP_CDECL GetBodyPointVelocity(uint32_t bodyID, const Vector3<float> *point, Vector3<float> *velocity)
     {
-        *velocity = ToInterop(vke_physics::PhysicsManager::GetBodyInterface().GetPointVelocity(ToBodyID(bodyID), ToJoltRVec3(*point)));
+        *velocity = ToInterop(synmer::physics::PhysicsManager::GetBodyInterface().GetPointVelocity(ToBodyID(bodyID), ToJoltRVec3(*point)));
     }
 
-    void VKE_INTEROP_CDECL AddBodyForce(uint32_t bodyID, const Vector3<float> *force, int32_t activation)
+    void SYNMER_INTEROP_CDECL AddBodyForce(uint32_t bodyID, const Vector3<float> *force, int32_t activation)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().AddForce(ToBodyID(bodyID), ToJoltVec3(*force), ToActivation(activation));
+        synmer::physics::PhysicsManager::GetBodyInterface().AddForce(ToBodyID(bodyID), ToJoltVec3(*force), ToActivation(activation));
     }
 
-    void VKE_INTEROP_CDECL AddBodyForceAtPoint(uint32_t bodyID, const Vector3<float> *force, const Vector3<float> *point, int32_t activation)
+    void SYNMER_INTEROP_CDECL AddBodyForceAtPoint(uint32_t bodyID, const Vector3<float> *force, const Vector3<float> *point, int32_t activation)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().AddForce(ToBodyID(bodyID), ToJoltVec3(*force), ToJoltRVec3(*point), ToActivation(activation));
+        synmer::physics::PhysicsManager::GetBodyInterface().AddForce(ToBodyID(bodyID), ToJoltVec3(*force), ToJoltRVec3(*point), ToActivation(activation));
     }
 
-    void VKE_INTEROP_CDECL AddBodyTorque(uint32_t bodyID, const Vector3<float> *torque, int32_t activation)
+    void SYNMER_INTEROP_CDECL AddBodyTorque(uint32_t bodyID, const Vector3<float> *torque, int32_t activation)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().AddTorque(ToBodyID(bodyID), ToJoltVec3(*torque), ToActivation(activation));
+        synmer::physics::PhysicsManager::GetBodyInterface().AddTorque(ToBodyID(bodyID), ToJoltVec3(*torque), ToActivation(activation));
     }
 
-    void VKE_INTEROP_CDECL AddBodyForceAndTorque(uint32_t bodyID, const Vector3<float> *force, const Vector3<float> *torque, int32_t activation)
+    void SYNMER_INTEROP_CDECL AddBodyForceAndTorque(uint32_t bodyID, const Vector3<float> *force, const Vector3<float> *torque, int32_t activation)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().AddForceAndTorque(ToBodyID(bodyID), ToJoltVec3(*force), ToJoltVec3(*torque), ToActivation(activation));
+        synmer::physics::PhysicsManager::GetBodyInterface().AddForceAndTorque(ToBodyID(bodyID), ToJoltVec3(*force), ToJoltVec3(*torque), ToActivation(activation));
     }
 
-    void VKE_INTEROP_CDECL AddBodyImpulse(uint32_t bodyID, const Vector3<float> *impulse)
+    void SYNMER_INTEROP_CDECL AddBodyImpulse(uint32_t bodyID, const Vector3<float> *impulse)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().AddImpulse(ToBodyID(bodyID), ToJoltVec3(*impulse));
+        synmer::physics::PhysicsManager::GetBodyInterface().AddImpulse(ToBodyID(bodyID), ToJoltVec3(*impulse));
     }
 
-    void VKE_INTEROP_CDECL AddBodyImpulseAtPoint(uint32_t bodyID, const Vector3<float> *impulse, const Vector3<float> *point)
+    void SYNMER_INTEROP_CDECL AddBodyImpulseAtPoint(uint32_t bodyID, const Vector3<float> *impulse, const Vector3<float> *point)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().AddImpulse(ToBodyID(bodyID), ToJoltVec3(*impulse), ToJoltRVec3(*point));
+        synmer::physics::PhysicsManager::GetBodyInterface().AddImpulse(ToBodyID(bodyID), ToJoltVec3(*impulse), ToJoltRVec3(*point));
     }
 
-    void VKE_INTEROP_CDECL AddBodyAngularImpulse(uint32_t bodyID, const Vector3<float> *angularImpulse)
+    void SYNMER_INTEROP_CDECL AddBodyAngularImpulse(uint32_t bodyID, const Vector3<float> *angularImpulse)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().AddAngularImpulse(ToBodyID(bodyID), ToJoltVec3(*angularImpulse));
+        synmer::physics::PhysicsManager::GetBodyInterface().AddAngularImpulse(ToBodyID(bodyID), ToJoltVec3(*angularImpulse));
     }
 
-    int32_t VKE_INTEROP_CDECL ApplyBodyBuoyancyImpulse(uint32_t bodyID, const Vector3<float> *surfacePosition, const Vector3<float> *surfaceNormal, float buoyancy, float linearDrag, float angularDrag, const Vector3<float> *fluidVelocity, const Vector3<float> *gravity, float deltaTime)
+    int32_t SYNMER_INTEROP_CDECL ApplyBodyBuoyancyImpulse(uint32_t bodyID, const Vector3<float> *surfacePosition, const Vector3<float> *surfaceNormal, float buoyancy, float linearDrag, float angularDrag, const Vector3<float> *fluidVelocity, const Vector3<float> *gravity, float deltaTime)
     {
-        return vke_physics::PhysicsManager::GetBodyInterface().ApplyBuoyancyImpulse(ToBodyID(bodyID), ToJoltRVec3(*surfacePosition), ToJoltVec3(*surfaceNormal), buoyancy, linearDrag, angularDrag, ToJoltVec3(*fluidVelocity), ToJoltVec3(*gravity), deltaTime) ? 1 : 0;
+        return synmer::physics::PhysicsManager::GetBodyInterface().ApplyBuoyancyImpulse(ToBodyID(bodyID), ToJoltRVec3(*surfacePosition), ToJoltVec3(*surfaceNormal), buoyancy, linearDrag, angularDrag, ToJoltVec3(*fluidVelocity), ToJoltVec3(*gravity), deltaTime) ? 1 : 0;
     }
 
-    int32_t VKE_INTEROP_CDECL SetBodyMotionType(uint32_t bodyID, int32_t motionType, int32_t activation)
+    int32_t SYNMER_INTEROP_CDECL SetBodyMotionType(uint32_t bodyID, int32_t motionType, int32_t activation)
     {
-        return vke_physics::PhysicsManager::SetMotionType(ToBodyID(bodyID), static_cast<JPH::EMotionType>(motionType), ToActivation(activation)) ? 1 : 0;
+        return synmer::physics::PhysicsManager::SetMotionType(ToBodyID(bodyID), static_cast<JPH::EMotionType>(motionType), ToActivation(activation)) ? 1 : 0;
     }
 
-    int32_t VKE_INTEROP_CDECL GetBodyMotionType(uint32_t bodyID)
+    int32_t SYNMER_INTEROP_CDECL GetBodyMotionType(uint32_t bodyID)
     {
-        return static_cast<int32_t>(vke_physics::PhysicsManager::GetBodyInterface().GetMotionType(ToBodyID(bodyID)));
+        return static_cast<int32_t>(synmer::physics::PhysicsManager::GetBodyInterface().GetMotionType(ToBodyID(bodyID)));
     }
 
-    void VKE_INTEROP_CDECL SetBodyMotionQuality(uint32_t bodyID, int32_t motionQuality)
+    void SYNMER_INTEROP_CDECL SetBodyMotionQuality(uint32_t bodyID, int32_t motionQuality)
     {
-        vke_physics::PhysicsManager::GetBodyInterface().SetMotionQuality(ToBodyID(bodyID), static_cast<JPH::EMotionQuality>(motionQuality));
+        synmer::physics::PhysicsManager::GetBodyInterface().SetMotionQuality(ToBodyID(bodyID), static_cast<JPH::EMotionQuality>(motionQuality));
     }
 
-    int32_t VKE_INTEROP_CDECL GetBodyMotionQuality(uint32_t bodyID)
+    int32_t SYNMER_INTEROP_CDECL GetBodyMotionQuality(uint32_t bodyID)
     {
-        return static_cast<int32_t>(vke_physics::PhysicsManager::GetBodyInterface().GetMotionQuality(ToBodyID(bodyID)));
+        return static_cast<int32_t>(synmer::physics::PhysicsManager::GetBodyInterface().GetMotionQuality(ToBodyID(bodyID)));
     }
 
-    uint32_t VKE_INTEROP_CDECL GetPhysicsObjectLayerCount()
+    uint32_t SYNMER_INTEROP_CDECL GetPhysicsObjectLayerCount()
     {
-        return vke_physics::PhysicsManager::GetConfig().objectLayerCount;
+        return synmer::physics::PhysicsManager::GetConfig().objectLayerCount;
     }
 
-    uint32_t VKE_INTEROP_CDECL GetPhysicsBroadPhaseLayerCount()
+    uint32_t SYNMER_INTEROP_CDECL GetPhysicsBroadPhaseLayerCount()
     {
-        return vke_physics::PhysicsManager::GetConfig().broadPhaseLayerCount;
+        return synmer::physics::PhysicsManager::GetConfig().broadPhaseLayerCount;
     }
 
-    uint32_t VKE_INTEROP_CDECL GetPhysicsObjectLayerBroadPhaseLayer(uint32_t objectLayer)
+    uint32_t SYNMER_INTEROP_CDECL GetPhysicsObjectLayerBroadPhaseLayer(uint32_t objectLayer)
     {
-        const vke_physics::PhysicsConfig &config = vke_physics::PhysicsManager::GetConfig();
+        const synmer::physics::PhysicsConfig &config = synmer::physics::PhysicsManager::GetConfig();
         if (objectLayer >= config.objectLayerCount)
             return 0;
 
         return config.objectToBroadPhase[objectLayer].GetValue();
     }
 
-    void VKE_INTEROP_CDECL SetPhysicsObjectLayerCollision(uint32_t layer1, uint32_t layer2, int32_t shouldCollide)
+    void SYNMER_INTEROP_CDECL SetPhysicsObjectLayerCollision(uint32_t layer1, uint32_t layer2, int32_t shouldCollide)
     {
-        vke_physics::PhysicsManager::SetObjectLayerCollision(static_cast<JPH::ObjectLayer>(layer1), static_cast<JPH::ObjectLayer>(layer2), shouldCollide != 0);
+        synmer::physics::PhysicsManager::SetObjectLayerCollision(static_cast<JPH::ObjectLayer>(layer1), static_cast<JPH::ObjectLayer>(layer2), shouldCollide != 0);
     }
 
-    int32_t VKE_INTEROP_CDECL GetPhysicsObjectLayerCollision(uint32_t layer1, uint32_t layer2)
+    int32_t SYNMER_INTEROP_CDECL GetPhysicsObjectLayerCollision(uint32_t layer1, uint32_t layer2)
     {
-        const vke_physics::PhysicsConfig &config = vke_physics::PhysicsManager::GetConfig();
+        const synmer::physics::PhysicsConfig &config = synmer::physics::PhysicsManager::GetConfig();
         if (layer1 >= config.objectLayerCount || layer2 >= config.objectLayerCount)
             return 0;
 
         return config.objectLayerPairs[layer1][layer2] ? 1 : 0;
     }
 
-    void VKE_INTEROP_CDECL SetPhysicsObjectVsBroadPhaseLayerCollision(uint32_t objectLayer, uint32_t broadPhaseLayer, int32_t shouldCollide)
+    void SYNMER_INTEROP_CDECL SetPhysicsObjectVsBroadPhaseLayerCollision(uint32_t objectLayer, uint32_t broadPhaseLayer, int32_t shouldCollide)
     {
-        vke_physics::PhysicsManager::SetObjectVsBroadPhaseLayerCollision(static_cast<JPH::ObjectLayer>(objectLayer), JPH::BroadPhaseLayer(static_cast<JPH::BroadPhaseLayer::Type>(broadPhaseLayer)), shouldCollide != 0);
+        synmer::physics::PhysicsManager::SetObjectVsBroadPhaseLayerCollision(static_cast<JPH::ObjectLayer>(objectLayer), JPH::BroadPhaseLayer(static_cast<JPH::BroadPhaseLayer::Type>(broadPhaseLayer)), shouldCollide != 0);
     }
 
-    int32_t VKE_INTEROP_CDECL GetPhysicsObjectVsBroadPhaseLayerCollision(uint32_t objectLayer, uint32_t broadPhaseLayer)
+    int32_t SYNMER_INTEROP_CDECL GetPhysicsObjectVsBroadPhaseLayerCollision(uint32_t objectLayer, uint32_t broadPhaseLayer)
     {
-        const vke_physics::PhysicsConfig &config = vke_physics::PhysicsManager::GetConfig();
+        const synmer::physics::PhysicsConfig &config = synmer::physics::PhysicsManager::GetConfig();
         if (objectLayer >= config.objectLayerCount || broadPhaseLayer >= config.broadPhaseLayerCount)
             return 0;
 
         return config.objectVsBroadPhaseLayerPairs[objectLayer][broadPhaseLayer] ? 1 : 0;
     }
 
-    static ContactEvent ToInterop(const vke_physics::ContactEvent &event)
+    static ContactEvent ToInterop(const synmer::physics::ContactEvent &event)
     {
         return ContactEvent{
             static_cast<int32_t>(event.type),
@@ -454,25 +454,25 @@ namespace vke_interop
             event.isSensor ? 1 : 0};
     }
 
-    uint32_t VKE_INTEROP_CDECL GetPhysicsContactEventCount()
+    uint32_t SYNMER_INTEROP_CDECL GetPhysicsContactEventCount()
     {
-        return vke_physics::PhysicsManager::GetContactEventCount();
+        return synmer::physics::PhysicsManager::GetContactEventCount();
     }
 
-    uint32_t VKE_INTEROP_CDECL GetPhysicsContactEvents(ContactEvent *events, uint32_t maxEvents)
+    uint32_t SYNMER_INTEROP_CDECL GetPhysicsContactEvents(ContactEvent *events, uint32_t maxEvents)
     {
         if (events == nullptr || maxEvents == 0)
             return 0;
 
-        std::vector<vke_physics::ContactEvent> physicsEvents(maxEvents);
-        const uint32_t eventCount = vke_physics::PhysicsManager::GetContactEvents(physicsEvents.data(), maxEvents);
+        std::vector<synmer::physics::ContactEvent> physicsEvents(maxEvents);
+        const uint32_t eventCount = synmer::physics::PhysicsManager::GetContactEvents(physicsEvents.data(), maxEvents);
         for (uint32_t i = 0; i < eventCount; ++i)
             events[i] = ToInterop(physicsEvents[i]);
 
         return eventCount;
     }
 
-    static RaycastHit ToInterop(const vke_physics::RaycastHit &hit)
+    static RaycastHit ToInterop(const synmer::physics::RaycastHit &hit)
     {
         const uint32_t bodyID = hit.bodyID.GetIndexAndSequenceNumber();
         return RaycastHit{
@@ -486,7 +486,7 @@ namespace vke_interop
             hit.isSensor ? 1 : 0};
     }
 
-    static CollidePointHit ToInterop(const vke_physics::CollidePointHit &hit)
+    static CollidePointHit ToInterop(const synmer::physics::CollidePointHit &hit)
     {
         const uint32_t bodyID = hit.bodyID.GetIndexAndSequenceNumber();
         return CollidePointHit{
@@ -496,7 +496,7 @@ namespace vke_interop
             hit.isSensor ? 1 : 0};
     }
 
-    static CollideShapeHit ToInterop(const vke_physics::CollideShapeHit &hit)
+    static CollideShapeHit ToInterop(const synmer::physics::CollideShapeHit &hit)
     {
         const uint32_t bodyID = hit.bodyID.GetIndexAndSequenceNumber();
         return CollideShapeHit{
@@ -511,7 +511,7 @@ namespace vke_interop
             hit.isSensor ? 1 : 0};
     }
 
-    static ShapeCastHit ToInterop(const vke_physics::ShapeCastHit &hit)
+    static ShapeCastHit ToInterop(const synmer::physics::ShapeCastHit &hit)
     {
         const uint32_t bodyID = hit.bodyID.GetIndexAndSequenceNumber();
         return ShapeCastHit{
@@ -529,14 +529,14 @@ namespace vke_interop
             hit.isSensor ? 1 : 0};
     }
 
-    int32_t VKE_INTEROP_CDECL GetMouseRay(Vector3<float> *origin, Vector3<float> *direction)
+    int32_t SYNMER_INTEROP_CDECL GetMouseRay(Vector3<float> *origin, Vector3<float> *direction)
     {
         *origin = {};
         *direction = {};
-        const auto mouse = vke_common::InputManager::GetMouseViewportPosition();
+        const auto mouse = synmer::common::InputManager::GetMouseViewportPosition();
         if (!mouse)
             return 0;
-        const auto camera = vke_render::Renderer::GetLogicalCameraInfo();
+        const auto camera = synmer::render::Renderer::GetLogicalCameraInfo();
         auto point = camera.invProjection * glm::vec4(2 * mouse->x - 1, 2 * mouse->y - 1, 0, 1);
         point /= point.w;
         const auto ray = glm::normalize(glm::vec3(camera.invView * glm::vec4(glm::vec3(point), 0)));
@@ -545,78 +545,78 @@ namespace vke_interop
         return 1;
     }
 
-    int32_t VKE_INTEROP_CDECL PhysicsRaycast(const Vector3<float> *origin, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, RaycastHit *hit)
+    int32_t SYNMER_INTEROP_CDECL PhysicsRaycast(const Vector3<float> *origin, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, RaycastHit *hit)
     {
         if (origin == nullptr || direction == nullptr || hit == nullptr)
             return 0;
 
-        vke_physics::RaycastHit physicsHit;
-        if (!vke_physics::PhysicsManager::Raycast(ToJoltRVec3(*origin), ToJoltVec3(*direction), maxDistance, physicsHit, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0))
+        synmer::physics::RaycastHit physicsHit;
+        if (!synmer::physics::PhysicsManager::Raycast(ToJoltRVec3(*origin), ToJoltVec3(*direction), maxDistance, physicsHit, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0))
             return 0;
 
         *hit = ToInterop(physicsHit);
         return 1;
     }
 
-    uint32_t VKE_INTEROP_CDECL PhysicsRaycastAll(const Vector3<float> *origin, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, RaycastHit *hits, uint32_t maxHits)
+    uint32_t SYNMER_INTEROP_CDECL PhysicsRaycastAll(const Vector3<float> *origin, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, RaycastHit *hits, uint32_t maxHits)
     {
         if (origin == nullptr || direction == nullptr || hits == nullptr || maxHits == 0)
             return 0;
 
-        std::vector<vke_physics::RaycastHit> physicsHits(maxHits);
-        const uint32_t hitCount = vke_physics::PhysicsManager::RaycastAll(ToJoltRVec3(*origin), ToJoltVec3(*direction), maxDistance, physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
+        std::vector<synmer::physics::RaycastHit> physicsHits(maxHits);
+        const uint32_t hitCount = synmer::physics::PhysicsManager::RaycastAll(ToJoltRVec3(*origin), ToJoltVec3(*direction), maxDistance, physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
         for (uint32_t i = 0; i < hitCount; ++i)
             hits[i] = ToInterop(physicsHits[i]);
 
         return hitCount;
     }
 
-    uint32_t VKE_INTEROP_CDECL PhysicsCollidePoint(const Vector3<float> *point, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, CollidePointHit *hits, uint32_t maxHits)
+    uint32_t SYNMER_INTEROP_CDECL PhysicsCollidePoint(const Vector3<float> *point, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, CollidePointHit *hits, uint32_t maxHits)
     {
         if (point == nullptr || hits == nullptr || maxHits == 0)
             return 0;
 
-        std::vector<vke_physics::CollidePointHit> physicsHits(maxHits);
-        const uint32_t hitCount = vke_physics::PhysicsManager::CollidePoint(ToJoltRVec3(*point), physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
+        std::vector<synmer::physics::CollidePointHit> physicsHits(maxHits);
+        const uint32_t hitCount = synmer::physics::PhysicsManager::CollidePoint(ToJoltRVec3(*point), physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
         for (uint32_t i = 0; i < hitCount; ++i)
             hits[i] = ToInterop(physicsHits[i]);
 
         return hitCount;
     }
 
-    uint32_t VKE_INTEROP_CDECL PhysicsCollideShape(const ShapeReference *shape, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, CollideShapeHit *hits, uint32_t maxHits)
+    uint32_t SYNMER_INTEROP_CDECL PhysicsCollideShape(const ShapeReference *shape, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, CollideShapeHit *hits, uint32_t maxHits)
     {
         if (shape == nullptr || position == nullptr || rotation == nullptr || scale == nullptr || hits == nullptr || maxHits == 0)
             return 0;
 
-        std::vector<vke_physics::CollideShapeHit> physicsHits(maxHits);
-        const uint32_t hitCount = vke_physics::PhysicsManager::CollideShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation).Normalized(), physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
+        std::vector<synmer::physics::CollideShapeHit> physicsHits(maxHits);
+        const uint32_t hitCount = synmer::physics::PhysicsManager::CollideShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation).Normalized(), physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
         for (uint32_t i = 0; i < hitCount; ++i)
             hits[i] = ToInterop(physicsHits[i]);
 
         return hitCount;
     }
 
-    uint32_t VKE_INTEROP_CDECL PhysicsCastShape(const ShapeReference *shape, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, ShapeCastHit *hits, uint32_t maxHits)
+    uint32_t SYNMER_INTEROP_CDECL PhysicsCastShape(const ShapeReference *shape, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, ShapeCastHit *hits, uint32_t maxHits)
     {
         if (shape == nullptr || position == nullptr || rotation == nullptr || scale == nullptr || direction == nullptr || hits == nullptr || maxHits == 0)
             return 0;
 
-        std::vector<vke_physics::ShapeCastHit> physicsHits(maxHits);
-        const uint32_t hitCount = vke_physics::PhysicsManager::CastShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation).Normalized(), ToJoltVec3(*direction), maxDistance, physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
+        std::vector<synmer::physics::ShapeCastHit> physicsHits(maxHits);
+        const uint32_t hitCount = synmer::physics::PhysicsManager::CastShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation).Normalized(), ToJoltVec3(*direction), maxDistance, physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
         for (uint32_t i = 0; i < hitCount; ++i)
             hits[i] = ToInterop(physicsHits[i]);
 
         return hitCount;
     }
 
-    static vke_component::Joint *FindJoint(uint32_t entity, int32_t type)
+    static synmer::component::Joint *FindJoint(uint32_t entity, int32_t type)
     {
-        return vke_component::FindJoint(vke_common::SceneManager::GetInstance()->registry,
-                                        static_cast<entt::entity>(entity), static_cast<vke_common::ComponentType>(type));
+        return synmer::component::FindJoint(synmer::common::SceneManager::GetInstance()->registry,
+                                            static_cast<entt::entity>(entity), static_cast<synmer::common::ComponentType>(type));
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointInfo(uint32_t entity, int32_t type, JointInfo *info)
+    int32_t SYNMER_INTEROP_CDECL GetJointInfo(uint32_t entity, int32_t type, JointInfo *info)
     {
         auto *joint = FindJoint(entity, type);
         if (!joint || !info)
@@ -628,7 +628,7 @@ namespace vke_interop
         return 1;
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointEnabled(uint32_t entity, int32_t type, int32_t enabled)
+    int32_t SYNMER_INTEROP_CDECL SetJointEnabled(uint32_t entity, int32_t type, int32_t enabled)
     {
         auto *joint = FindJoint(entity, type);
         if (!joint)
@@ -640,8 +640,8 @@ namespace vke_interop
     template <typename Visitor>
     static int32_t VisitJoint(uint32_t entity, int32_t type, Visitor &&visit)
     {
-        return vke_component::VisitJoint<int32_t>(vke_common::SceneManager::GetInstance()->registry,
-                                                  static_cast<entt::entity>(entity), static_cast<vke_common::ComponentType>(type), visit);
+        return synmer::component::VisitJoint<int32_t>(synmer::common::SceneManager::GetInstance()->registry,
+                                                      static_cast<entt::entity>(entity), static_cast<synmer::common::ComponentType>(type), visit);
     }
 
     template <typename Visitor>
@@ -654,7 +654,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointMotor(uint32_t entity, int32_t type, JointMotor *motor)
+    int32_t SYNMER_INTEROP_CDECL GetJointMotor(uint32_t entity, int32_t type, JointMotor *motor)
     {
         if (!motor)
             return 0;
@@ -669,13 +669,13 @@ namespace vke_interop
             return 1; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointMotor(uint32_t entity, int32_t type, const JointMotor *motor)
+    int32_t SYNMER_INTEROP_CDECL SetJointMotor(uint32_t entity, int32_t type, const JointMotor *motor)
     {
         if (!motor)
             return 0;
         return VisitMotorJoint(entity, type, [&](auto &joint)
                                {
-            vke_component::JointMotorData m;
+            synmer::component::JointMotorData m;
             for (int i = 0; i < 6; ++i) m.states[i] = static_cast<JPH::EMotorState>(motor->states[i]);
             m.targetPosition = ToJoltVec3(motor->targetPosition);
             m.targetOrientation = ToJoltQuat(motor->targetOrientation);
@@ -684,15 +684,15 @@ namespace vke_interop
             return int32_t(joint.SetMotor(m).has_value()); });
     }
 
-    static JointCommonSettings ToInterop(const vke_component::JointCommonSettings &s)
+    static JointCommonSettings ToInterop(const synmer::component::JointCommonSettings &s)
     {
         return {s.mEnabled, s.mConstraintPriority, s.mNumVelocityStepsOverride,
                 s.mNumPositionStepsOverride, s.mDrawConstraintSize, s.mUserData};
     }
 
-    static vke_component::JointCommonSettings ToNative(const JointCommonSettings &s)
+    static synmer::component::JointCommonSettings ToNative(const JointCommonSettings &s)
     {
-        vke_component::JointCommonSettings value;
+        synmer::component::JointCommonSettings value;
         value.mEnabled = s.enabled != 0;
         value.mConstraintPriority = s.constraintPriority;
         value.mNumVelocityStepsOverride = s.numVelocityStepsOverride;
@@ -725,7 +725,7 @@ namespace vke_interop
         return value;
     }
 
-    static FixedJointSettings ReadSettings(const vke_component::FixedJointData &data)
+    static FixedJointSettings ReadSettings(const synmer::component::FixedJointData &data)
     {
         FixedJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
@@ -741,12 +741,12 @@ namespace vke_interop
         return out;
     }
 
-    static void WriteSettings(const FixedJointSettings &value, vke_component::FixedJointData &data)
+    static void WriteSettings(const FixedJointSettings &value, synmer::component::FixedJointData &data)
     {
         data.body1 = static_cast<entt::entity>(value.body1);
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
-        static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
+        static_cast<synmer::component::JointCommonSettings &>(s) = ToNative(value.common);
         s.mPoint1 = ToJoltRVec3(value.point1);
         s.mAxisX1 = ToJoltVec3(value.axisX1);
         s.mAxisY1 = ToJoltVec3(value.axisY1);
@@ -755,7 +755,7 @@ namespace vke_interop
         s.mAxisY2 = ToJoltVec3(value.axisY2);
     }
 
-    static PointJointSettings ReadSettings(const vke_component::PointJointData &data)
+    static PointJointSettings ReadSettings(const synmer::component::PointJointData &data)
     {
         PointJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
@@ -767,17 +767,17 @@ namespace vke_interop
         return out;
     }
 
-    static void WriteSettings(const PointJointSettings &value, vke_component::PointJointData &data)
+    static void WriteSettings(const PointJointSettings &value, synmer::component::PointJointData &data)
     {
         data.body1 = static_cast<entt::entity>(value.body1);
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
-        static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
+        static_cast<synmer::component::JointCommonSettings &>(s) = ToNative(value.common);
         s.mPoint1 = ToJoltRVec3(value.point1);
         s.mPoint2 = ToJoltRVec3(value.point2);
     }
 
-    static HingeJointSettings ReadSettings(const vke_component::HingeJointData &data)
+    static HingeJointSettings ReadSettings(const synmer::component::HingeJointData &data)
     {
         HingeJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
@@ -798,12 +798,12 @@ namespace vke_interop
         return out;
     }
 
-    static void WriteSettings(const HingeJointSettings &value, vke_component::HingeJointData &data)
+    static void WriteSettings(const HingeJointSettings &value, synmer::component::HingeJointData &data)
     {
         data.body1 = static_cast<entt::entity>(value.body1);
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
-        static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
+        static_cast<synmer::component::JointCommonSettings &>(s) = ToNative(value.common);
         s.mPoint1 = ToJoltRVec3(value.point1);
         s.mHingeAxis1 = ToJoltVec3(value.hingeAxis1);
         s.mNormalAxis1 = ToJoltVec3(value.normalAxis1);
@@ -817,7 +817,7 @@ namespace vke_interop
         s.mMotorSettings = ToNative(value.motorSettings);
     }
 
-    static SliderJointSettings ReadSettings(const vke_component::SliderJointData &data)
+    static SliderJointSettings ReadSettings(const synmer::component::SliderJointData &data)
     {
         SliderJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
@@ -838,12 +838,12 @@ namespace vke_interop
         return out;
     }
 
-    static void WriteSettings(const SliderJointSettings &value, vke_component::SliderJointData &data)
+    static void WriteSettings(const SliderJointSettings &value, synmer::component::SliderJointData &data)
     {
         data.body1 = static_cast<entt::entity>(value.body1);
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
-        static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
+        static_cast<synmer::component::JointCommonSettings &>(s) = ToNative(value.common);
         s.mPoint1 = ToJoltRVec3(value.point1);
         s.mSliderAxis1 = ToJoltVec3(value.sliderAxis1);
         s.mNormalAxis1 = ToJoltVec3(value.normalAxis1);
@@ -857,7 +857,7 @@ namespace vke_interop
         s.mMotorSettings = ToNative(value.motorSettings);
     }
 
-    static DistanceJointSettings ReadSettings(const vke_component::DistanceJointData &data)
+    static DistanceJointSettings ReadSettings(const synmer::component::DistanceJointData &data)
     {
         DistanceJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
@@ -872,12 +872,12 @@ namespace vke_interop
         return out;
     }
 
-    static void WriteSettings(const DistanceJointSettings &value, vke_component::DistanceJointData &data)
+    static void WriteSettings(const DistanceJointSettings &value, synmer::component::DistanceJointData &data)
     {
         data.body1 = static_cast<entt::entity>(value.body1);
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
-        static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
+        static_cast<synmer::component::JointCommonSettings &>(s) = ToNative(value.common);
         s.mPoint1 = ToJoltRVec3(value.point1);
         s.mPoint2 = ToJoltRVec3(value.point2);
         s.mMinDistance = value.minDistance;
@@ -885,7 +885,7 @@ namespace vke_interop
         s.mLimitsSpringSettings = ToNative(value.limitsSpringSettings);
     }
 
-    static ConeJointSettings ReadSettings(const vke_component::ConeJointData &data)
+    static ConeJointSettings ReadSettings(const synmer::component::ConeJointData &data)
     {
         ConeJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
@@ -900,12 +900,12 @@ namespace vke_interop
         return out;
     }
 
-    static void WriteSettings(const ConeJointSettings &value, vke_component::ConeJointData &data)
+    static void WriteSettings(const ConeJointSettings &value, synmer::component::ConeJointData &data)
     {
         data.body1 = static_cast<entt::entity>(value.body1);
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
-        static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
+        static_cast<synmer::component::JointCommonSettings &>(s) = ToNative(value.common);
         s.mPoint1 = ToJoltRVec3(value.point1);
         s.mTwistAxis1 = ToJoltVec3(value.twistAxis1);
         s.mPoint2 = ToJoltRVec3(value.point2);
@@ -913,7 +913,7 @@ namespace vke_interop
         s.mHalfConeAngle = value.halfConeAngle;
     }
 
-    static SwingTwistJointSettings ReadSettings(const vke_component::SwingTwistJointData &data)
+    static SwingTwistJointSettings ReadSettings(const synmer::component::SwingTwistJointData &data)
     {
         SwingTwistJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
@@ -937,12 +937,12 @@ namespace vke_interop
         return out;
     }
 
-    static void WriteSettings(const SwingTwistJointSettings &value, vke_component::SwingTwistJointData &data)
+    static void WriteSettings(const SwingTwistJointSettings &value, synmer::component::SwingTwistJointData &data)
     {
         data.body1 = static_cast<entt::entity>(value.body1);
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
-        static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
+        static_cast<synmer::component::JointCommonSettings &>(s) = ToNative(value.common);
         s.mPosition1 = ToJoltRVec3(value.position1);
         s.mTwistAxis1 = ToJoltVec3(value.twistAxis1);
         s.mPlaneAxis1 = ToJoltVec3(value.planeAxis1);
@@ -959,7 +959,7 @@ namespace vke_interop
         s.mTwistMotorSettings = ToNative(value.twistMotorSettings);
     }
 
-    static SixDOFJointSettings ReadSettings(const vke_component::SixDOFJointData &data)
+    static SixDOFJointSettings ReadSettings(const synmer::component::SixDOFJointData &data)
     {
         SixDOFJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
@@ -986,12 +986,12 @@ namespace vke_interop
         return out;
     }
 
-    static void WriteSettings(const SixDOFJointSettings &value, vke_component::SixDOFJointData &data)
+    static void WriteSettings(const SixDOFJointSettings &value, synmer::component::SixDOFJointData &data)
     {
         data.body1 = static_cast<entt::entity>(value.body1);
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
-        static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
+        static_cast<synmer::component::JointCommonSettings &>(s) = ToNative(value.common);
         s.mPosition1 = ToJoltRVec3(value.position1);
         s.mAxisX1 = ToJoltVec3(value.axisX1);
         s.mAxisY1 = ToJoltVec3(value.axisY1);
@@ -1011,7 +1011,7 @@ namespace vke_interop
             s.mMotorSettings[i] = ToNative(value.motorSettings[i]);
     }
 
-    static GearJointSettings ReadSettings(const vke_component::GearJointData &data)
+    static GearJointSettings ReadSettings(const synmer::component::GearJointData &data)
     {
         GearJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
@@ -1026,20 +1026,20 @@ namespace vke_interop
         return out;
     }
 
-    static void WriteSettings(const GearJointSettings &value, vke_component::GearJointData &data)
+    static void WriteSettings(const GearJointSettings &value, synmer::component::GearJointData &data)
     {
         data.body1 = static_cast<entt::entity>(value.body1);
         data.body2 = static_cast<entt::entity>(value.body2);
         data.joint1 = static_cast<entt::entity>(value.joint1);
         data.joint2 = static_cast<entt::entity>(value.joint2);
         auto &s = data.settings;
-        static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
+        static_cast<synmer::component::JointCommonSettings &>(s) = ToNative(value.common);
         s.mHingeAxis1 = ToJoltVec3(value.hingeAxis1);
         s.mHingeAxis2 = ToJoltVec3(value.hingeAxis2);
         s.mRatio = value.ratio;
     }
 
-    static RackAndPinionJointSettings ReadSettings(const vke_component::RackAndPinionJointData &data)
+    static RackAndPinionJointSettings ReadSettings(const synmer::component::RackAndPinionJointData &data)
     {
         RackAndPinionJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
@@ -1054,20 +1054,20 @@ namespace vke_interop
         return out;
     }
 
-    static void WriteSettings(const RackAndPinionJointSettings &value, vke_component::RackAndPinionJointData &data)
+    static void WriteSettings(const RackAndPinionJointSettings &value, synmer::component::RackAndPinionJointData &data)
     {
         data.body1 = static_cast<entt::entity>(value.body1);
         data.body2 = static_cast<entt::entity>(value.body2);
         data.joint1 = static_cast<entt::entity>(value.joint1);
         data.joint2 = static_cast<entt::entity>(value.joint2);
         auto &s = data.settings;
-        static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
+        static_cast<synmer::component::JointCommonSettings &>(s) = ToNative(value.common);
         s.mHingeAxis = ToJoltVec3(value.hingeAxis);
         s.mSliderAxis = ToJoltVec3(value.sliderAxis);
         s.mRatio = value.ratio;
     }
 
-    static PulleyJointSettings ReadSettings(const vke_component::PulleyJointData &data)
+    static PulleyJointSettings ReadSettings(const synmer::component::PulleyJointData &data)
     {
         PulleyJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
@@ -1084,12 +1084,12 @@ namespace vke_interop
         return out;
     }
 
-    static void WriteSettings(const PulleyJointSettings &value, vke_component::PulleyJointData &data)
+    static void WriteSettings(const PulleyJointSettings &value, synmer::component::PulleyJointData &data)
     {
         data.body1 = static_cast<entt::entity>(value.body1);
         data.body2 = static_cast<entt::entity>(value.body2);
         auto &s = data.settings;
-        static_cast<vke_component::JointCommonSettings &>(s) = ToNative(value.common);
+        static_cast<synmer::component::JointCommonSettings &>(s) = ToNative(value.common);
         s.mBodyPoint1 = ToJoltRVec3(value.bodyPoint1);
         s.mFixedPoint1 = ToJoltRVec3(value.fixedPoint1);
         s.mBodyPoint2 = ToJoltRVec3(value.bodyPoint2);
@@ -1099,7 +1099,7 @@ namespace vke_interop
         s.mMaxLength = value.maxLength;
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointSettings(uint32_t entity, int32_t type, void *settings)
+    int32_t SYNMER_INTEROP_CDECL GetJointSettings(uint32_t entity, int32_t type, void *settings)
     {
         if (!settings)
             return 0;
@@ -1110,7 +1110,7 @@ namespace vke_interop
             return 1; });
     }
 
-    int32_t VKE_INTEROP_CDECL ConfigureJoint(uint32_t entity, int32_t type, const void *settings)
+    int32_t SYNMER_INTEROP_CDECL ConfigureJoint(uint32_t entity, int32_t type, const void *settings)
     {
         if (!settings)
             return 0;
@@ -1122,7 +1122,7 @@ namespace vke_interop
             return joint.ApplyData(data).has_value(); });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointConstraintPriority(uint32_t entity, int32_t type, uint32_t *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointConstraintPriority(uint32_t entity, int32_t type, uint32_t *value)
     {
         if (!value)
             return 0;
@@ -1137,7 +1137,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointConstraintPriority(uint32_t entity, int32_t type, uint32_t value)
+    int32_t SYNMER_INTEROP_CDECL SetJointConstraintPriority(uint32_t entity, int32_t type, uint32_t value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1146,7 +1146,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointNumVelocityStepsOverride(uint32_t entity, int32_t type, uint32_t *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointNumVelocityStepsOverride(uint32_t entity, int32_t type, uint32_t *value)
     {
         if (!value)
             return 0;
@@ -1161,7 +1161,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointNumVelocityStepsOverride(uint32_t entity, int32_t type, uint32_t value)
+    int32_t SYNMER_INTEROP_CDECL SetJointNumVelocityStepsOverride(uint32_t entity, int32_t type, uint32_t value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1170,7 +1170,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointNumPositionStepsOverride(uint32_t entity, int32_t type, uint32_t *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointNumPositionStepsOverride(uint32_t entity, int32_t type, uint32_t *value)
     {
         if (!value)
             return 0;
@@ -1185,7 +1185,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointNumPositionStepsOverride(uint32_t entity, int32_t type, uint32_t value)
+    int32_t SYNMER_INTEROP_CDECL SetJointNumPositionStepsOverride(uint32_t entity, int32_t type, uint32_t value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1194,7 +1194,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointDrawConstraintSize(uint32_t entity, int32_t type, float *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointDrawConstraintSize(uint32_t entity, int32_t type, float *value)
     {
         if (!value)
             return 0;
@@ -1209,7 +1209,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointDrawConstraintSize(uint32_t entity, int32_t type, float value)
+    int32_t SYNMER_INTEROP_CDECL SetJointDrawConstraintSize(uint32_t entity, int32_t type, float value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1218,7 +1218,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointUserData(uint32_t entity, int32_t type, uint64_t *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointUserData(uint32_t entity, int32_t type, uint64_t *value)
     {
         if (!value)
             return 0;
@@ -1233,7 +1233,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointUserData(uint32_t entity, int32_t type, uint64_t value)
+    int32_t SYNMER_INTEROP_CDECL SetJointUserData(uint32_t entity, int32_t type, uint64_t value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1242,7 +1242,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointPoint1(uint32_t entity, int32_t type, Vector3<double> *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointPoint1(uint32_t entity, int32_t type, Vector3<double> *value)
     {
         if (!value)
             return 0;
@@ -1256,7 +1256,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointPoint1(uint32_t entity, int32_t type, const Vector3<double> *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointPoint1(uint32_t entity, int32_t type, const Vector3<double> *value)
     {
         if (!value)
             return 0;
@@ -1267,7 +1267,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointPoint2(uint32_t entity, int32_t type, Vector3<double> *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointPoint2(uint32_t entity, int32_t type, Vector3<double> *value)
     {
         if (!value)
             return 0;
@@ -1281,7 +1281,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointPoint2(uint32_t entity, int32_t type, const Vector3<double> *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointPoint2(uint32_t entity, int32_t type, const Vector3<double> *value)
     {
         if (!value)
             return 0;
@@ -1292,7 +1292,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointLimits(uint32_t entity, int32_t type, JointLimits *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointLimits(uint32_t entity, int32_t type, JointLimits *value)
     {
         if (!value)
             return 0;
@@ -1307,7 +1307,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointLimits(uint32_t entity, int32_t type, const JointLimits *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointLimits(uint32_t entity, int32_t type, const JointLimits *value)
     {
         if (!value)
             return 0;
@@ -1318,7 +1318,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointDistance(uint32_t entity, int32_t type, JointLimits *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointDistance(uint32_t entity, int32_t type, JointLimits *value)
     {
         if (!value)
             return 0;
@@ -1333,7 +1333,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointDistance(uint32_t entity, int32_t type, const JointLimits *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointDistance(uint32_t entity, int32_t type, const JointLimits *value)
     {
         if (!value)
             return 0;
@@ -1344,7 +1344,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointLength(uint32_t entity, int32_t type, JointLimits *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointLength(uint32_t entity, int32_t type, JointLimits *value)
     {
         if (!value)
             return 0;
@@ -1359,7 +1359,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointLength(uint32_t entity, int32_t type, const JointLimits *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointLength(uint32_t entity, int32_t type, const JointLimits *value)
     {
         if (!value)
             return 0;
@@ -1370,7 +1370,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointLimitsSpringSettings(uint32_t entity, int32_t type, JointSpringSettings *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointLimitsSpringSettings(uint32_t entity, int32_t type, JointSpringSettings *value)
     {
         if (!value)
             return 0;
@@ -1385,7 +1385,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointLimitsSpringSettings(uint32_t entity, int32_t type, const JointSpringSettings *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointLimitsSpringSettings(uint32_t entity, int32_t type, const JointSpringSettings *value)
     {
         if (!value)
             return 0;
@@ -1396,7 +1396,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointMaxFrictionTorque(uint32_t entity, int32_t type, float *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointMaxFrictionTorque(uint32_t entity, int32_t type, float *value)
     {
         if (!value)
             return 0;
@@ -1411,7 +1411,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointMaxFrictionTorque(uint32_t entity, int32_t type, float value)
+    int32_t SYNMER_INTEROP_CDECL SetJointMaxFrictionTorque(uint32_t entity, int32_t type, float value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1420,7 +1420,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointMaxFrictionForce(uint32_t entity, int32_t type, float *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointMaxFrictionForce(uint32_t entity, int32_t type, float *value)
     {
         if (!value)
             return 0;
@@ -1435,7 +1435,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointMaxFrictionForce(uint32_t entity, int32_t type, float value)
+    int32_t SYNMER_INTEROP_CDECL SetJointMaxFrictionForce(uint32_t entity, int32_t type, float value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1444,7 +1444,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointMotorSettings(uint32_t entity, int32_t type, JointMotorSettings *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointMotorSettings(uint32_t entity, int32_t type, JointMotorSettings *value)
     {
         if (!value)
             return 0;
@@ -1459,7 +1459,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointMotorSettings(uint32_t entity, int32_t type, const JointMotorSettings *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointMotorSettings(uint32_t entity, int32_t type, const JointMotorSettings *value)
     {
         if (!value)
             return 0;
@@ -1470,7 +1470,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointSwingMotorSettings(uint32_t entity, int32_t type, JointMotorSettings *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointSwingMotorSettings(uint32_t entity, int32_t type, JointMotorSettings *value)
     {
         if (!value)
             return 0;
@@ -1485,7 +1485,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointSwingMotorSettings(uint32_t entity, int32_t type, const JointMotorSettings *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointSwingMotorSettings(uint32_t entity, int32_t type, const JointMotorSettings *value)
     {
         if (!value)
             return 0;
@@ -1496,7 +1496,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointTwistMotorSettings(uint32_t entity, int32_t type, JointMotorSettings *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointTwistMotorSettings(uint32_t entity, int32_t type, JointMotorSettings *value)
     {
         if (!value)
             return 0;
@@ -1511,7 +1511,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointTwistMotorSettings(uint32_t entity, int32_t type, const JointMotorSettings *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointTwistMotorSettings(uint32_t entity, int32_t type, const JointMotorSettings *value)
     {
         if (!value)
             return 0;
@@ -1522,7 +1522,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointHalfConeAngle(uint32_t entity, int32_t type, float *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointHalfConeAngle(uint32_t entity, int32_t type, float *value)
     {
         if (!value)
             return 0;
@@ -1537,7 +1537,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointHalfConeAngle(uint32_t entity, int32_t type, float value)
+    int32_t SYNMER_INTEROP_CDECL SetJointHalfConeAngle(uint32_t entity, int32_t type, float value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1546,7 +1546,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointNormalHalfConeAngle(uint32_t entity, int32_t type, float *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointNormalHalfConeAngle(uint32_t entity, int32_t type, float *value)
     {
         if (!value)
             return 0;
@@ -1561,7 +1561,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointNormalHalfConeAngle(uint32_t entity, int32_t type, float value)
+    int32_t SYNMER_INTEROP_CDECL SetJointNormalHalfConeAngle(uint32_t entity, int32_t type, float value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1570,7 +1570,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointPlaneHalfConeAngle(uint32_t entity, int32_t type, float *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointPlaneHalfConeAngle(uint32_t entity, int32_t type, float *value)
     {
         if (!value)
             return 0;
@@ -1585,7 +1585,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointPlaneHalfConeAngle(uint32_t entity, int32_t type, float value)
+    int32_t SYNMER_INTEROP_CDECL SetJointPlaneHalfConeAngle(uint32_t entity, int32_t type, float value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1594,7 +1594,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointTwistLimits(uint32_t entity, int32_t type, JointLimits *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointTwistLimits(uint32_t entity, int32_t type, JointLimits *value)
     {
         if (!value)
             return 0;
@@ -1609,7 +1609,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointTwistLimits(uint32_t entity, int32_t type, const JointLimits *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointTwistLimits(uint32_t entity, int32_t type, const JointLimits *value)
     {
         if (!value)
             return 0;
@@ -1620,7 +1620,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointTranslationLimits(uint32_t entity, int32_t type, JointVectorLimits *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointTranslationLimits(uint32_t entity, int32_t type, JointVectorLimits *value)
     {
         if (!value)
             return 0;
@@ -1635,7 +1635,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointTranslationLimits(uint32_t entity, int32_t type, const JointVectorLimits *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointTranslationLimits(uint32_t entity, int32_t type, const JointVectorLimits *value)
     {
         if (!value)
             return 0;
@@ -1646,7 +1646,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointRotationLimits(uint32_t entity, int32_t type, JointVectorLimits *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointRotationLimits(uint32_t entity, int32_t type, JointVectorLimits *value)
     {
         if (!value)
             return 0;
@@ -1661,7 +1661,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointRotationLimits(uint32_t entity, int32_t type, const JointVectorLimits *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointRotationLimits(uint32_t entity, int32_t type, const JointVectorLimits *value)
     {
         if (!value)
             return 0;
@@ -1672,7 +1672,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointAxisLimitsSpringSettings(uint32_t entity, int32_t type, uint32_t axis, JointSpringSettings *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointAxisLimitsSpringSettings(uint32_t entity, int32_t type, uint32_t axis, JointSpringSettings *value)
     {
         if (!value)
             return 0;
@@ -1689,7 +1689,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointAxisLimitsSpringSettings(uint32_t entity, int32_t type, uint32_t axis, const JointSpringSettings *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointAxisLimitsSpringSettings(uint32_t entity, int32_t type, uint32_t axis, const JointSpringSettings *value)
     {
         if (!value)
             return 0;
@@ -1700,7 +1700,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointMaxFriction(uint32_t entity, int32_t type, uint32_t axis, float *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointMaxFriction(uint32_t entity, int32_t type, uint32_t axis, float *value)
     {
         if (!value)
             return 0;
@@ -1717,7 +1717,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointMaxFriction(uint32_t entity, int32_t type, uint32_t axis, float value)
+    int32_t SYNMER_INTEROP_CDECL SetJointMaxFriction(uint32_t entity, int32_t type, uint32_t axis, float value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1726,7 +1726,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointAxisMotorSettings(uint32_t entity, int32_t type, uint32_t axis, JointMotorSettings *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointAxisMotorSettings(uint32_t entity, int32_t type, uint32_t axis, JointMotorSettings *value)
     {
         if (!value)
             return 0;
@@ -1743,7 +1743,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointAxisMotorSettings(uint32_t entity, int32_t type, uint32_t axis, const JointMotorSettings *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointAxisMotorSettings(uint32_t entity, int32_t type, uint32_t axis, const JointMotorSettings *value)
     {
         if (!value)
             return 0;
@@ -1754,7 +1754,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointMotorState(uint32_t entity, int32_t type, int32_t *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointMotorState(uint32_t entity, int32_t type, int32_t *value)
     {
         if (!value)
             return 0;
@@ -1769,7 +1769,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointMotorState(uint32_t entity, int32_t type, int32_t value)
+    int32_t SYNMER_INTEROP_CDECL SetJointMotorState(uint32_t entity, int32_t type, int32_t value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1778,7 +1778,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointSwingMotorState(uint32_t entity, int32_t type, int32_t *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointSwingMotorState(uint32_t entity, int32_t type, int32_t *value)
     {
         if (!value)
             return 0;
@@ -1793,7 +1793,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointSwingMotorState(uint32_t entity, int32_t type, int32_t value)
+    int32_t SYNMER_INTEROP_CDECL SetJointSwingMotorState(uint32_t entity, int32_t type, int32_t value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1802,7 +1802,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointTwistMotorState(uint32_t entity, int32_t type, int32_t *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointTwistMotorState(uint32_t entity, int32_t type, int32_t *value)
     {
         if (!value)
             return 0;
@@ -1817,7 +1817,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointTwistMotorState(uint32_t entity, int32_t type, int32_t value)
+    int32_t SYNMER_INTEROP_CDECL SetJointTwistMotorState(uint32_t entity, int32_t type, int32_t value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1826,7 +1826,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointAxisMotorState(uint32_t entity, int32_t type, uint32_t axis, int32_t *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointAxisMotorState(uint32_t entity, int32_t type, uint32_t axis, int32_t *value)
     {
         if (!value)
             return 0;
@@ -1843,7 +1843,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointAxisMotorState(uint32_t entity, int32_t type, uint32_t axis, int32_t value)
+    int32_t SYNMER_INTEROP_CDECL SetJointAxisMotorState(uint32_t entity, int32_t type, uint32_t axis, int32_t value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1852,7 +1852,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointTargetAngle(uint32_t entity, int32_t type, float *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointTargetAngle(uint32_t entity, int32_t type, float *value)
     {
         if (!value)
             return 0;
@@ -1867,7 +1867,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointTargetAngle(uint32_t entity, int32_t type, float value)
+    int32_t SYNMER_INTEROP_CDECL SetJointTargetAngle(uint32_t entity, int32_t type, float value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1876,7 +1876,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointTargetAngularVelocity(uint32_t entity, int32_t type, float *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointTargetAngularVelocity(uint32_t entity, int32_t type, float *value)
     {
         if (!value)
             return 0;
@@ -1891,7 +1891,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointTargetAngularVelocity(uint32_t entity, int32_t type, float value)
+    int32_t SYNMER_INTEROP_CDECL SetJointTargetAngularVelocity(uint32_t entity, int32_t type, float value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1900,7 +1900,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointTargetPosition(uint32_t entity, int32_t type, float *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointTargetPosition(uint32_t entity, int32_t type, float *value)
     {
         if (!value)
             return 0;
@@ -1915,7 +1915,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointTargetPosition(uint32_t entity, int32_t type, float value)
+    int32_t SYNMER_INTEROP_CDECL SetJointTargetPosition(uint32_t entity, int32_t type, float value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1924,7 +1924,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointTargetVelocity(uint32_t entity, int32_t type, float *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointTargetVelocity(uint32_t entity, int32_t type, float *value)
     {
         if (!value)
             return 0;
@@ -1939,7 +1939,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointTargetVelocity(uint32_t entity, int32_t type, float value)
+    int32_t SYNMER_INTEROP_CDECL SetJointTargetVelocity(uint32_t entity, int32_t type, float value)
     {
         return VisitJoint(entity, type, [&](auto &joint) -> int32_t
                           {
@@ -1948,7 +1948,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointTargetPositionCS(uint32_t entity, int32_t type, Vector3<float> *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointTargetPositionCS(uint32_t entity, int32_t type, Vector3<float> *value)
     {
         if (!value)
             return 0;
@@ -1962,7 +1962,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointTargetPositionCS(uint32_t entity, int32_t type, const Vector3<float> *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointTargetPositionCS(uint32_t entity, int32_t type, const Vector3<float> *value)
     {
         if (!value)
             return 0;
@@ -1973,7 +1973,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointTargetVelocityCS(uint32_t entity, int32_t type, Vector3<float> *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointTargetVelocityCS(uint32_t entity, int32_t type, Vector3<float> *value)
     {
         if (!value)
             return 0;
@@ -1987,7 +1987,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointTargetVelocityCS(uint32_t entity, int32_t type, const Vector3<float> *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointTargetVelocityCS(uint32_t entity, int32_t type, const Vector3<float> *value)
     {
         if (!value)
             return 0;
@@ -1998,7 +1998,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointTargetAngularVelocityCS(uint32_t entity, int32_t type, Vector3<float> *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointTargetAngularVelocityCS(uint32_t entity, int32_t type, Vector3<float> *value)
     {
         if (!value)
             return 0;
@@ -2012,7 +2012,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointTargetAngularVelocityCS(uint32_t entity, int32_t type, const Vector3<float> *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointTargetAngularVelocityCS(uint32_t entity, int32_t type, const Vector3<float> *value)
     {
         if (!value)
             return 0;
@@ -2023,7 +2023,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL GetJointTargetOrientationCS(uint32_t entity, int32_t type, Quaternion<float> *value)
+    int32_t SYNMER_INTEROP_CDECL GetJointTargetOrientationCS(uint32_t entity, int32_t type, Quaternion<float> *value)
     {
         if (!value)
             return 0;
@@ -2037,7 +2037,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointTargetOrientationCS(uint32_t entity, int32_t type, const Quaternion<float> *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointTargetOrientationCS(uint32_t entity, int32_t type, const Quaternion<float> *value)
     {
         if (!value)
             return 0;
@@ -2048,7 +2048,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointBodies(uint32_t entity, int32_t type, const JointEntityPair *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointBodies(uint32_t entity, int32_t type, const JointEntityPair *value)
     {
         if (!value)
             return 0;
@@ -2058,7 +2058,7 @@ namespace vke_interop
             return 0; });
     }
 
-    int32_t VKE_INTEROP_CDECL SetJointConstraints(uint32_t entity, int32_t type, const JointEntityPair *value)
+    int32_t SYNMER_INTEROP_CDECL SetJointConstraints(uint32_t entity, int32_t type, const JointEntityPair *value)
     {
         if (!value)
             return 0;

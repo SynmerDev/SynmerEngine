@@ -6,12 +6,12 @@
 #include <logger.hpp>
 #include <span>
 
-namespace vke_render
+namespace synmer::render
 {
     class Texture2D
     {
     public:
-        vke_common::AssetHandle handle;
+        synmer::common::AssetHandle handle;
         VkImage textureImage;
         VmaAllocation textureImageAllocation;
         VkImageView textureImageView;
@@ -20,7 +20,7 @@ namespace vke_render
         uint32_t height;
         uint32_t mipLevelCnt;
 
-        Texture2D(vke_common::AssetHandle hdl, VkImage image, VmaAllocation allocation,
+        Texture2D(synmer::common::AssetHandle hdl, VkImage image, VmaAllocation allocation,
                   uint32_t texWidth, uint32_t texHeight, uint32_t mipLevels, VkFormat format,
                   VkFilter minFilter, VkFilter magFilter, VkSamplerAddressMode addressMode, bool anisotropyEnable)
             : handle(hdl), textureImage(image), textureImageAllocation(allocation),
@@ -30,7 +30,7 @@ namespace vke_render
             textureSampler = VulkanResourceManager::GetSampler(minFilter, magFilter, addressMode, anisotropyEnable);
         }
 
-        Texture2D(vke_common::AssetHandle hdl, const void *pixels, size_t size,
+        Texture2D(synmer::common::AssetHandle hdl, const void *pixels, size_t size,
                   uint32_t texWidth, uint32_t texHeight, uint32_t mipLevels, VkFormat format,
                   std::span<const VkBufferImageCopy> regions, VkImageUsageFlags usage,
                   VkFilter minFilter, VkFilter magFilter, VkSamplerAddressMode addressMode, bool anisotropyEnable)
@@ -43,8 +43,8 @@ namespace vke_render
             HostCoherentBuffer stagingBuffer(size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
             stagingBuffer.ToBuffer(0, pixels, size);
             auto *environment = RenderEnvironment::GetInstance();
-            VKE_VK_CHECK(vmaFlushAllocation(environment->vmaAllocator, stagingBuffer.vmaAllocation, 0, size),
-                         "Cannot flush texture staging buffer")
+            SYNMER_VK_CHECK(vmaFlushAllocation(environment->vmaAllocator, stagingBuffer.vmaAllocation, 0, size),
+                            "Cannot flush texture staging buffer")
             const auto commands = RenderEnvironment::BeginSingleTimeCommands(environment->commandPool);
             VulkanResourceManager::MakeLayoutTransition(commands, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
                                                         VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
@@ -62,7 +62,7 @@ namespace vke_render
             textureSampler = VulkanResourceManager::GetSampler(minFilter, magFilter, addressMode, anisotropyEnable);
         }
 
-        Texture2D(const vke_common::AssetHandle hdl, const void *pixels, int texWidth, int texHeight,
+        Texture2D(const synmer::common::AssetHandle hdl, const void *pixels, int texWidth, int texHeight,
                   VkFormat format = VK_FORMAT_R8G8B8A8_SRGB,
                   VkImageUsageFlags usage = VK_IMAGE_USAGE_SAMPLED_BIT,
                   VkFilter minFilter = VK_FILTER_LINEAR,

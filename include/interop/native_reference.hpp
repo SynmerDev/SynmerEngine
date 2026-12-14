@@ -4,7 +4,7 @@
 #include <new>
 #include <utility>
 
-namespace vke_interop
+namespace synmer::interop
 {
     // Each handle owns one copy of the subsystem's strong reference.
     struct NativeReference
@@ -28,7 +28,7 @@ namespace vke_interop
         }
     };
 
-    inline void VKE_INTEROP_CDECL ReleaseNativeReference(NativeReference *reference)
+    inline void SYNMER_INTEROP_CDECL ReleaseNativeReference(NativeReference *reference)
     {
         delete reference;
     }

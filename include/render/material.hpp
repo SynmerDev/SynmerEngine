@@ -5,7 +5,7 @@
 #include <render/texture.hpp>
 #include <render/push_constant.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     enum class MaterialRenderMode
     {
@@ -38,12 +38,12 @@ namespace vke_render
         Material()
             : renderMode(MaterialRenderMode::OPAQUE_MODE), blendMode(MaterialBlendMode::ALPHA) {}
 
-        Material(vke_common::AssetHandle hdl)
+        Material(synmer::common::AssetHandle hdl)
             : handle(hdl), renderMode(MaterialRenderMode::OPAQUE_MODE), blendMode(MaterialBlendMode::ALPHA) {}
 
         ~Material() {}
 
-        vke_common::AssetHandle handle;
+        synmer::common::AssetHandle handle;
         MaterialRenderMode renderMode;
         MaterialBlendMode blendMode;
         std::shared_ptr<ShaderModuleSet> shader;
@@ -66,8 +66,8 @@ namespace vke_render
                     std::shared_ptr<Texture2D> &texture = textures[texOffset];
                     imageInfos[texOffset] = {texture->textureSampler, texture->textureImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
                 }
-                vke_render::ConstructDescriptorSetWrite(writes[writeOffset++], descriptorSet, bindingInfo.binding,
-                                                        VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, infop, bindingInfo.offset, bindingInfo.cnt);
+                synmer::render::ConstructDescriptorSetWrite(writes[writeOffset++], descriptorSet, bindingInfo.binding,
+                                                            VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, infop, bindingInfo.offset, bindingInfo.cnt);
             }
             vkUpdateDescriptorSets(globalLogicalDevice, writes.size(), writes.data(), 0, nullptr);
         }

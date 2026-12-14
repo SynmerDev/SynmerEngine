@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     [StructLayout(LayoutKind.Sequential)]
     public unsafe struct SceneManagerFunctions
@@ -266,7 +266,7 @@ namespace vkEngine.EngineCore
                     !scriptsByEntity.TryGetValue(entity, out var scripts) ||
                     !scripts.TryGetValue(name, out var target) ||
                     target.State is ScriptState.Unloading or ScriptState.Unloaded) return 0;
-                binaryApplier ??= GetGameAssembly().GetType("vkEngine.Generated.EntityScriptBinaryReaders", true)!
+                binaryApplier ??= GetGameAssembly().GetType("Synmer.Generated.EntityScriptBinaryReaders", true)!
                     .GetMethod("SetScriptData", BindingFlags.Public | BindingFlags.Static)!
                     .CreateDelegate<BinaryApplier>();
                 binaryApplier(target, data, dataSize);
@@ -310,7 +310,7 @@ namespace vkEngine.EngineCore
 
         internal static EntityScriptData FillData(EntityScript script)
         {
-            binaryWriter ??= GetGameAssembly().GetType("vkEngine.Generated.EntityScriptBinaryReaders", true)!
+            binaryWriter ??= GetGameAssembly().GetType("Synmer.Generated.EntityScriptBinaryReaders", true)!
                 .GetMethod("FillData", BindingFlags.Public | BindingFlags.Static)!
                 .CreateDelegate<Func<EntityScript, byte[]>>();
             return new EntityScriptData(script.GetType().FullName!, binaryWriter(script));
@@ -466,7 +466,7 @@ namespace vkEngine.EngineCore
                 return binaryParser;
             Assembly assembly = GetGameAssembly();
             Type readerType = assembly.GetType(
-                "vkEngine.Generated.EntityScriptBinaryReaders", throwOnError: false)
+                "Synmer.Generated.EntityScriptBinaryReaders", throwOnError: false)
                 ?? throw new InvalidOperationException(
                     $"Generated EntityScript binary readers were not found in {assembly.GetName().Name}.dll.");
             MethodInfo parseMethod = readerType.GetMethod(

@@ -12,42 +12,42 @@
 #include <interop/audio.hpp>
 #include <interop/navigation.hpp>
 
-namespace vke_interop
+namespace synmer::interop
 {
-    using GetTransformLocalPositionFn = void(VKE_INTEROP_CDECL *)(uint32_t, Vector3<float> *);
-    using SetTransformLocalPositionFn = void(VKE_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
-    using GetTransformLocalRotationFn = void(VKE_INTEROP_CDECL *)(uint32_t, Quaternion<float> *);
-    using SetTransformLocalRotationFn = void(VKE_INTEROP_CDECL *)(uint32_t, const Quaternion<float> *);
-    using GetTransformLocalScaleFn = void(VKE_INTEROP_CDECL *)(uint32_t, Vector3<float> *);
-    using SetTransformLocalScaleFn = void(VKE_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
-    using TranslateTransformLocalFn = void(VKE_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
-    using TranslateTransformGlobalFn = void(VKE_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
-    using RotateTransformLocalFn = void(VKE_INTEROP_CDECL *)(uint32_t, float, const Vector3<float> *);
-    using RotateTransformGlobalFn = void(VKE_INTEROP_CDECL *)(uint32_t, float, const Vector3<float> *);
-    using ScaleTransformFn = void(VKE_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
-    using IsKeyDownFn = int32_t(VKE_INTEROP_CDECL *)(int32_t);
-    using IsKeyPressedFn = int32_t(VKE_INTEROP_CDECL *)(int32_t);
-    using IsKeyReleasedFn = int32_t(VKE_INTEROP_CDECL *)(int32_t);
-    using IsMouseButtonDownFn = int32_t(VKE_INTEROP_CDECL *)(int32_t);
-    using IsMouseButtonPressedFn = int32_t(VKE_INTEROP_CDECL *)(int32_t);
-    using IsMouseButtonReleasedFn = int32_t(VKE_INTEROP_CDECL *)(int32_t);
-    using GetMousePositionFn = void(VKE_INTEROP_CDECL *)(Vector2<float> *);
-    using GetMouseDeltaFn = void(VKE_INTEROP_CDECL *)(Vector2<float> *);
-    using GetMouseScrollDeltaFn = void(VKE_INTEROP_CDECL *)(Vector2<float> *);
-    using SetCursorModeFn = void(VKE_INTEROP_CDECL *)(int32_t);
-    using GetCursorModeFn = int32_t(VKE_INTEROP_CDECL *)();
-    using GetTimeFn = float(VKE_INTEROP_CDECL *)();
-    using GetDeltaTimeFn = float(VKE_INTEROP_CDECL *)();
-    using GetPreviousFrameTimeFn = float(VKE_INTEROP_CDECL *)();
-    using SetEngineStateFn = void(VKE_INTEROP_CDECL *)(int32_t);
-    using HasComponentFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t);
-    using SetCharacterControllerVelocityFn = void(VKE_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
-    using GetCharacterControllerVelocityFn = void(VKE_INTEROP_CDECL *)(uint32_t, Vector3<float> *);
-    using IsCharacterControllerGroundedFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t);
+    using GetTransformLocalPositionFn = void(SYNMER_INTEROP_CDECL *)(uint32_t, Vector3<float> *);
+    using SetTransformLocalPositionFn = void(SYNMER_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
+    using GetTransformLocalRotationFn = void(SYNMER_INTEROP_CDECL *)(uint32_t, Quaternion<float> *);
+    using SetTransformLocalRotationFn = void(SYNMER_INTEROP_CDECL *)(uint32_t, const Quaternion<float> *);
+    using GetTransformLocalScaleFn = void(SYNMER_INTEROP_CDECL *)(uint32_t, Vector3<float> *);
+    using SetTransformLocalScaleFn = void(SYNMER_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
+    using TranslateTransformLocalFn = void(SYNMER_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
+    using TranslateTransformGlobalFn = void(SYNMER_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
+    using RotateTransformLocalFn = void(SYNMER_INTEROP_CDECL *)(uint32_t, float, const Vector3<float> *);
+    using RotateTransformGlobalFn = void(SYNMER_INTEROP_CDECL *)(uint32_t, float, const Vector3<float> *);
+    using ScaleTransformFn = void(SYNMER_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
+    using IsKeyDownFn = int32_t(SYNMER_INTEROP_CDECL *)(int32_t);
+    using IsKeyPressedFn = int32_t(SYNMER_INTEROP_CDECL *)(int32_t);
+    using IsKeyReleasedFn = int32_t(SYNMER_INTEROP_CDECL *)(int32_t);
+    using IsMouseButtonDownFn = int32_t(SYNMER_INTEROP_CDECL *)(int32_t);
+    using IsMouseButtonPressedFn = int32_t(SYNMER_INTEROP_CDECL *)(int32_t);
+    using IsMouseButtonReleasedFn = int32_t(SYNMER_INTEROP_CDECL *)(int32_t);
+    using GetMousePositionFn = void(SYNMER_INTEROP_CDECL *)(Vector2<float> *);
+    using GetMouseDeltaFn = void(SYNMER_INTEROP_CDECL *)(Vector2<float> *);
+    using GetMouseScrollDeltaFn = void(SYNMER_INTEROP_CDECL *)(Vector2<float> *);
+    using SetCursorModeFn = void(SYNMER_INTEROP_CDECL *)(int32_t);
+    using GetCursorModeFn = int32_t(SYNMER_INTEROP_CDECL *)();
+    using GetTimeFn = float(SYNMER_INTEROP_CDECL *)();
+    using GetDeltaTimeFn = float(SYNMER_INTEROP_CDECL *)();
+    using GetPreviousFrameTimeFn = float(SYNMER_INTEROP_CDECL *)();
+    using SetEngineStateFn = void(SYNMER_INTEROP_CDECL *)(int32_t);
+    using HasComponentFn = int32_t(SYNMER_INTEROP_CDECL *)(uint32_t, int32_t);
+    using SetCharacterControllerVelocityFn = void(SYNMER_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
+    using GetCharacterControllerVelocityFn = void(SYNMER_INTEROP_CDECL *)(uint32_t, Vector3<float> *);
+    using IsCharacterControllerGroundedFn = int32_t(SYNMER_INTEROP_CDECL *)(uint32_t);
 
     struct NativeFunctions
     {
-        decltype(&vke_interop::ReleaseNativeReference) ReleaseNativeReference;
+        decltype(&synmer::interop::ReleaseNativeReference) ReleaseNativeReference;
 
         GetTransformLocalPositionFn GetTransformLocalPosition;
         SetTransformLocalPositionFn SetTransformLocalPosition;
@@ -313,9 +313,9 @@ namespace vke_interop
         AudioSourceGetDopplerFactorFn AudioSourceGetDopplerFactor;
         AudioListenerSetEnabledFn AudioListenerSetEnabled;
         AudioListenerGetEnabledFn AudioListenerGetEnabled;
-        void(VKE_INTEROP_CDECL *DestroyEntity)(uint32_t);
-        int32_t(VKE_INTEROP_CDECL *IsEntityPendingDestroy)(uint32_t);
-        int32_t(VKE_INTEROP_CDECL *InstantiatePrefab)(uint64_t, const Vector3<float> *, const Quaternion<float> *, const Vector3<float> *, uint32_t);
+        void(SYNMER_INTEROP_CDECL *DestroyEntity)(uint32_t);
+        int32_t(SYNMER_INTEROP_CDECL *IsEntityPendingDestroy)(uint32_t);
+        int32_t(SYNMER_INTEROP_CDECL *InstantiatePrefab)(uint64_t, const Vector3<float> *, const Quaternion<float> *, const Vector3<float> *, uint32_t);
         GetUITypeFn GetUIType;
         FindUIChildFn FindUIChild;
         GetUIChildCountFn GetUIChildCount;

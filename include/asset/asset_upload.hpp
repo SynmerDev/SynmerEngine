@@ -7,12 +7,12 @@
 #include <mutex>
 #include <vector>
 
-namespace vke_render
+namespace synmer::render
 {
     class HostCoherentBuffer;
 }
 
-namespace vke_common
+namespace synmer::common
 {
     class AssetUploadTimeline
     {
@@ -55,7 +55,7 @@ namespace vke_common
             VkCommandBuffer transfer = VK_NULL_HANDLE;
             VkCommandBuffer graphics = VK_NULL_HANDLE;
             uint64_t value = 0;
-            std::vector<std::unique_ptr<vke_render::HostCoherentBuffer>> staging;
+            std::vector<std::unique_ptr<synmer::render::HostCoherentBuffer>> staging;
         };
 
         AssetUploadTimeline &timeline;

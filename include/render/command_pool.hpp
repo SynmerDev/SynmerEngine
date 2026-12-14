@@ -4,7 +4,7 @@
 #include <render/render_common.hpp>
 #include <deque>
 
-namespace vke_render
+namespace synmer::render
 {
     class CommandPool
     {
@@ -60,8 +60,8 @@ namespace vke_render
             commandPoolCreateInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
             commandPoolCreateInfo.flags = flags;
             commandPoolCreateInfo.queueFamilyIndex = queueFamilyIndex;
-            VKE_VK_CHECK(vkCreateCommandPool(globalLogicalDevice, &commandPoolCreateInfo, nullptr, &commandPool),
-                         "Cannot create command pool")
+            SYNMER_VK_CHECK(vkCreateCommandPool(globalLogicalDevice, &commandPoolCreateInfo, nullptr, &commandPool),
+                            "Cannot create command pool")
         }
 
         virtual ~GPUCommandPool() override
@@ -95,8 +95,8 @@ namespace vke_render
         virtual VkCommandBuffer AllocateAndBegin(const VkCommandBufferBeginInfo *beginInfo) override
         {
             VkCommandBuffer ret = AllocateCommandBuffer();
-            VKE_VK_CHECK(vkBeginCommandBuffer(ret, beginInfo),
-                         "Cannot begin command buffer")
+            SYNMER_VK_CHECK(vkBeginCommandBuffer(ret, beginInfo),
+                            "Cannot begin command buffer")
             return ret;
         }
 
@@ -111,15 +111,15 @@ namespace vke_render
                 allocInfo.commandPool = commandPool;
                 allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
                 allocInfo.commandBufferCount = cnt + allocatedCnt - prevSize;
-                VKE_VK_CHECK(vkAllocateCommandBuffers(globalLogicalDevice, &allocInfo, commandBuffers.data() + prevSize),
-                             "Cannot allocate command buffers")
+                SYNMER_VK_CHECK(vkAllocateCommandBuffers(globalLogicalDevice, &allocInfo, commandBuffers.data() + prevSize),
+                                "Cannot allocate command buffers")
             }
         }
 
         virtual void Reset() override
         {
-            VKE_VK_CHECK(vkResetCommandPool(globalLogicalDevice, commandPool, 0),
-                         "Cannot reset command pool")
+            SYNMER_VK_CHECK(vkResetCommandPool(globalLogicalDevice, commandPool, 0),
+                            "Cannot reset command pool")
             allocatedCnt = 0;
         }
 

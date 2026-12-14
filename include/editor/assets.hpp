@@ -8,10 +8,10 @@
 #include <vector>
 #include <imgui.h>
 
-namespace vke_editor
+namespace synmer::editor
 {
     template <typename T>
-    T *ShowAssetReadResult(const vke_common::Result<T *> &result)
+    T *ShowAssetReadResult(const synmer::common::Result<T *> &result)
     {
         if (!result)
         {
@@ -21,7 +21,7 @@ namespace vke_editor
         return *result;
     }
 
-    inline void ShowAssetIterationResult(const vke_common::Result<void> &result)
+    inline void ShowAssetIterationResult(const synmer::common::Result<void> &result)
     {
         if (!result) ImGui::TextWrapped("Asset list incomplete: %s", result.error().c_str());
     }
@@ -36,8 +36,8 @@ namespace vke_editor
 
     struct AssetTreeEntry
     {
-        vke_common::AssetType type;
-        vke_common::AssetHandle id;
+        synmer::common::AssetType type;
+        synmer::common::AssetHandle id;
         std::string name;
         std::string path;
     };

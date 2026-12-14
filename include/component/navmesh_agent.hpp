@@ -9,11 +9,11 @@
 
 class dtObstacleAvoidanceQuery;
 
-namespace vke_component
+namespace synmer::component
 {
     struct NavMeshAgentData
     {
-        vke_common::AssetRef<vke_navmesh::NavAgentConfig> agentConfig;
+        synmer::common::AssetRef<synmer::navmesh::NavAgentConfig> agentConfig;
         uint32_t navMeshId = 1;
         float maxSpeed = 3.5f;
         float maxAcceleration = 8.0f;
@@ -30,42 +30,42 @@ namespace vke_component
             stoppingDistance = json.value("stoppingDistance", stoppingDistance);
             avoidanceEnabled = json.value("avoidanceEnabled", avoidanceEnabled);
         }
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             return Object(json).Require({"agentConfig", "navMeshId"}).Unsigneds({"agentConfig"}).Unsigneds({"navMeshId"}, UINT32_MAX).Numbers({"maxSpeed", "maxAcceleration", "stoppingDistance"}).Booleans({"avoidanceEnabled"}).Result();
         }
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             if (!std::isfinite(maxSpeed) || maxSpeed < 0 || !std::isfinite(maxAcceleration) || maxAcceleration < 0 ||
                 !std::isfinite(stoppingDistance) || stoppingDistance < 0)
                 return std::unexpected("agent speed, acceleration and stopping distance must be finite and nonnegative");
             return {};
         }
-        vke_common::Result<void> ValidateAssets() const
+        synmer::common::Result<void> ValidateAssets() const
         {
             if (!agentConfig.Get())
-                return vke_common::AssetManager::ValidateNavAgentConfig(agentConfig.Handle());
+                return synmer::common::AssetManager::ValidateNavAgentConfig(agentConfig.Handle());
             return {};
         }
-        void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
+        void ConstructAssetLoadBatch(synmer::common::LoadBatch &batch) const
         {
             if (!agentConfig.Get())
-                batch[vke_common::ASSET_NAV_AGENT].insert(agentConfig.Handle());
+                batch[synmer::common::ASSET_NAV_AGENT].insert(agentConfig.Handle());
         }
-        vke_common::Result<void> LoadAssets()
+        synmer::common::Result<void> LoadAssets()
         {
             if (!agentConfig.Get())
             {
-                auto loaded = vke_common::AssetManager::LoadNavAgentConfig(agentConfig.Handle());
+                auto loaded = synmer::common::AssetManager::LoadNavAgentConfig(agentConfig.Handle());
                 if (!loaded)
                     return std::unexpected(loaded.error());
                 agentConfig.Resolve(std::move(*loaded));
             }
             return {};
         }
-        vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded)
+        synmer::common::Result<void> ResolveAssets(const synmer::common::BatchResult &loaded)
         {
             if (!agentConfig.Get())
                 agentConfig.Resolve(*loaded.navAgentConfigs.at(agentConfig.Handle()));
@@ -73,7 +73,7 @@ namespace vke_component
         }
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::NavMeshAgent.jsonName},
+            return {{"type", synmer::common::component_info::NavMeshAgent.jsonName},
                     {"agentConfig", agentConfig.Handle()},
                     {"navMeshId", navMeshId},
                     {"maxSpeed", maxSpeed},
@@ -95,11 +95,11 @@ namespace vke_component
     class NavMeshAgent
     {
     public:
-        NavMeshAgent(entt::entity entity, const vke_common::Transform &transform, const NavMeshAgentData &data);
+        NavMeshAgent(entt::entity entity, const synmer::common::Transform &transform, const NavMeshAgentData &data);
         ~NavMeshAgent();
         NavMeshAgent(NavMeshAgent &&) noexcept;
         NavMeshAgent &operator=(NavMeshAgent &&) noexcept;
-        void OnTransformed(const vke_common::Transform &transform) { position = transform.GetGlobalPosition(); }
+        void OnTransformed(const synmer::common::Transform &transform) { position = transform.GetGlobalPosition(); }
         void Unload(entt::entity entity);
         void FillData(NavMeshAgentData &value) const
         {
@@ -111,7 +111,7 @@ namespace vke_component
             value.avoidanceEnabled = avoidanceEnabled;
         }
 
-        vke_common::Result<bool> SetDestination(const glm::vec3 &goal, const glm::vec3 &halfExtents, const dtQueryFilter &queryFilter);
+        synmer::common::Result<bool> SetDestination(const glm::vec3 &goal, const glm::vec3 &halfExtents, const dtQueryFilter &queryFilter);
         void Stop();
         NavAgentMoveState GetMoveState() const { return state; }
         bool GetPositionSuggestion(bool pathCorner, glm::vec3 &out) const;
@@ -121,7 +121,7 @@ namespace vke_component
         bool avoidanceEnabled;
 
     private:
-        std::shared_ptr<vke_navmesh::NavAgentConfig> agentConfig;
+        std::shared_ptr<synmer::navmesh::NavAgentConfig> agentConfig;
         uint32_t navMeshId;
         glm::vec3 position, previous;
         glm::vec3 velocity{}, desired{}, corner{}, suggestion{};
@@ -135,10 +135,10 @@ namespace vke_component
         dtPolyRef crossing = 0;
         glm::vec3 linkStart{}, linkEnd{};
 
-        friend class vke_navmesh::NavMeshState;
+        friend class synmer::navmesh::NavMeshState;
         void suggest(dtNavMeshQuery &query, dtObstacleAvoidanceQuery *avoidance, float dt);
-        const vke_navmesh::NavMeshState *getMesh() const;
-        vke_common::Result<bool> plan(const vke_navmesh::NavMeshState &mesh);
-        void prepare(const vke_navmesh::NavMeshState &mesh, float dt);
+        const synmer::navmesh::NavMeshState *getMesh() const;
+        synmer::common::Result<bool> plan(const synmer::navmesh::NavMeshState &mesh);
+        void prepare(const synmer::navmesh::NavMeshState &mesh, float dt);
     };
 }

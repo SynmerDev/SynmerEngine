@@ -3,7 +3,7 @@
 #include <glm/vec2.hpp>
 #include <imgui.h>
 
-namespace vke_math
+namespace synmer::math
 {
     inline glm::vec2 ToGlm(const ImVec2 &v)
     {

@@ -1,4 +1,4 @@
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     internal static unsafe class PhysicsShapeInterop
     {

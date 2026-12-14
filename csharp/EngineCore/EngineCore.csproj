@@ -7,6 +7,6 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
     <AssemblyName>EngineCore</AssemblyName>
-    <RootNamespace>vkEngine.EngineCore</RootNamespace>
+    <RootNamespace>Synmer.EngineCore</RootNamespace>
   </PropertyGroup>
 </Project>

@@ -4,15 +4,15 @@
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_vulkan.h>
 
-namespace vke_editor
+namespace synmer::editor
 {
     EditorRenderer *EditorRenderer::instance = nullptr;
 
     static void CheckImGuiVkResult(VkResult result){
-        VKE_VK_CHECK(result, "ImGui Vulkan backend call failed!")}
+        SYNMER_VK_CHECK(result, "ImGui Vulkan backend call failed!")}
 
     EditorRenderer *EditorRenderer::Init(GLFWwindow *window,
-                                         vke_render::RenderContext *ctx,
+                                         synmer::render::RenderContext *ctx,
                                          uint32_t sceneViewportWidth,
                                          uint32_t sceneViewportHeight)
     {
@@ -21,23 +21,23 @@ namespace vke_editor
         instance->window = window;
         instance->context = ctx;
         instance->sceneTexturesRegistered = false;
-        vke_render::RenderEnvironment *env = vke_render::RenderEnvironment::GetInstance();
+        synmer::render::RenderEnvironment *env = synmer::render::RenderEnvironment::GetInstance();
 
         VkSemaphoreCreateInfo semaphoreInfo{};
         semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
         VkFenceCreateInfo fenceInfo{};
         fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
         fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
-        for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
+        for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
         {
-            VKE_VK_CHECK(vkCreateSemaphore(vke_render::globalLogicalDevice, &semaphoreInfo, nullptr,
-                                           &instance->sceneImageAvailableSemaphores[i]),
+            SYNMER_VK_CHECK(vkCreateSemaphore(synmer::render::globalLogicalDevice, &semaphoreInfo, nullptr,
+                                              &instance->sceneImageAvailableSemaphores[i]),
                          "Failed to create editor scene semaphore!")
-            VKE_VK_CHECK(vkCreateSemaphore(vke_render::globalLogicalDevice, &semaphoreInfo, nullptr,
-                                           &instance->sceneRenderFinishedSemaphores[i]),
+            SYNMER_VK_CHECK(vkCreateSemaphore(synmer::render::globalLogicalDevice, &semaphoreInfo, nullptr,
+                                              &instance->sceneRenderFinishedSemaphores[i]),
                          "Failed to create editor scene render finished semaphore!")
-            VKE_VK_CHECK(vkCreateFence(vke_render::globalLogicalDevice, &fenceInfo, nullptr,
-                                       &instance->sceneInFlightFences[i]),
+            SYNMER_VK_CHECK(vkCreateFence(synmer::render::globalLogicalDevice, &fenceInfo, nullptr,
+                                          &instance->sceneInFlightFences[i]),
                          "Failed to create editor scene in-flight fence!")
         }
 
@@ -45,21 +45,21 @@ namespace vke_editor
         commandPoolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
         commandPoolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
         commandPoolInfo.queueFamilyIndex = env->queueFamilyIndices.graphicsAndComputeFamily.value();
-        VKE_VK_CHECK(vkCreateCommandPool(vke_render::globalLogicalDevice, &commandPoolInfo, nullptr,
-                                         &instance->commandPool),
+        SYNMER_VK_CHECK(vkCreateCommandPool(synmer::render::globalLogicalDevice, &commandPoolInfo, nullptr,
+                                            &instance->commandPool),
                      "Failed to create editor command pool!")
 
         VkCommandBufferAllocateInfo commandBufferInfo{};
         commandBufferInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
         commandBufferInfo.commandPool = instance->commandPool;
         commandBufferInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-        commandBufferInfo.commandBufferCount = vke_render::MAX_FRAMES_IN_FLIGHT;
-        VKE_VK_CHECK(vkAllocateCommandBuffers(vke_render::globalLogicalDevice, &commandBufferInfo,
-                                              instance->commandBuffers),
+        commandBufferInfo.commandBufferCount = synmer::render::MAX_FRAMES_IN_FLIGHT;
+        SYNMER_VK_CHECK(vkAllocateCommandBuffers(synmer::render::globalLogicalDevice, &commandBufferInfo,
+                                                 instance->commandBuffers),
                      "Failed to allocate editor command buffers!")
 
-        VkSemaphoreSubmitInfo signalSemaphoreInfos[vke_render::MAX_FRAMES_IN_FLIGHT]{};
-        for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
+        VkSemaphoreSubmitInfo signalSemaphoreInfos[synmer::render::MAX_FRAMES_IN_FLIGHT]{};
+        for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
         {
             signalSemaphoreInfos[i].sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
             signalSemaphoreInfos[i].semaphore = instance->sceneImageAvailableSemaphores[i];
@@ -69,9 +69,9 @@ namespace vke_editor
 
         VkSubmitInfo2 initialSignalSubmitInfo{};
         initialSignalSubmitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
-        initialSignalSubmitInfo.signalSemaphoreInfoCount = vke_render::MAX_FRAMES_IN_FLIGHT;
+        initialSignalSubmitInfo.signalSemaphoreInfoCount = synmer::render::MAX_FRAMES_IN_FLIGHT;
         initialSignalSubmitInfo.pSignalSemaphoreInfos = signalSemaphoreInfos;
-        vke_render::RenderEnvironment::GetGraphicsQueue()->Submit(1, &initialSignalSubmitInfo, VK_NULL_HANDLE);
+        synmer::render::RenderEnvironment::GetGraphicsQueue()->Submit(1, &initialSignalSubmitInfo, VK_NULL_HANDLE);
 
         instance->createSceneRenderContext(sceneViewportWidth, sceneViewportHeight);
         instance->gizmoRenderer = std::make_unique<GizmoRenderer>(&instance->sceneRenderContext);
@@ -83,16 +83,16 @@ namespace vke_editor
         ImGui::StyleColorsDark();
 
         ImGui_ImplVulkan_InitInfo initInfo{};
-        vke_render::GPUCommandQueue *graphicsQueue = vke_render::RenderEnvironment::GetGraphicsQueue();
+        synmer::render::GPUCommandQueue *graphicsQueue = synmer::render::RenderEnvironment::GetGraphicsQueue();
 
         initInfo.ApiVersion = VK_API_VERSION_1_3;
         initInfo.Instance = env->vkinstance;
         initInfo.PhysicalDevice = env->physicalDevice;
-        initInfo.Device = vke_render::globalLogicalDevice;
+        initInfo.Device = synmer::render::globalLogicalDevice;
         initInfo.QueueFamily = env->queueFamilyIndices.graphicsAndComputeFamily.value();
         initInfo.Queue = graphicsQueue->queue;
         initInfo.DescriptorPoolSize = 512;
-        initInfo.MinImageCount = vke_render::MAX_FRAMES_IN_FLIGHT;
+        initInfo.MinImageCount = synmer::render::MAX_FRAMES_IN_FLIGHT;
         initInfo.ImageCount = static_cast<uint32_t>(ctx->colorImages.size());
         initInfo.UseDynamicRendering = true;
         initInfo.PipelineInfoMain.Subpass = 0;
@@ -106,8 +106,8 @@ namespace vke_editor
         initInfo.PipelineInfoMain.PipelineRenderingCreateInfo = pipelineRenderingInfo;
         initInfo.CheckVkResultFn = CheckImGuiVkResult;
 
-        VKE_FATAL_IF(!ImGui_ImplVulkan_Init(&initInfo), "Failed to initialize ImGui Vulkan backend!")
-        VKE_FATAL_IF(!ImGui_ImplGlfw_InitForVulkan(window, true), "Failed to initialize ImGui GLFW backend!")
+        SYNMER_FATAL_IF(!ImGui_ImplVulkan_Init(&initInfo), "Failed to initialize ImGui Vulkan backend!")
+        SYNMER_FATAL_IF(!ImGui_ImplGlfw_InitForVulkan(window, true), "Failed to initialize ImGui GLFW backend!")
         instance->registerSceneTextures();
         return instance;
     }
@@ -115,10 +115,10 @@ namespace vke_editor
     uint32_t EditorRenderer::AcquireSceneNextImage(uint32_t currentFrame)
     {
         VkFence fence = instance->sceneInFlightFences[currentFrame];
-        VKE_VK_CHECK(vkWaitForFences(vke_render::globalLogicalDevice, 1, &fence, VK_TRUE, UINT64_MAX),
-                     "Cannot wait for fence")
-        VKE_VK_CHECK(vkResetFences(vke_render::globalLogicalDevice, 1, &fence),
-                     "Cannot reset fence")
+        SYNMER_VK_CHECK(vkWaitForFences(synmer::render::globalLogicalDevice, 1, &fence, VK_TRUE, UINT64_MAX),
+                        "Cannot wait for fence")
+        SYNMER_VK_CHECK(vkResetFences(synmer::render::globalLogicalDevice, 1, &fence),
+                        "Cannot reset fence")
 
         VkSemaphoreSubmitInfo waitSemaphoreInfo{};
         waitSemaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
@@ -130,7 +130,7 @@ namespace vke_editor
         submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
         submitInfo.waitSemaphoreInfoCount = 1;
         submitInfo.pWaitSemaphoreInfos = &waitSemaphoreInfo;
-        vke_render::RenderEnvironment::GetGraphicsQueue()->Submit(1, &submitInfo, VK_NULL_HANDLE);
+        synmer::render::RenderEnvironment::GetGraphicsQueue()->Submit(1, &submitInfo, VK_NULL_HANDLE);
         return currentFrame;
     }
 
@@ -146,26 +146,26 @@ namespace vke_editor
         submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
         submitInfo.signalSemaphoreInfoCount = 1;
         submitInfo.pSignalSemaphoreInfos = &signalSemaphoreInfo;
-        vke_render::RenderEnvironment::GetGraphicsQueue()->Submit(
+        synmer::render::RenderEnvironment::GetGraphicsQueue()->Submit(
             1, &submitInfo, instance->sceneInFlightFences[currentFrame]);
     }
 
     void EditorRenderer::Dispose()
     {
-        vke_render::RenderEnvironment::WaitIdle();
+        synmer::render::RenderEnvironment::WaitIdle();
         instance->removeSceneTextures();
         ImGui_ImplGlfw_Shutdown();
         ImGui_ImplVulkan_Shutdown();
         ImGui::DestroyContext();
         instance->cleanupSceneRenderContext();
-        vkFreeCommandBuffers(vke_render::globalLogicalDevice, instance->commandPool,
-                             vke_render::MAX_FRAMES_IN_FLIGHT, instance->commandBuffers);
-        vkDestroyCommandPool(vke_render::globalLogicalDevice, instance->commandPool, nullptr);
-        for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
+        vkFreeCommandBuffers(synmer::render::globalLogicalDevice, instance->commandPool,
+                             synmer::render::MAX_FRAMES_IN_FLIGHT, instance->commandBuffers);
+        vkDestroyCommandPool(synmer::render::globalLogicalDevice, instance->commandPool, nullptr);
+        for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
         {
-            vkDestroySemaphore(vke_render::globalLogicalDevice, instance->sceneImageAvailableSemaphores[i], nullptr);
-            vkDestroySemaphore(vke_render::globalLogicalDevice, instance->sceneRenderFinishedSemaphores[i], nullptr);
-            vkDestroyFence(vke_render::globalLogicalDevice, instance->sceneInFlightFences[i], nullptr);
+            vkDestroySemaphore(synmer::render::globalLogicalDevice, instance->sceneImageAvailableSemaphores[i], nullptr);
+            vkDestroySemaphore(synmer::render::globalLogicalDevice, instance->sceneRenderFinishedSemaphores[i], nullptr);
+            vkDestroyFence(synmer::render::globalLogicalDevice, instance->sceneInFlightFences[i], nullptr);
         }
         delete instance;
         instance = nullptr;
@@ -173,7 +173,7 @@ namespace vke_editor
 
     void EditorRenderer::registerSceneTextures()
     {
-        for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
+        for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
         {
             sceneTextureDescriptorSets[i] = ImGui_ImplVulkan_AddTexture(
                 sceneColorImageViews[i], sceneRenderContext.outColorLayout);
@@ -186,35 +186,35 @@ namespace vke_editor
         if (!sceneTexturesRegistered)
             return;
 
-        for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
+        for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
             ImGui_ImplVulkan_RemoveTexture(sceneTextureDescriptorSets[i]);
         sceneTexturesRegistered = false;
     }
 
     void EditorRenderer::createSceneRenderContext(uint32_t width, uint32_t height)
     {
-        vke_render::RenderEnvironment *env = vke_render::RenderEnvironment::GetInstance();
-        std::vector<VkImage> colorImages(vke_render::MAX_FRAMES_IN_FLIGHT);
-        std::vector<VkImageView> colorImageViews(vke_render::MAX_FRAMES_IN_FLIGHT);
+        synmer::render::RenderEnvironment *env = synmer::render::RenderEnvironment::GetInstance();
+        std::vector<VkImage> colorImages(synmer::render::MAX_FRAMES_IN_FLIGHT);
+        std::vector<VkImageView> colorImageViews(synmer::render::MAX_FRAMES_IN_FLIGHT);
 
-        for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
+        for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
         {
-            vke_render::VulkanResourceManager::CreateImage(
+            synmer::render::VulkanResourceManager::CreateImage(
                 width, height, context->colorFormat,
                 VK_IMAGE_TILING_OPTIMAL,
                 VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
                 1, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
                 &sceneColorImages[i], &sceneColorImageVmaAllocations[i], nullptr);
-            sceneColorImageViews[i] = vke_render::VulkanResourceManager::CreateImageView(
+            sceneColorImageViews[i] = synmer::render::VulkanResourceManager::CreateImageView(
                 sceneColorImages[i], context->colorFormat, VK_IMAGE_ASPECT_COLOR_BIT);
-            VKE_LOG_INFO("createSceneRenderContext {}", (void *)sceneColorImages[i])
+            SYNMER_LOG_INFO("createSceneRenderContext {}", (void *)sceneColorImages[i])
 
-            vke_render::VulkanResourceManager::CreateImage(
+            synmer::render::VulkanResourceManager::CreateImage(
                 width, height, env->depthFormat,
                 VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, 1,
                 VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
                 &sceneDepthImages[i], &sceneDepthImageVmaAllocations[i], nullptr);
-            sceneDepthImageViews[i] = vke_render::VulkanResourceManager::CreateImageView(
+            sceneDepthImageViews[i] = synmer::render::VulkanResourceManager::CreateImageView(
                 sceneDepthImages[i], env->depthFormat, VK_IMAGE_ASPECT_DEPTH_BIT);
 
             colorImages[i] = sceneColorImages[i];
@@ -222,14 +222,14 @@ namespace vke_editor
         }
 
         VkCommandBuffer commandBuffer = commandBuffers[0];
-        VKE_VK_CHECK(vkResetCommandBuffer(commandBuffer, 0),
-                     "Cannot reset editor command buffer")
+        SYNMER_VK_CHECK(vkResetCommandBuffer(commandBuffer, 0),
+                        "Cannot reset editor command buffer")
 
         VkCommandBufferBeginInfo beginInfo{};
         beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
         beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-        VKE_VK_CHECK(vkBeginCommandBuffer(commandBuffer, &beginInfo), "Failed to begin editor scene init command buffer!")
-        for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
+        SYNMER_VK_CHECK(vkBeginCommandBuffer(commandBuffer, &beginInfo), "Failed to begin editor scene init command buffer!")
+        for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
         {
             VkImageMemoryBarrier colorBarrier{};
             colorBarrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -279,7 +279,7 @@ namespace vke_editor
                 0, nullptr,
                 1, &depthBarrier);
         }
-        VKE_VK_CHECK(vkEndCommandBuffer(commandBuffer), "Failed to end editor scene init command buffer!")
+        SYNMER_VK_CHECK(vkEndCommandBuffer(commandBuffer), "Failed to end editor scene init command buffer!")
 
         VkCommandBufferSubmitInfo commandBufferInfo{};
         commandBufferInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
@@ -290,10 +290,10 @@ namespace vke_editor
         submitInfo.commandBufferInfoCount = 1;
         submitInfo.pCommandBufferInfos = &commandBufferInfo;
 
-        vke_render::RenderEnvironment::GetGraphicsQueue()->Submit(1, &submitInfo, VK_NULL_HANDLE);
-        vke_render::RenderEnvironment::GetGraphicsQueue()->WaitIdle();
+        synmer::render::RenderEnvironment::GetGraphicsQueue()->Submit(1, &submitInfo, VK_NULL_HANDLE);
+        synmer::render::RenderEnvironment::GetGraphicsQueue()->WaitIdle();
 
-        sceneRenderContext = vke_render::RenderContext(
+        sceneRenderContext = synmer::render::RenderContext(
             width, height,
             context->colorFormat, env->depthFormat,
             VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
@@ -305,11 +305,11 @@ namespace vke_editor
 
     void EditorRenderer::cleanupSceneRenderContext()
     {
-        vke_render::RenderEnvironment *env = vke_render::RenderEnvironment::GetInstance();
-        for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
+        synmer::render::RenderEnvironment *env = synmer::render::RenderEnvironment::GetInstance();
+        for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
         {
-            vkDestroyImageView(vke_render::globalLogicalDevice, sceneColorImageViews[i], nullptr);
-            vkDestroyImageView(vke_render::globalLogicalDevice, sceneDepthImageViews[i], nullptr);
+            vkDestroyImageView(synmer::render::globalLogicalDevice, sceneColorImageViews[i], nullptr);
+            vkDestroyImageView(synmer::render::globalLogicalDevice, sceneDepthImageViews[i], nullptr);
             vmaDestroyImage(env->vmaAllocator, sceneColorImages[i], sceneColorImageVmaAllocations[i]);
             vmaDestroyImage(env->vmaAllocator, sceneDepthImages[i], sceneDepthImageVmaAllocations[i]);
         }
@@ -320,9 +320,9 @@ namespace vke_editor
         if (width == sceneRenderContext.width && height == sceneRenderContext.height)
             return;
 
-        vke_render::RenderEnvironment *env = vke_render::RenderEnvironment::GetInstance();
-        vke_render::RenderEnvironment::WaitIdle();
-        ((vke_render::CPUCommandQueue *)env->commandQueues[vke_render::CPU_QUEUE].get())->WaitIdle();
+        synmer::render::RenderEnvironment *env = synmer::render::RenderEnvironment::GetInstance();
+        synmer::render::RenderEnvironment::WaitIdle();
+        ((synmer::render::CPUCommandQueue *)env->commandQueues[synmer::render::CPU_QUEUE].get())->WaitIdle();
         removeSceneTextures();
         cleanupSceneRenderContext();
         createSceneRenderContext(width, height);
@@ -344,12 +344,12 @@ namespace vke_editor
         ImGui::Render();
 
         VkCommandBuffer commandBuffer = commandBuffers[currentFrame];
-        VKE_VK_CHECK(vkResetCommandBuffer(commandBuffer, 0),
-                     "Cannot reset editor command buffer")
+        SYNMER_VK_CHECK(vkResetCommandBuffer(commandBuffer, 0),
+                        "Cannot reset editor command buffer")
 
         VkCommandBufferBeginInfo beginInfo{};
         beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-        VKE_VK_CHECK(vkBeginCommandBuffer(commandBuffer, &beginInfo), "Failed to begin editor command buffer!")
+        SYNMER_VK_CHECK(vkBeginCommandBuffer(commandBuffer, &beginInfo), "Failed to begin editor command buffer!")
 
         if (!lines.empty())
         {
@@ -447,7 +447,7 @@ namespace vke_editor
             0, nullptr,
             1, &colorEndBarrier);
 
-        VKE_VK_CHECK(vkEndCommandBuffer(commandBuffer), "Failed to end editor command buffer!")
+        SYNMER_VK_CHECK(vkEndCommandBuffer(commandBuffer), "Failed to end editor command buffer!")
 
         VkCommandBufferSubmitInfo commandBufferInfo{};
         commandBufferInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
@@ -474,7 +474,7 @@ namespace vke_editor
         submitInfo.signalSemaphoreInfoCount = 1;
         submitInfo.pSignalSemaphoreInfos = &signalSemaphoreInfo;
 
-        vke_render::RenderEnvironment::GetGraphicsQueue()->Submit(1, &submitInfo, VK_NULL_HANDLE);
+        synmer::render::RenderEnvironment::GetGraphicsQueue()->Submit(1, &submitInfo, VK_NULL_HANDLE);
 
         context->Present(currentFrame, imageIndex);
     }

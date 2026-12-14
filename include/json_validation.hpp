@@ -8,7 +8,7 @@
 #include <initializer_list>
 #include <limits>
 
-namespace vke_common::json_validation
+namespace synmer::common::json_validation
 {
     using JSON = nlohmann::json;
 
@@ -73,11 +73,11 @@ namespace vke_common::json_validation
         {
             return check(fields, [size](const JSON &v) { return Vector(v, size); });
         }
-        vke_common::Result<void> Result() const { return result; }
+        synmer::common::Result<void> Result() const { return result; }
 
     private:
         const JSON &value;
-        vke_common::Result<void> result;
+        synmer::common::Result<void> result;
 
         template <typename Predicate>
         Object &check(std::initializer_list<const char *> fields, Predicate predicate)

@@ -3,7 +3,7 @@
 #include <common.hpp>
 #include <memory>
 
-namespace vke_common
+namespace synmer::common
 {
     // Serialized identity and optional resolved ownership. Access never performs I/O.
     template <typename T>

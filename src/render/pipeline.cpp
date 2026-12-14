@@ -1,6 +1,6 @@
 #include <render/pipeline.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     void GraphicsPipeline::createPipeline(const std::vector<uint32_t> &vertexAttributeSizes,
                                           VkVertexInputRate vertexInputRate,
@@ -129,7 +129,7 @@ namespace vke_render
         pipelineLayoutInfo.pushConstantRangeCount = pushConstantRanges.size();
         pipelineLayoutInfo.pPushConstantRanges = pushConstantRanges.data();
 
-        VKE_VK_CHECK(vkCreatePipelineLayout(globalLogicalDevice, &pipelineLayoutInfo, nullptr, &(pipelineLayout)), "Failed to create graphics pipeline layout!")
+        SYNMER_VK_CHECK(vkCreatePipelineLayout(globalLogicalDevice, &pipelineLayoutInfo, nullptr, &(pipelineLayout)), "Failed to create graphics pipeline layout!")
         /////////////////////////////////////////////////////////////////////////////
 
         pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -148,7 +148,7 @@ namespace vke_render
             pipelineInfo.pDynamicState = &dynamicState;
         pipelineInfo.layout = pipelineLayout;
 
-        VKE_VK_CHECK(vkCreateGraphicsPipelines(globalLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline), "Failed to create graphics pipeline!")
+        SYNMER_VK_CHECK(vkCreateGraphicsPipelines(globalLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline), "Failed to create graphics pipeline!")
     }
 
     void ComputePipeline::createPipeline()
@@ -165,13 +165,13 @@ namespace vke_render
         pipelineLayoutInfo.pushConstantRangeCount = pushConstantRanges.size();
         pipelineLayoutInfo.pPushConstantRanges = pushConstantRanges.data();
 
-        VKE_VK_CHECK(vkCreatePipelineLayout(globalLogicalDevice, &pipelineLayoutInfo, nullptr, &(pipelineLayout)), "Failed to create compute pipeline layout!")
+        SYNMER_VK_CHECK(vkCreatePipelineLayout(globalLogicalDevice, &pipelineLayoutInfo, nullptr, &(pipelineLayout)), "Failed to create compute pipeline layout!")
 
         VkComputePipelineCreateInfo pipelineInfo{};
         pipelineInfo.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
         pipelineInfo.layout = pipelineLayout;
         pipelineInfo.stage = shader->stageCreateInfos[0];
 
-        VKE_VK_CHECK(vkCreateComputePipelines(globalLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline), "Failed to create compute pipeline!")
+        SYNMER_VK_CHECK(vkCreateComputePipelines(globalLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline), "Failed to create compute pipeline!")
     }
 }

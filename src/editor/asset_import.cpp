@@ -8,7 +8,7 @@
 #include <system_error>
 #include <utility>
 
-namespace vke_editor
+namespace synmer::editor
 {
     namespace
     {
@@ -20,8 +20,8 @@ namespace vke_editor
         struct AssetImportState
         {
             bool dialogActive = false;
-            vke_common::AssetHandle pendingAsset = 0;
-            vke_common::AssetType type = vke_common::ASSET_CNT_FLAG;
+            synmer::common::AssetHandle pendingAsset = 0;
+            synmer::common::AssetType type = synmer::common::ASSET_CNT_FLAG;
             char name[assetNameBufferSize]{};
             char path[assetPathBufferSize]{};
             char fragmentPath[assetPathBufferSize]{};
@@ -48,31 +48,31 @@ namespace vke_editor
         {
             if (!importState.pendingAsset)
                 return;
-            auto *db = vke_common::AssetManager::GetAssetDB();
+            auto *db = synmer::common::AssetManager::GetAssetDB();
             switch (importState.type)
             {
-            case vke_common::ASSET_MESH:
+            case synmer::common::ASSET_MESH:
                 db->RemoveMeshAsset(importState.pendingAsset);
                 break;
-            case vke_common::ASSET_VF_SHADER:
+            case synmer::common::ASSET_VF_SHADER:
                 db->RemoveVFShaderAsset(importState.pendingAsset);
                 break;
-            case vke_common::ASSET_COMPUTE_SHADER:
+            case synmer::common::ASSET_COMPUTE_SHADER:
                 db->RemoveComputeShaderAsset(importState.pendingAsset);
                 break;
-            case vke_common::ASSET_SKELETON:
+            case synmer::common::ASSET_SKELETON:
                 db->RemoveSkeletonAsset(importState.pendingAsset);
                 break;
-            case vke_common::ASSET_AUDIO_CLIP:
+            case synmer::common::ASSET_AUDIO_CLIP:
                 db->RemoveAudioClipAsset(importState.pendingAsset);
                 break;
-            case vke_common::ASSET_TEXTURE:
+            case synmer::common::ASSET_TEXTURE:
                 db->RemoveTextureAsset(importState.pendingAsset);
                 break;
-            case vke_common::ASSET_ANIMATION:
+            case synmer::common::ASSET_ANIMATION:
                 db->RemoveAnimationAsset(importState.pendingAsset);
                 break;
-            case vke_common::ASSET_FONT:
+            case synmer::common::ASSET_FONT:
                 db->RemoveFontAsset(importState.pendingAsset);
                 break;
             default:
@@ -91,48 +91,48 @@ namespace vke_editor
             VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER, VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT};
         constexpr int textureAddressModeCount = static_cast<int>(sizeof(textureAddressModeNames) / sizeof(textureAddressModeNames[0]));
 
-        const char *GetImportFilter(vke_common::AssetType type)
+        const char *GetImportFilter(synmer::common::AssetType type)
         {
             switch (type)
             {
-            case vke_common::ASSET_MESH:
+            case synmer::common::ASSET_MESH:
                 return ".mesh";
-            case vke_common::ASSET_VF_SHADER:
-            case vke_common::ASSET_COMPUTE_SHADER:
+            case synmer::common::ASSET_VF_SHADER:
+            case synmer::common::ASSET_COMPUTE_SHADER:
                 return ".spv";
-            case vke_common::ASSET_SKELETON:
-            case vke_common::ASSET_ANIMATION:
+            case synmer::common::ASSET_SKELETON:
+            case synmer::common::ASSET_ANIMATION:
                 return ".ozz";
-            case vke_common::ASSET_AUDIO_CLIP:
+            case synmer::common::ASSET_AUDIO_CLIP:
                 return ".wav,.mp3,.ogg,.flac";
-            case vke_common::ASSET_TEXTURE:
+            case synmer::common::ASSET_TEXTURE:
                 return ".texture,.TEXTURE";
-            case vke_common::ASSET_FONT:
+            case synmer::common::ASSET_FONT:
                 return ".ttf,.otf";
             default:
                 return "";
             }
         }
 
-        const char *GetAssetTypeLabel(vke_common::AssetType type)
+        const char *GetAssetTypeLabel(synmer::common::AssetType type)
         {
             switch (type)
             {
-            case vke_common::ASSET_MESH:
+            case synmer::common::ASSET_MESH:
                 return "Mesh";
-            case vke_common::ASSET_VF_SHADER:
+            case synmer::common::ASSET_VF_SHADER:
                 return "VF Shader";
-            case vke_common::ASSET_COMPUTE_SHADER:
+            case synmer::common::ASSET_COMPUTE_SHADER:
                 return "Compute Shader";
-            case vke_common::ASSET_SKELETON:
+            case synmer::common::ASSET_SKELETON:
                 return "Skeleton";
-            case vke_common::ASSET_AUDIO_CLIP:
+            case synmer::common::ASSET_AUDIO_CLIP:
                 return "Audio Clip";
-            case vke_common::ASSET_TEXTURE:
+            case synmer::common::ASSET_TEXTURE:
                 return "Texture";
-            case vke_common::ASSET_ANIMATION:
+            case synmer::common::ASSET_ANIMATION:
                 return "Animation";
-            case vke_common::ASSET_FONT:
+            case synmer::common::ASSET_FONT:
                 return "Font";
             default:
                 return "Asset";
@@ -158,18 +158,18 @@ namespace vke_editor
         {
             if (importState.name[0] == '\0' || importState.path[0] == '\0')
                 return false;
-            if (importState.type == vke_common::ASSET_VF_SHADER && importState.fragmentPath[0] == '\0')
+            if (importState.type == synmer::common::ASSET_VF_SHADER && importState.fragmentPath[0] == '\0')
                 return false;
-            return importState.type != vke_common::ASSET_FONT || IsFontConfigurationValid();
+            return importState.type != synmer::common::ASSET_FONT || IsFontConfigurationValid();
         }
 
-        vke_common::Result<std::filesystem::path> GetRelativeAssetPath(const char *input)
+        synmer::common::Result<std::filesystem::path> GetRelativeAssetPath(const char *input)
         {
-            auto relative = vke_common::Paths::ProjectRelative(vke_common::PathFromUTF8(input));
+            auto relative = synmer::common::Paths::ProjectRelative(synmer::common::PathFromUTF8(input));
             if (!relative)
                 return relative;
             std::error_code error;
-            if (!std::filesystem::is_regular_file(vke_common::Paths::Project(*relative), error))
+            if (!std::filesystem::is_regular_file(synmer::common::Paths::Project(*relative), error))
                 return std::unexpected(error ? error.message() : "The selected path is not a regular file.");
             return relative;
         }
@@ -188,7 +188,7 @@ namespace vke_editor
 
                 if (importState.name[0] == '\0')
                 {
-                    const std::string stem = vke_common::PathToUTF8(vke_common::PathFromUTF8(filePath).stem());
+                    const std::string stem = synmer::common::PathToUTF8(synmer::common::PathFromUTF8(filePath).stem());
                     std::strncpy(importState.name, stem.c_str(), sizeof(importState.name) - 1);
                     importState.name[sizeof(importState.name) - 1] = '\0';
                 }
@@ -197,7 +197,7 @@ namespace vke_editor
         }
     }
 
-    void Editor::openAssetImport(vke_common::AssetType type)
+    void Editor::openAssetImport(synmer::common::AssetType type)
     {
         DiscardPendingImport();
         assetDirectoryTree = {};
@@ -227,25 +227,25 @@ namespace vke_editor
             if (ImGui::Button("Browse..."))
             {
                 IGFD::FileDialogConfig dialogConfig;
-                dialogConfig.path = vke_common::PathToUTF8(vke_common::Paths::ProjectRoot());
+                dialogConfig.path = synmer::common::PathToUTF8(synmer::common::Paths::ProjectRoot());
                 ImGuiFileDialog::Instance()->OpenDialog(
                     "ImportBrowse", "Select File", GetImportFilter(importState.type), dialogConfig);
             }
 
-            if (importState.type == vke_common::ASSET_VF_SHADER)
+            if (importState.type == synmer::common::ASSET_VF_SHADER)
             {
                 ImGui::InputText("Fragment Path", importState.fragmentPath, sizeof(importState.fragmentPath));
                 ImGui::SameLine();
                 if (ImGui::Button("Browse Frag..."))
                 {
                     IGFD::FileDialogConfig dialogConfig;
-                    dialogConfig.path = vke_common::PathToUTF8(vke_common::Paths::ProjectRoot());
+                    dialogConfig.path = synmer::common::PathToUTF8(synmer::common::Paths::ProjectRoot());
                     ImGuiFileDialog::Instance()->OpenDialog(
                         "ImportBrowseFrag", "Select Fragment Shader", ".spv", dialogConfig);
                 }
             }
 
-            if (importState.type == vke_common::ASSET_TEXTURE)
+            if (importState.type == synmer::common::ASSET_TEXTURE)
             {
                 ImGui::SeparatorText("Texture Settings");
                 ImGui::TextDisabled("Dimensions, format and mips are read from the .texture file.");
@@ -256,7 +256,7 @@ namespace vke_editor
                 ImGui::Checkbox("Anisotropy", &importState.textureAnisotropy);
             }
 
-            if (importState.type == vke_common::ASSET_ANIMATION)
+            if (importState.type == synmer::common::ASSET_ANIMATION)
             {
                 ImGui::SeparatorText("Animation Settings");
                 ImGui::Checkbox("Has Root Motion", &importState.animationHasRootMotion);
@@ -264,7 +264,7 @@ namespace vke_editor
                 ImGui::TextDisabled("Additive requires animation data exported relative to a reference pose.");
             }
 
-            if (importState.type == vke_common::ASSET_FONT)
+            if (importState.type == synmer::common::ASSET_FONT)
             {
                 ImGui::SeparatorText("Font Settings");
                 ImGui::InputInt("Pixel Size", &importState.fontPixelSize);
@@ -287,13 +287,13 @@ namespace vke_editor
                 ImGui::BeginDisabled();
             if (ImGui::Button(importState.pendingAsset ? "Retry Save" : "Import", ImVec2(120.0f, 0.0f)))
             {
-                auto *assetDB = vke_common::AssetManager::GetAssetDB();
+                auto *assetDB = synmer::common::AssetManager::GetAssetDB();
                 importState.error.clear();
                 if (!importState.pendingAsset)
                 {
                     auto relativePath = GetRelativeAssetPath(importState.path);
-                    vke_common::Result<std::filesystem::path> relativeFragmentPath;
-                    if (relativePath && importState.type == vke_common::ASSET_VF_SHADER)
+                    synmer::common::Result<std::filesystem::path> relativeFragmentPath;
+                    if (relativePath && importState.type == synmer::common::ASSET_VF_SHADER)
                         relativeFragmentPath = GetRelativeAssetPath(importState.fragmentPath);
                     if (!relativePath)
                         importState.error = relativePath.error();
@@ -303,50 +303,50 @@ namespace vke_editor
                     {
                         switch (importState.type)
                         {
-                        case vke_common::ASSET_MESH:
+                        case synmer::common::ASSET_MESH:
                         {
-                            vke_common::MeshAsset asset;
+                            synmer::common::MeshAsset asset;
                             asset.name = importState.name;
                             asset.path = *relativePath;
                             importState.pendingAsset = assetDB->CreateMeshAsset(std::move(asset));
                             break;
                         }
-                        case vke_common::ASSET_VF_SHADER:
+                        case synmer::common::ASSET_VF_SHADER:
                         {
-                            vke_common::VFShaderAsset asset;
+                            synmer::common::VFShaderAsset asset;
                             asset.name = importState.name;
                             asset.path = *relativePath;
                             asset.fragPath = *relativeFragmentPath;
                             importState.pendingAsset = assetDB->CreateVFShaderAsset(std::move(asset));
                             break;
                         }
-                        case vke_common::ASSET_COMPUTE_SHADER:
+                        case synmer::common::ASSET_COMPUTE_SHADER:
                         {
-                            vke_common::ComputeShaderAsset asset;
+                            synmer::common::ComputeShaderAsset asset;
                             asset.name = importState.name;
                             asset.path = *relativePath;
                             importState.pendingAsset = assetDB->CreateComputeShaderAsset(std::move(asset));
                             break;
                         }
-                        case vke_common::ASSET_SKELETON:
+                        case synmer::common::ASSET_SKELETON:
                         {
-                            vke_common::SkeletonAsset asset;
+                            synmer::common::SkeletonAsset asset;
                             asset.name = importState.name;
                             asset.path = *relativePath;
                             importState.pendingAsset = assetDB->CreateSkeletonAsset(std::move(asset));
                             break;
                         }
-                        case vke_common::ASSET_AUDIO_CLIP:
+                        case synmer::common::ASSET_AUDIO_CLIP:
                         {
-                            vke_common::AudioClipAsset asset;
+                            synmer::common::AudioClipAsset asset;
                             asset.name = importState.name;
                             asset.path = *relativePath;
                             importState.pendingAsset = assetDB->CreateAudioClipAsset(std::move(asset));
                             break;
                         }
-                        case vke_common::ASSET_TEXTURE:
+                        case synmer::common::ASSET_TEXTURE:
                         {
-                            vke_common::TextureAsset asset;
+                            synmer::common::TextureAsset asset;
                             asset.name = importState.name;
                             asset.path = *relativePath;
                             asset.usage = VK_IMAGE_USAGE_SAMPLED_BIT;
@@ -354,8 +354,8 @@ namespace vke_editor
                             asset.magFilter = textureFilterValues[importState.textureMagFilter];
                             asset.addressMode = textureAddressModeValues[importState.textureAddressMode];
                             asset.anisotropyEnable = importState.textureAnisotropy;
-                            const auto fullPath = vke_common::Paths::Project(asset.path);
-                            if (!vke_common::IsTexturePath(fullPath))
+                            const auto fullPath = synmer::common::Paths::Project(asset.path);
+                            if (!synmer::common::IsTexturePath(fullPath))
                             {
                                 importState.error = "Texture assets require .texture.";
                                 break;
@@ -366,7 +366,7 @@ namespace vke_editor
                                 importState.error = "Cannot open texture file.";
                                 break;
                             }
-                            auto info = vke_common::TextureFileInfo::Read(input);
+                            auto info = synmer::common::TextureFileInfo::Read(input);
                             if (!info)
                             {
                                 importState.error = info.error();
@@ -375,9 +375,9 @@ namespace vke_editor
                             importState.pendingAsset = assetDB->CreateTextureAsset(std::move(asset));
                             break;
                         }
-                        case vke_common::ASSET_ANIMATION:
+                        case synmer::common::ASSET_ANIMATION:
                         {
-                            vke_common::AnimationAsset asset;
+                            synmer::common::AnimationAsset asset;
                             asset.name = importState.name;
                             asset.path = *relativePath;
                             asset.hasRootMotion = importState.animationHasRootMotion;
@@ -385,9 +385,9 @@ namespace vke_editor
                             importState.pendingAsset = assetDB->CreateAnimationAsset(std::move(asset));
                             break;
                         }
-                        case vke_common::ASSET_FONT:
+                        case synmer::common::ASSET_FONT:
                         {
-                            vke_common::FontAsset asset;
+                            synmer::common::FontAsset asset;
                             asset.name = importState.name;
                             asset.path = *relativePath;
                             asset.pixelSize = static_cast<uint32_t>(importState.fontPixelSize);
@@ -429,7 +429,7 @@ namespace vke_editor
         }
 
         HandleBrowseResult("ImportBrowse", importState.path, sizeof(importState.path));
-        if (importState.type == vke_common::ASSET_VF_SHADER)
+        if (importState.type == synmer::common::ASSET_VF_SHADER)
             HandleBrowseResult(
                 "ImportBrowseFrag", importState.fragmentPath, sizeof(importState.fragmentPath));
     }

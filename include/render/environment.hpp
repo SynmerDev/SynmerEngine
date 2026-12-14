@@ -10,7 +10,7 @@
 #include <array>
 #include <vector>
 
-namespace vke_render
+namespace synmer::render
 {
     const int MAX_FRAMES_IN_FLIGHT = 2;
 
@@ -32,7 +32,7 @@ namespace vke_render
         VkImageView depthImageViews[MAX_FRAMES_IN_FLIGHT];
         std::vector<VkImage> colorImages;
         std::vector<VkImageView> colorImageViews;
-        vke_common::EventHub<RenderContext> *resizeEventHub;
+        synmer::common::EventHub<RenderContext> *resizeEventHub;
         std::function<uint32_t(uint32_t)> AcquireNextImage;
         std::function<void(uint32_t, uint32_t)> Present;
 
@@ -42,7 +42,7 @@ namespace vke_render
                       VkFormat depthFormat, VkImageLayout outColorLayout,
                       VkImage *depthImgs, VkImageView *depthImgViews,
                       const std::vector<VkImage> &colorImgs, const std::vector<VkImageView> &colorImgViews,
-                      vke_common::EventHub<RenderContext> *resizeEventHub,
+                      synmer::common::EventHub<RenderContext> *resizeEventHub,
                       std::function<uint32_t(uint32_t)> AcquireNextImage,
                       std::function<void(uint32_t, uint32_t)> Present)
             : width(w), height(h), colorFormat(colorFormat), depthFormat(depthFormat), outColorLayout(outColorLayout),
@@ -81,7 +81,7 @@ namespace vke_render
     public:
         static RenderEnvironment *GetInstance()
         {
-            VKE_FATAL_IF(instance == nullptr, "RenderEnvironment not initialized!")
+            SYNMER_FATAL_IF(instance == nullptr, "RenderEnvironment not initialized!")
             return instance;
         }
 
@@ -100,7 +100,7 @@ namespace vke_render
             instance->createImageViews();
             instance->createCPUCommandQueue();
 
-            vke_common::EventSystem::AddEventListener(vke_common::EVENT_WINDOW_RESIZE, instance, vke_common::EventCallback(OnWindowResize));
+            synmer::common::EventSystem::AddEventListener(synmer::common::EVENT_WINDOW_RESIZE, instance, synmer::common::EventCallback(OnWindowResize));
             instance->rootRenderContext = RenderContext(
                 instance->swapChainExtent.width, instance->swapChainExtent.height,
                 instance->swapChainImageFormat, instance->depthFormat,
@@ -142,7 +142,7 @@ namespace vke_render
                 if ((typeFilter & (1 << i)) && (memProperties.memoryTypes[i].propertyFlags & properties) == properties)
                     return i;
 
-            VKE_FATAL("Failed to find suitable memory type!")
+            SYNMER_FATAL("Failed to find suitable memory type!")
         }
 
         static bool HasQueue(QueueType type)
@@ -179,7 +179,7 @@ namespace vke_render
             case TRANSFER_QUEUE:
                 return families.transferOnlyFamily.value_or(graphicsFamily);
             default:
-                VKE_FATAL("Queue type has no GPU queue family")
+                SYNMER_FATAL("Queue type has no GPU queue family")
             }
         }
 
@@ -191,7 +191,7 @@ namespace vke_render
                     locks[i] = std::unique_lock(queue->mutex);
             if (instance->presentQueueMutex == &instance->presentMutex)
                 locks[CPU_QUEUE] = std::unique_lock(instance->presentMutex);
-            VKE_VK_CHECK(vkDeviceWaitIdle(globalLogicalDevice), "Cannot wait for device")
+            SYNMER_VK_CHECK(vkDeviceWaitIdle(globalLogicalDevice), "Cannot wait for device")
         }
 
         static VkCommandBuffer BeginSingleTimeCommands(VkCommandPool commandPool)
@@ -203,23 +203,23 @@ namespace vke_render
             allocInfo.commandBufferCount = 1;
 
             VkCommandBuffer commandBuffer;
-            VKE_VK_CHECK(vkAllocateCommandBuffers(globalLogicalDevice, &allocInfo, &commandBuffer),
-                         "Cannot allocate command buffers")
+            SYNMER_VK_CHECK(vkAllocateCommandBuffers(globalLogicalDevice, &allocInfo, &commandBuffer),
+                            "Cannot allocate command buffers")
 
             VkCommandBufferBeginInfo beginInfo{};
             beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
             beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 
-            VKE_VK_CHECK(vkBeginCommandBuffer(commandBuffer, &beginInfo),
-                         "Cannot begin command buffer")
+            SYNMER_VK_CHECK(vkBeginCommandBuffer(commandBuffer, &beginInfo),
+                            "Cannot begin command buffer")
 
             return commandBuffer;
         }
 
         static void EndSingleTimeCommands(GPUCommandQueue *queue, VkCommandPool commandPool, VkCommandBuffer commandBuffer)
         {
-            VKE_VK_CHECK(vkEndCommandBuffer(commandBuffer),
-                         "Cannot end command buffer")
+            SYNMER_VK_CHECK(vkEndCommandBuffer(commandBuffer),
+                            "Cannot end command buffer")
 
             VkCommandBufferSubmitInfo commandBufferInfo{};
             commandBufferInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
@@ -234,12 +234,12 @@ namespace vke_render
             fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
 
             VkFence submitFence = VK_NULL_HANDLE;
-            VKE_VK_CHECK(vkCreateFence(globalLogicalDevice, &fenceInfo, nullptr, &submitFence),
-                         "Cannot create fence")
+            SYNMER_VK_CHECK(vkCreateFence(globalLogicalDevice, &fenceInfo, nullptr, &submitFence),
+                            "Cannot create fence")
 
             queue->Submit(1, &submitInfo, submitFence);
-            VKE_VK_CHECK(vkWaitForFences(globalLogicalDevice, 1, &submitFence, VK_TRUE, UINT64_MAX),
-                         "Cannot wait for fence")
+            SYNMER_VK_CHECK(vkWaitForFences(globalLogicalDevice, 1, &submitFence, VK_TRUE, UINT64_MAX),
+                            "Cannot wait for fence")
 
             vkDestroyFence(globalLogicalDevice, submitFence, nullptr);
 
@@ -255,8 +255,8 @@ namespace vke_render
 
         static uint32_t AcquireNextImage(uint32_t currentFrame)
         {
-            VKE_VK_CHECK(vkWaitForFences(globalLogicalDevice, 1, &instance->inFlightFences[currentFrame], VK_TRUE, UINT64_MAX),
-                         "Cannot wait for fence")
+            SYNMER_VK_CHECK(vkWaitForFences(globalLogicalDevice, 1, &instance->inFlightFences[currentFrame], VK_TRUE, UINT64_MAX),
+                            "Cannot wait for fence")
             uint32_t imageIndex;
             while (true)
             {
@@ -276,12 +276,12 @@ namespace vke_render
                 if (result == VK_SUBOPTIMAL_KHR)
                     instance->windowResized = true;
                 else
-                    VKE_VK_CHECK(result, "Cannot acquire swap chain image")
+                    SYNMER_VK_CHECK(result, "Cannot acquire swap chain image")
                 break;
             }
 
-            VKE_VK_CHECK(vkResetFences(globalLogicalDevice, 1, &instance->inFlightFences[currentFrame]),
-                         "Cannot reset fence")
+            SYNMER_VK_CHECK(vkResetFences(globalLogicalDevice, 1, &instance->inFlightFences[currentFrame]),
+                            "Cannot reset fence")
 
             VkPipelineStageFlags2 waitDstStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
 
@@ -331,13 +331,13 @@ namespace vke_render
                 result = vkQueuePresentKHR(instance->presentQueue, &presentInfo);
             }
             if (result != VK_ERROR_OUT_OF_DATE_KHR && result != VK_SUBOPTIMAL_KHR)
-                VKE_VK_CHECK(result, "Cannot present swap chain image")
+                SYNMER_VK_CHECK(result, "Cannot present swap chain image")
             if (result != VK_SUCCESS || instance->windowResized)
                 instance->recreateSwapChain();
         }
 
         uint32_t imageCnt;
-        vke_common::EventHub<RenderContext> resizeEventHub;
+        synmer::common::EventHub<RenderContext> resizeEventHub;
         GLFWwindow *window;
         VkInstance vkinstance;
         VkSurfaceKHR surface;

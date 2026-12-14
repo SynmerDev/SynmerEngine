@@ -7,17 +7,17 @@
 #include <memory>
 #include <string>
 
-namespace vke_anim
+namespace synmer::anim
 {
     class Skeleton;
 }
 
-namespace vke_common
+namespace synmer::common
 {
     class SceneManager;
 }
 
-namespace vke_component
+namespace synmer::component
 {
     struct SocketAttachmentData
     {
@@ -27,12 +27,12 @@ namespace vke_component
         SocketAttachmentData(const nlohmann::json &json)
             : socketName(json.value("socketName", std::string{})) {}
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            return vke_common::json_validation::Object(json).Strings({"socketName"}).Result();
+            return synmer::common::json_validation::Object(json).Strings({"socketName"}).Result();
         }
 
-        vke_common::Result<void> Validate(const entt::registry &registry, entt::entity parent) const
+        synmer::common::Result<void> Validate(const entt::registry &registry, entt::entity parent) const
         {
             if (socketName.empty())
                 return {};
@@ -46,14 +46,14 @@ namespace vke_component
 
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::SocketAttachment.jsonName},
+            return {{"type", synmer::common::component_info::SocketAttachment.jsonName},
                     {"socketName", socketName}};
         }
     };
 
     class SocketAttachment
     {
-        friend class vke_common::SceneManager;
+        friend class synmer::common::SceneManager;
 
     public:
         using Data = SocketAttachmentData;
@@ -67,13 +67,13 @@ namespace vke_component
         void Unload() {}
 
         // entity must own this component and have a Transform. Failure preserves the binding.
-        vke_common::Result<void> BindSocket(const entt::registry &registry, entt::entity entity, const Data &value)
+        synmer::common::Result<void> BindSocket(const entt::registry &registry, entt::entity entity, const Data &value)
         {
             int index = -1;
-            std::shared_ptr<vke_anim::Skeleton> skeleton;
+            std::shared_ptr<synmer::anim::Skeleton> skeleton;
             if (!value.socketName.empty())
             {
-                const auto parent = registry.get<vke_common::Transform>(entity).parent;
+                const auto parent = registry.get<synmer::common::Transform>(entity).parent;
                 const auto *animator = registry.try_get<SkeletonAnimator>(parent);
                 if (!animator)
                     return std::unexpected("attachment parent requires SkeletonAnimator");
@@ -90,7 +90,7 @@ namespace vke_component
 
     private:
         SocketAttachmentData data;
-        std::weak_ptr<vke_anim::Skeleton> boundSkeleton;
+        std::weak_ptr<synmer::anim::Skeleton> boundSkeleton;
         int socketIndex = -1;
 
         void clearBinding()

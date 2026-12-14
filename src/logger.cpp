@@ -2,7 +2,7 @@
 #include <spdlog/sinks/callback_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
 
-namespace vke_common
+namespace synmer::common
 {
     Logger *Logger::instance = nullptr;
 
@@ -27,7 +27,7 @@ namespace vke_common
     {
         if (instance == nullptr)
             return;
-        spdlog::drop("vkEngine");
+        spdlog::drop("Synmer Engine");
         delete instance;
         instance = nullptr;
     }
@@ -52,10 +52,10 @@ namespace vke_common
         entries.reserve(MaxBufferedEntries);
         outputSink = std::make_shared<spdlog::sinks::dist_sink_mt>();
         setOutput(output);
-        logger = std::make_shared<spdlog::logger>("vkEngine", outputSink);
+        logger = std::make_shared<spdlog::logger>("Synmer Engine", outputSink);
         spdlog::register_logger(logger);
 
-#ifdef VKE_DEBUG
+#ifdef SYNMER_DEBUG
         logger->set_level(spdlog::level::debug);
 #endif
     }

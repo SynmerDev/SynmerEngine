@@ -10,7 +10,7 @@
 #include <render/subpass.hpp>
 #include <ds/id_allocator.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     class TransparentPass : public RenderPassBase
     {
@@ -25,14 +25,14 @@ namespace vke_render
         {
             units.clear();
             materialStates.clear();
-            unitAllocator = vke_ds::NaiveIDAllocator<vke_ds::id64_t>(1);
+            unitAllocator = synmer::ds::NaiveIDAllocator<synmer::ds::id64_t>(1);
         }
 
         void Init(int subpassID, FrameGraph &frameGraph,
-                  std::map<std::string, vke_ds::id32_t> &blackboard,
+                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                   ResourceNodeIDMap &currentResourceNodeID) override;
-        vke_ds::id64_t AddUnit(std::shared_ptr<Material> &material, RenderUnit *unit);
-        void RemoveUnit(vke_ds::id64_t id);
+        synmer::ds::id64_t AddUnit(std::shared_ptr<Material> &material, RenderUnit *unit);
+        void RemoveUnit(synmer::ds::id64_t id);
         void UpdateLods(const CameraInfo &camera)
         {
             for (auto &[id, entry] : units)
@@ -77,13 +77,13 @@ namespace vke_render
         const CameraInfo *cameraInfo;
         std::shared_ptr<Texture2D> brdfLUT;
         std::map<Material *, std::unique_ptr<MaterialState>> materialStates;
-        std::map<vke_ds::id64_t, UnitEntry> units;
-        vke_ds::NaiveIDAllocator<vke_ds::id64_t> unitAllocator;
-        vke_ds::id32_t taskNodeID;
+        std::map<synmer::ds::id64_t, UnitEntry> units;
+        synmer::ds::NaiveIDAllocator<synmer::ds::id64_t> unitAllocator;
+        synmer::ds::id32_t taskNodeID;
         uint32_t hdrColorImageIndex;
 
         void constructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void registerMaterial(std::shared_ptr<Material> &material);
         void createGraphicsPipeline(MaterialState &state);

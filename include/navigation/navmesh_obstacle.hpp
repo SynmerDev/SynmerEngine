@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
     using ObstacleHandle = uint64_t;
     enum class ObstacleShape : int32_t

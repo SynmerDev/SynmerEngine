@@ -12,7 +12,7 @@
 #include <vector>
 #include <ozz/base/maths/simd_math.h>
 
-namespace vke_render
+namespace synmer::render
 {
     struct Vertex
     {
@@ -69,7 +69,7 @@ namespace vke_render
     class Mesh
     {
     public:
-        vke_common::AssetHandle handle;
+        synmer::common::AssetHandle handle;
         std::unique_ptr<DeviceBuffer> vertexBuffer;
         std::unique_ptr<DeviceBuffer> indexBuffer;
         std::vector<ozz::math::Float4x4> invBindMatrices;
@@ -79,7 +79,7 @@ namespace vke_render
         std::vector<MeshLod> lods;
 
         template <typename VT, AllowedIndexType IT>
-        Mesh(const vke_common::AssetHandle hdl, const std::span<const VT> vertices, const std::span<const IT> indices)
+        Mesh(const synmer::common::AssetHandle hdl, const std::span<const VT> vertices, const std::span<const IT> indices)
             : handle(hdl),
               vertexBuffer(std::make_unique<DeviceBuffer>(vertices.size_bytes(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT)),
               indexBuffer(std::make_unique<DeviceBuffer>(indices.size_bytes(), VK_BUFFER_USAGE_INDEX_BUFFER_BIT))
@@ -90,7 +90,7 @@ namespace vke_render
             bounds = calculateBounds(infos, vertices.data(), indices.data());
         }
 
-        Mesh(vke_common::AssetHandle hdl, std::unique_ptr<DeviceBuffer> vertices, std::unique_ptr<DeviceBuffer> indices,
+        Mesh(synmer::common::AssetHandle hdl, std::unique_ptr<DeviceBuffer> vertices, std::unique_ptr<DeviceBuffer> indices,
              std::vector<MeshInfo> &&infos, const AABB &bounds,
              std::vector<ozz::math::Float4x4> &&invBindMatrices, std::vector<int> &&joints,
              std::vector<MeshLod> &&lods = {})
@@ -162,10 +162,10 @@ namespace vke_render
             uint64_t vsize = vertices.size_bytes();
             uint64_t isize = indices.size_bytes();
             writeHeader(binary, infos, vertices.data(), indices.data(), lods);
-            vke_common::WriteBytes(binary, &vsize, sizeof(uint64_t));
-            vke_common::WriteBytes(binary, vertices.data(), vsize);
-            vke_common::WriteBytes(binary, &isize, sizeof(uint64_t));
-            vke_common::WriteBytes(binary, indices.data(), isize);
+            synmer::common::WriteBytes(binary, &vsize, sizeof(uint64_t));
+            synmer::common::WriteBytes(binary, vertices.data(), vsize);
+            synmer::common::WriteBytes(binary, &isize, sizeof(uint64_t));
+            synmer::common::WriteBytes(binary, indices.data(), isize);
         }
 
         static void MeshDataToBinary(std::ostream &binary, const std::vector<MeshInfo> &infos,
@@ -184,28 +184,28 @@ namespace vke_render
             MeshDataToBinary(binary, infos, vertices, indices);
             invBindMatrices.WriteToBinaryStream(binary);
             uint32_t jointCnt = joints.size();
-            vke_common::WriteBytes(binary, &jointCnt, sizeof(uint32_t));
-            vke_common::WriteBytes(binary, joints.data(), jointCnt * sizeof(int));
+            synmer::common::WriteBytes(binary, &jointCnt, sizeof(uint32_t));
+            synmer::common::WriteBytes(binary, joints.data(), jointCnt * sizeof(int));
         }
 
     private:
         static void writeHeader(std::ostream &binary, const std::vector<MeshInfo> &infos,
                                 const void *vertices, const void *indices, const std::vector<MeshLod> &lods)
         {
-            vke_common::WriteBytes(binary, &MESH_MAGIC, sizeof(MESH_MAGIC));
-            vke_common::WriteBytes(binary, &MESH_VERSION, sizeof(MESH_VERSION));
+            synmer::common::WriteBytes(binary, &MESH_MAGIC, sizeof(MESH_MAGIC));
+            synmer::common::WriteBytes(binary, &MESH_VERSION, sizeof(MESH_VERSION));
             const AABB bounds = calculateBounds(infos, vertices, indices);
             const uint32_t infoCnt = infos.size();
-            vke_common::WriteBytes(binary, &bounds.min, 3 * sizeof(float));
-            vke_common::WriteBytes(binary, &bounds.max, 3 * sizeof(float));
-            vke_common::WriteBytes(binary, &infoCnt, sizeof(infoCnt));
-            vke_common::WriteBytes(binary, infos.data(), infoCnt * sizeof(MeshInfo));
+            synmer::common::WriteBytes(binary, &bounds.min, 3 * sizeof(float));
+            synmer::common::WriteBytes(binary, &bounds.max, 3 * sizeof(float));
+            synmer::common::WriteBytes(binary, &infoCnt, sizeof(infoCnt));
+            synmer::common::WriteBytes(binary, infos.data(), infoCnt * sizeof(MeshInfo));
             const uint32_t lodCount = static_cast<uint32_t>(lods.size());
-            vke_common::WriteBytes(binary, &lodCount, sizeof(lodCount));
+            synmer::common::WriteBytes(binary, &lodCount, sizeof(lodCount));
             for (const auto &lod : lods)
             {
-                vke_common::WriteBytes(binary, &lod.lodSwitchThreshold, sizeof(lod.lodSwitchThreshold));
-                vke_common::WriteBytes(binary, lod.infos.data(), infoCnt * sizeof(MeshInfo));
+                synmer::common::WriteBytes(binary, &lod.lodSwitchThreshold, sizeof(lod.lodSwitchThreshold));
+                synmer::common::WriteBytes(binary, lod.infos.data(), infoCnt * sizeof(MeshInfo));
             }
         }
 

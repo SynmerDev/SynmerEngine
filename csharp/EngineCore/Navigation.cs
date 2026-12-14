@@ -1,4 +1,4 @@
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     public enum NavPathStatus { Failed, Complete, Partial }
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]

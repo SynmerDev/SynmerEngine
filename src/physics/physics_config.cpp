@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace vke_physics
+namespace synmer::physics
 {
     static uint32_t ReadLayerID(const nlohmann::json &json)
     {
@@ -62,8 +62,8 @@ namespace vke_physics
 
     JPH::ObjectLayer PhysicsConfig::AddObjectLayer(const std::string &name, JPH::BroadPhaseLayer broadPhaseLayer)
     {
-        VKE_FATAL_IF(objectLayerCount >= MaxObjectLayers, "Jolt object layer count cannot exceed {}", MaxObjectLayers)
-        VKE_FATAL_IF(broadPhaseLayer.GetValue() >= broadPhaseLayerCount, "Invalid broad phase layer {}", broadPhaseLayer.GetValue())
+        SYNMER_FATAL_IF(objectLayerCount >= MaxObjectLayers, "Jolt object layer count cannot exceed {}", MaxObjectLayers)
+        SYNMER_FATAL_IF(broadPhaseLayer.GetValue() >= broadPhaseLayerCount, "Invalid broad phase layer {}", broadPhaseLayer.GetValue())
         const JPH::ObjectLayer layer = static_cast<JPH::ObjectLayer>(objectLayerCount++);
         objectLayerNames[layer] = name;
         objectToBroadPhase[layer] = broadPhaseLayer;
@@ -73,7 +73,7 @@ namespace vke_physics
 
     JPH::BroadPhaseLayer PhysicsConfig::AddBroadPhaseLayer(const std::string &name)
     {
-        VKE_FATAL_IF(broadPhaseLayerCount >= MaxBroadPhaseLayers, "Jolt broad phase layer count cannot exceed {}", MaxBroadPhaseLayers)
+        SYNMER_FATAL_IF(broadPhaseLayerCount >= MaxBroadPhaseLayers, "Jolt broad phase layer count cannot exceed {}", MaxBroadPhaseLayers)
         const JPH::BroadPhaseLayer layer(static_cast<JPH::BroadPhaseLayer::Type>(broadPhaseLayerCount++));
         broadPhaseLayerNames[layer.GetValue()] = name;
         return layer;
@@ -81,15 +81,15 @@ namespace vke_physics
 
     void PhysicsConfig::SetObjectLayerBroadPhaseLayer(JPH::ObjectLayer objectLayer, JPH::BroadPhaseLayer broadPhaseLayer)
     {
-        VKE_FATAL_IF(objectLayer >= objectLayerCount, "Invalid object layer {}", objectLayer)
-        VKE_FATAL_IF(broadPhaseLayer.GetValue() >= broadPhaseLayerCount, "Invalid broad phase layer {}", broadPhaseLayer.GetValue())
+        SYNMER_FATAL_IF(objectLayer >= objectLayerCount, "Invalid object layer {}", objectLayer)
+        SYNMER_FATAL_IF(broadPhaseLayer.GetValue() >= broadPhaseLayerCount, "Invalid broad phase layer {}", broadPhaseLayer.GetValue())
         objectToBroadPhase[objectLayer] = broadPhaseLayer;
         rebuildObjectVsBroadPhaseLayerPairs();
     }
 
     void PhysicsConfig::SetObjectLayerCollision(JPH::ObjectLayer layer1, JPH::ObjectLayer layer2, bool shouldCollide)
     {
-        VKE_FATAL_IF(layer1 >= objectLayerCount || layer2 >= objectLayerCount, "Invalid object layer pair {}, {}", layer1, layer2)
+        SYNMER_FATAL_IF(layer1 >= objectLayerCount || layer2 >= objectLayerCount, "Invalid object layer pair {}, {}", layer1, layer2)
         objectLayerPairs[layer1][layer2] = shouldCollide;
         objectLayerPairs[layer2][layer1] = shouldCollide;
         rebuildObjectVsBroadPhaseLayerPairs();
@@ -97,8 +97,8 @@ namespace vke_physics
 
     void PhysicsConfig::SetObjectVsBroadPhaseLayerCollision(JPH::ObjectLayer objectLayer, JPH::BroadPhaseLayer broadPhaseLayer, bool shouldCollide)
     {
-        VKE_FATAL_IF(objectLayer >= objectLayerCount, "Invalid object layer {}", objectLayer)
-        VKE_FATAL_IF(broadPhaseLayer.GetValue() >= broadPhaseLayerCount, "Invalid broad phase layer {}", broadPhaseLayer.GetValue())
+        SYNMER_FATAL_IF(objectLayer >= objectLayerCount, "Invalid object layer {}", objectLayer)
+        SYNMER_FATAL_IF(broadPhaseLayer.GetValue() >= broadPhaseLayerCount, "Invalid broad phase layer {}", broadPhaseLayer.GetValue())
         objectVsBroadPhaseLayerPairs[objectLayer][broadPhaseLayer.GetValue()] = shouldCollide;
     }
 
@@ -122,9 +122,9 @@ namespace vke_physics
         }
     }
 
-    vke_common::Result<void> PhysicsConfig::ValidateJSON(const nlohmann::json &json)
+    synmer::common::Result<void> PhysicsConfig::ValidateJSON(const nlohmann::json &json)
     {
-        using namespace vke_common::json_validation;
+        using namespace synmer::common::json_validation;
         if (json.is_null())
             return {};
         auto valid = Object(json).Unsigneds({"maxBodies", "numBodyMutexes", "maxBodyPairs", "maxContactConstraints", "tempAllocatorSize"}, UINT32_MAX).Unsigneds({"collisionSteps"}, INT32_MAX).Numbers({"stepTime"}).Result();
@@ -143,7 +143,7 @@ namespace vke_physics
                 return std::unexpected("gravity: " + result.error());
         }
 
-        auto validateLayers = [&](const char *field, uint32_t maximum) -> vke_common::Result<uint32_t>
+        auto validateLayers = [&](const char *field, uint32_t maximum) -> synmer::common::Result<uint32_t>
         {
             auto layers = json.find(field);
             if (layers == json.end())

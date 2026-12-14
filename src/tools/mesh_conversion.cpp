@@ -3,12 +3,12 @@
 #include <array>
 #include <cstring>
 
-namespace vke_tools
+namespace synmer::tools
 {
-    vke_common::Result<void> WriteMeshWithLods(std::ostream &output, const std::vector<vke_render::MeshInfo> &infos,
-                                               std::span<const std::byte> vertices, std::span<const std::byte> indices, uint32_t lodLevels)
+    synmer::common::Result<void> WriteMeshWithLods(std::ostream &output, const std::vector<synmer::render::MeshInfo> &infos,
+                                                   std::span<const std::byte> vertices, std::span<const std::byte> indices, uint32_t lodLevels)
     {
-        using namespace vke_render;
+        using namespace synmer::render;
         if (lodLevels < 1 || lodLevels > 4)
             return std::unexpected("LOD levels must be between 1 and 4");
         std::vector<MeshInfo> baseInfos = infos;
@@ -86,7 +86,7 @@ namespace vke_tools
         Mesh::MeshDataToBinary(output, baseInfos, vertexBuffer, indexBuffer, lods);
         if (!output)
             return std::unexpected("Cannot write mesh data");
-        VKE_LOG_INFO("Mesh LODs: {} (including LOD0)", lods.size() + 1)
+        SYNMER_LOG_INFO("Mesh LODs: {} (including LOD0)", lods.size() + 1)
         return {};
     }
 }

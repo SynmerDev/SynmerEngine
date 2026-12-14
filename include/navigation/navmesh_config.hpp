@@ -3,22 +3,22 @@
 #include <glm/vec3.hpp>
 #include <nlohmann/json.hpp>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
     struct NavAgentConfig
     {
-        vke_common::AssetHandle handle = 0;
+        synmer::common::AssetHandle handle = 0;
         float radius = 0.6f;
         float height = 2.0f;
         float maxSlopeAngle = 45.0f;
         float maxClimb = 0.9f;
 
-        vke_common::Result<void> Validate() const;
+        synmer::common::Result<void> Validate() const;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json);
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json);
 
         NavAgentConfig() = default;
-        NavAgentConfig(vke_common::AssetHandle handle, const NavAgentConfig &config)
+        NavAgentConfig(synmer::common::AssetHandle handle, const NavAgentConfig &config)
             : handle(handle), radius(config.radius), height(config.height),
               maxSlopeAngle(config.maxSlopeAngle), maxClimb(config.maxClimb) {}
         NavAgentConfig(const nlohmann::json &json);
@@ -41,9 +41,9 @@ namespace vke_navmesh
         float detailSampleMaxError = 0.2f;
         int maxVertsPerPoly = 6; // Recast supports up to 6.
 
-        vke_common::Result<void> Validate() const;
+        synmer::common::Result<void> Validate() const;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json);
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json);
 
         bool operator==(const NavMeshBuildSettings &) const = default;
 

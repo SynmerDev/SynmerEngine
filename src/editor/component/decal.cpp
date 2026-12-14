@@ -1,11 +1,11 @@
 #include <editor/editor.hpp>
 #include <editor/assets.hpp>
 
-namespace vke_editor
+namespace synmer::editor
 {
     void Editor::drawDecalComponent()
     {
-        auto *decal = sceneManager->registry.try_get<vke_component::Decal>(selectedEntity);
+        auto *decal = sceneManager->registry.try_get<synmer::component::Decal>(selectedEntity);
         if (!decal || !ImGui::TreeNodeEx("Decal", ImGuiTreeNodeFlags_DefaultOpen))
             return;
         const auto &material = decal->GetMaterial();
@@ -13,26 +13,26 @@ namespace vke_editor
         std::string label = "None";
         if (material)
         {
-            auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetMaterialAssetReadOnly(handle));
+            auto *asset = ShowAssetReadResult(synmer::common::AssetManager::GetMaterialAssetReadOnly(handle));
             label = std::to_string(handle) + "  " + (asset ? asset->name : "Missing material");
         }
         if (ImGui::BeginCombo("Material", label.c_str()))
         {
             if (ImGui::Selectable("None", !material))
                 (void)decal->SetMaterial(nullptr);
-            ShowAssetIterationResult(vke_common::AssetManager::IterateMaterialAsset([&](const vke_common::MaterialAsset &candidate)
+            ShowAssetIterationResult(synmer::common::AssetManager::IterateMaterialAsset([&](const synmer::common::MaterialAsset &candidate)
                                                                                     {
-                if (candidate.shader != vke_common::BUILTIN_VFSHADER_DECAL_ID)
+                if (candidate.shader != synmer::common::BUILTIN_VFSHADER_DECAL_ID)
                     return;
                 const bool selected = candidate.id == handle;
                 const std::string name = std::to_string(candidate.id) + "  " + candidate.name;
                 if (ImGui::Selectable(name.c_str(), selected))
                 {
-                    auto loaded = vke_common::AssetManager::LoadMaterial(candidate.id);
+                    auto loaded = synmer::common::AssetManager::LoadMaterial(candidate.id);
                     if (!loaded)
-                        VKE_LOG_ERROR("Cannot load decal material: {}", loaded.error())
+                        SYNMER_LOG_ERROR("Cannot load decal material: {}", loaded.error())
                     else if (auto result = decal->SetMaterial(*loaded); !result)
-                        VKE_LOG_ERROR("Cannot set decal material: {}", result.error())
+                        SYNMER_LOG_ERROR("Cannot set decal material: {}", result.error())
                 }
                 if (selected)
                     ImGui::SetItemDefaultFocus(); }));

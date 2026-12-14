@@ -65,8 +65,13 @@ def handle_namespace(content: str, now: int, l: int, depth: int) -> int:
     while now < l and content[now] == " ":
         now += 1
     en = now
-    while en < l and is_namechar(content[en]):
-        en += 1
+    while en < l:
+        if is_namechar(content[en]):
+            en += 1
+        elif content.startswith("::", en):
+            en += 2
+        else:
+            break
     name = content[now:en]
 
     if len(namespace_stack) > 1:

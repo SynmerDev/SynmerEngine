@@ -1,9 +1,9 @@
 #include <navigation/navmesh.hpp>
 #include <cmath>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
-    vke_common::Result<void> NavOffMeshLink::Validate() const
+    synmer::common::Result<void> NavOffMeshLink::Validate() const
     {
         if (!id || !std::isfinite(radius) || radius <= 0 || surface.area >= 64)
             return std::unexpected("link requires a nonzero ID, positive finite radius and area in [0, 63]");

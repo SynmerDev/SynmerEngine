@@ -1,7 +1,7 @@
 #include <render/skybox.hpp>
 #include <asset/asset_manager.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     namespace
     {
@@ -9,42 +9,42 @@ namespace vke_render
     }
 
     void SkyboxManager::constructFrameGraph(FrameGraph &frameGraph,
-                                            std::map<std::string, vke_ds::id32_t> &blackboard,
+                                            std::map<std::string, synmer::ds::id32_t> &blackboard,
                                             ResourceNodeIDMap &currentResourceNodeID)
     {
-        vke_ds::id32_t lutTaskID = frameGraph.AllocTaskNode("gen sky lut", RENDER_TASK,
-                                                            std::bind(&SkyboxManager::generateLUT, this,
-                                                                      std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
-        vke_ds::id32_t iblTaskID = frameGraph.AllocTaskNode("gen sky ibl lut", RENDER_TASK,
-                                                            std::bind(&SkyboxManager::generateIBLLUT, this,
-                                                                      std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
+        synmer::ds::id32_t lutTaskID = frameGraph.AllocTaskNode("gen sky lut", RENDER_TASK,
+                                                                std::bind(&SkyboxManager::generateLUT, this,
+                                                                          std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
+        synmer::ds::id32_t iblTaskID = frameGraph.AllocTaskNode("gen sky ibl lut", RENDER_TASK,
+                                                                std::bind(&SkyboxManager::generateIBLLUT, this,
+                                                                          std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
 
         VkImage skyLUTImages[MAX_FRAMES_IN_FLIGHT];
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
             skyLUTImages[i] = skyLUTs[i]->image;
-        vke_ds::id32_t lutResourceID = frameGraph.AddPermanentImageResource("skyLUT", true, skyLUTImages,
-                                                                            VK_IMAGE_ASPECT_COLOR_BIT, skyLUTs[0]->mipLevelCnt, 6, false,
-                                                                            VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                                                                            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        vke_ds::id32_t lutOutResourceNodeID = frameGraph.AllocResourceNode("outSkyLUT", lutResourceID);
+        synmer::ds::id32_t lutResourceID = frameGraph.AddPermanentImageResource("skyLUT", true, skyLUTImages,
+                                                                                VK_IMAGE_ASPECT_COLOR_BIT, skyLUTs[0]->mipLevelCnt, 6, false,
+                                                                                VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                                                                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        synmer::ds::id32_t lutOutResourceNodeID = frameGraph.AllocResourceNode("outSkyLUT", lutResourceID);
 
         VkImage skyIrradianceImages[MAX_FRAMES_IN_FLIGHT];
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
             skyIrradianceImages[i] = skyIrradianceLUTs[i]->image;
-        vke_ds::id32_t irradianceResourceID = frameGraph.AddPermanentImageResource("skyIrradianceLUT", true, skyIrradianceImages,
-                                                                                   VK_IMAGE_ASPECT_COLOR_BIT, skyIrradianceLUTs[0]->mipLevelCnt, 6, false,
-                                                                                   VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                                                                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        vke_ds::id32_t irradianceOutResourceNodeID = frameGraph.AllocResourceNode("outSkyIrradianceLUT", irradianceResourceID);
+        synmer::ds::id32_t irradianceResourceID = frameGraph.AddPermanentImageResource("skyIrradianceLUT", true, skyIrradianceImages,
+                                                                                       VK_IMAGE_ASPECT_COLOR_BIT, skyIrradianceLUTs[0]->mipLevelCnt, 6, false,
+                                                                                       VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                                                                       VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        synmer::ds::id32_t irradianceOutResourceNodeID = frameGraph.AllocResourceNode("outSkyIrradianceLUT", irradianceResourceID);
 
         VkImage skySpecularImages[MAX_FRAMES_IN_FLIGHT];
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
             skySpecularImages[i] = skySpecularLUTs[i]->image;
-        vke_ds::id32_t specularResourceID = frameGraph.AddPermanentImageResource("skySpecularLUT", true, skySpecularImages,
-                                                                                 VK_IMAGE_ASPECT_COLOR_BIT, skySpecularLUTs[0]->mipLevelCnt, 6, false,
-                                                                                 VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                                                                                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        vke_ds::id32_t specularOutResourceNodeID = frameGraph.AllocResourceNode("outSkySpecularLUT", specularResourceID);
+        synmer::ds::id32_t specularResourceID = frameGraph.AddPermanentImageResource("skySpecularLUT", true, skySpecularImages,
+                                                                                     VK_IMAGE_ASPECT_COLOR_BIT, skySpecularLUTs[0]->mipLevelCnt, 6, false,
+                                                                                     VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                                                                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        synmer::ds::id32_t specularOutResourceNodeID = frameGraph.AllocResourceNode("outSkySpecularLUT", specularResourceID);
 
         frameGraph.AddTaskNodeResourceRef(lutTaskID, 0, lutOutResourceNodeID,
                                           VK_ACCESS_SHADER_WRITE_BIT,
@@ -95,16 +95,16 @@ namespace vke_render
             VK_FILTER_LINEAR, VK_FILTER_LINEAR,
             VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, false);
 
-        auto atmosphereLUTShaderResult = vke_common::AssetManager::LoadComputeShaderUnique(vke_common::BUILTIN_COMPUTE_SHADER_ATMOSPHERE_LUT_ID);
-        VKE_FATAL_IF(!atmosphereLUTShaderResult, "{}", atmosphereLUTShaderResult.error())
+        auto atmosphereLUTShaderResult = synmer::common::AssetManager::LoadComputeShaderUnique(synmer::common::BUILTIN_COMPUTE_SHADER_ATMOSPHERE_LUT_ID);
+        SYNMER_FATAL_IF(!atmosphereLUTShaderResult, "{}", atmosphereLUTShaderResult.error())
         std::shared_ptr<ShaderModuleSet> atmosphereLUTShader = std::move(*atmosphereLUTShaderResult);
         atmosphereLUTGenerationPipeline = std::make_unique<ComputePipeline>(std::move(atmosphereLUTShader));
-        auto skyLUTShaderResult = vke_common::AssetManager::LoadComputeShaderUnique(vke_common::BUILTIN_COMPUTE_SHADER_SKYLUT_ID);
-        VKE_FATAL_IF(!skyLUTShaderResult, "{}", skyLUTShaderResult.error())
+        auto skyLUTShaderResult = synmer::common::AssetManager::LoadComputeShaderUnique(synmer::common::BUILTIN_COMPUTE_SHADER_SKYLUT_ID);
+        SYNMER_FATAL_IF(!skyLUTShaderResult, "{}", skyLUTShaderResult.error())
         std::shared_ptr<ShaderModuleSet> skyLUTShader = std::move(*skyLUTShaderResult);
         skyLUTGenerationPipeline = std::make_unique<ComputePipeline>(std::move(skyLUTShader));
-        auto iblLUTShaderResult = vke_common::AssetManager::LoadComputeShaderUnique(vke_common::BUILTIN_COMPUTE_SHADER_IBL_LUT_ID);
-        VKE_FATAL_IF(!iblLUTShaderResult, "{}", iblLUTShaderResult.error())
+        auto iblLUTShaderResult = synmer::common::AssetManager::LoadComputeShaderUnique(synmer::common::BUILTIN_COMPUTE_SHADER_IBL_LUT_ID);
+        SYNMER_FATAL_IF(!iblLUTShaderResult, "{}", iblLUTShaderResult.error())
         std::shared_ptr<ShaderModuleSet> iblLUTShader = std::move(*iblLUTShaderResult);
         iblLUTGenerationPipeline = std::make_unique<ComputePipeline>(std::move(iblLUTShader));
 
@@ -152,27 +152,27 @@ namespace vke_render
         {
             VkWriteDescriptorSet skyDescriptorWrites[5];
             VkDescriptorBufferInfo bufferInfo = atmosphereParamBuffer->GetDescriptorBufferInfo();
-            vke_render::ConstructDescriptorSetWrite(skyDescriptorWrites[0], skyLUTDescriptorSets[i], 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfo);
+            synmer::render::ConstructDescriptorSetWrite(skyDescriptorWrites[0], skyLUTDescriptorSets[i], 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfo);
             VkDescriptorImageInfo transmittanceInfo{transmittanceLUT->textureSampler, transmittanceLUT->textureImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-            vke_render::ConstructDescriptorSetWrite(skyDescriptorWrites[1], skyLUTDescriptorSets[i], 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &transmittanceInfo);
+            synmer::render::ConstructDescriptorSetWrite(skyDescriptorWrites[1], skyLUTDescriptorSets[i], 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &transmittanceInfo);
             VkDescriptorImageInfo scatteringInfo{scatteringLUT->textureSampler, scatteringLUT->textureImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-            vke_render::ConstructDescriptorSetWrite(skyDescriptorWrites[2], skyLUTDescriptorSets[i], 2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &scatteringInfo);
+            synmer::render::ConstructDescriptorSetWrite(skyDescriptorWrites[2], skyLUTDescriptorSets[i], 2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &scatteringInfo);
             VkDescriptorImageInfo skyReadInfo{skyLUTs[i]->sampler, skyLUTs[i]->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-            vke_render::ConstructDescriptorSetWrite(skyDescriptorWrites[3], skyLUTDescriptorSets[i], 3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &skyReadInfo);
+            synmer::render::ConstructDescriptorSetWrite(skyDescriptorWrites[3], skyLUTDescriptorSets[i], 3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &skyReadInfo);
             VkDescriptorImageInfo skyWriteInfo{nullptr, skyLUTs[i]->imageView, VK_IMAGE_LAYOUT_GENERAL};
-            vke_render::ConstructDescriptorSetWrite(skyDescriptorWrites[4], skyLUTDescriptorSets[i], 4, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &skyWriteInfo);
+            synmer::render::ConstructDescriptorSetWrite(skyDescriptorWrites[4], skyLUTDescriptorSets[i], 4, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &skyWriteInfo);
             vkUpdateDescriptorSets(globalLogicalDevice, 5, skyDescriptorWrites, 0, nullptr);
 
             VkWriteDescriptorSet iblDescriptorWrites[3];
             VkDescriptorImageInfo skyViewInfo{skyLUTs[i]->sampler, skyLUTs[i]->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-            vke_render::ConstructDescriptorSetWrite(iblDescriptorWrites[0], skyIBLDescriptorSets[i], 0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &skyViewInfo);
+            synmer::render::ConstructDescriptorSetWrite(iblDescriptorWrites[0], skyIBLDescriptorSets[i], 0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &skyViewInfo);
             VkDescriptorImageInfo irradianceImageInfo{nullptr, skyIrradianceLUTs[i]->imageView, VK_IMAGE_LAYOUT_GENERAL};
-            vke_render::ConstructDescriptorSetWrite(iblDescriptorWrites[1], skyIBLDescriptorSets[i], 1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &irradianceImageInfo);
+            synmer::render::ConstructDescriptorSetWrite(iblDescriptorWrites[1], skyIBLDescriptorSets[i], 1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &irradianceImageInfo);
 
             VkDescriptorImageInfo specularImageInfos[SKY_SPECULAR_MIP_LEVELS];
             for (uint32_t mip = 0; mip < SKY_SPECULAR_MIP_LEVELS; ++mip)
                 specularImageInfos[mip] = {nullptr, skySpecularLUTs[i]->GetMipImageView(mip), VK_IMAGE_LAYOUT_GENERAL};
-            vke_render::ConstructDescriptorSetWrite(iblDescriptorWrites[2], skyIBLDescriptorSets[i], 2, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, specularImageInfos, 0, SKY_SPECULAR_MIP_LEVELS);
+            synmer::render::ConstructDescriptorSetWrite(iblDescriptorWrites[2], skyIBLDescriptorSets[i], 2, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, specularImageInfos, 0, SKY_SPECULAR_MIP_LEVELS);
             vkUpdateDescriptorSets(globalLogicalDevice, 3, iblDescriptorWrites, 0, nullptr);
         }
     }

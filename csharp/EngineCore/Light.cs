@@ -1,6 +1,6 @@
 using System;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     public unsafe abstract class Light
     {

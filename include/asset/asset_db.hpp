@@ -4,7 +4,7 @@
 #include <asset/asset.hpp>
 #include <functional>
 
-namespace vke_common
+namespace synmer::common
 {
 
 #define DB_GET_ASSET_FUNC(tp)                         \
@@ -56,9 +56,9 @@ public:
         virtual Result<void> BulkLoad(const std::filesystem::path &pth) = 0;
         virtual Result<void> SyncAll() = 0;
 
-#define VKE_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) DB_ASSET_OP_FUNCS(tp)
-        VKE_ASSET_TYPES(VKE_DECLARE_ASSET)
-#undef VKE_DECLARE_ASSET
+#define SYNMER_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) DB_ASSET_OP_FUNCS(tp)
+        SYNMER_ASSET_TYPES(SYNMER_DECLARE_ASSET)
+#undef SYNMER_DECLARE_ASSET
 
         std::filesystem::path path;
 

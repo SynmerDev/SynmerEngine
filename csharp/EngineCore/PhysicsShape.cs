@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     public enum PhysicsShapeType
     {

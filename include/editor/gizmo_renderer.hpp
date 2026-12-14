@@ -5,7 +5,7 @@
 #include <render/pipeline.hpp>
 #include <span>
 
-namespace vke_editor
+namespace synmer::editor
 {
     struct GizmoBatch
     {
@@ -17,7 +17,7 @@ namespace vke_editor
     class GizmoRenderer
     {
     public:
-        explicit GizmoRenderer(vke_render::RenderContext *ctx);
+        explicit GizmoRenderer(synmer::render::RenderContext *ctx);
 
         void Render(VkCommandBuffer commandBuffer, uint32_t currentFrame,
                     const glm::mat4 &viewProj, std::span<const glm::vec3> lines,
@@ -30,10 +30,10 @@ namespace vke_editor
             glm::vec4 color;
         };
 
-        vke_render::RenderContext *context;
-        std::shared_ptr<vke_render::ShaderModuleSet> shader;
-        std::unique_ptr<vke_render::GraphicsPipeline> pipeline;
-        std::unique_ptr<vke_render::HostCoherentBuffer> vertexBuffers[vke_render::MAX_FRAMES_IN_FLIGHT];
+        synmer::render::RenderContext *context;
+        std::shared_ptr<synmer::render::ShaderModuleSet> shader;
+        std::unique_ptr<synmer::render::GraphicsPipeline> pipeline;
+        std::unique_ptr<synmer::render::HostCoherentBuffer> vertexBuffers[synmer::render::MAX_FRAMES_IN_FLIGHT];
 
         void createGraphicsPipeline();
     };

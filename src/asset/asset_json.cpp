@@ -1,7 +1,7 @@
 #include <asset/asset.hpp>
 #include <json_validation.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     Result<nlohmann::json> LoadJSON(const std::filesystem::path &path)
     {
@@ -58,9 +58,9 @@ namespace vke_common
         {
         case ASSET_SKELETON:
             if (json.contains("sockets"))
-                if (auto valid = vke_anim::SkeletonSocketData::ValidateList(json["sockets"]); !valid)
+                if (auto valid = synmer::anim::SkeletonSocketData::ValidateList(json["sockets"]); !valid)
                     return valid;
-            return json.contains("ik") ? vke_anim::SkeletonIKDefinition::ValidateList(json["ik"]) : Result<void>{};
+            return json.contains("ik") ? synmer::anim::SkeletonIKDefinition::ValidateList(json["ik"]) : Result<void>{};
         case ASSET_TEXTURE:
         {
             auto settings = Object(json).Unsigneds({"minFilter", "magFilter", "addressMode"}, INT32_MAX).Unsigneds({"usage"}, UINT32_MAX).Booleans({"anisotropy"}).Result();
@@ -78,16 +78,16 @@ namespace vke_common
             auto result = Object(json).Booleans({"hasRootMotion", "isAdditive"}).Result();
             if (!result || !json.contains("events"))
                 return result;
-            return vke_anim::AnimationEventTrack::ValidateJSON(json["events"]);
+            return synmer::anim::AnimationEventTrack::ValidateJSON(json["events"]);
         }
         case ASSET_FONT:
             return Object(json).Unsigneds({"pixelSize", "characterCount", "firstCodepoint"}, UINT32_MAX).Strings({"characters"}).Result();
         case ASSET_PHYSICS_SHAPE:
             if (!json.contains("shape"))
                 return std::unexpected("missing shape");
-            return vke_physics::PhyscisShapeData::ValidateJSON(json["shape"]);
+            return synmer::physics::PhyscisShapeData::ValidateJSON(json["shape"]);
         case ASSET_NAV_AGENT:
-            return vke_navmesh::NavAgentConfig::ValidateJSON(json);
+            return synmer::navmesh::NavAgentConfig::ValidateJSON(json);
         case ASSET_NAV_MESH_TILES:
         {
             auto settings = Object(json).Require({"navMeshId", "agentConfig", "settings"}).Unsigneds({"navMeshId"}, UINT32_MAX).Unsigneds({"agentConfig"}).Result();
@@ -97,7 +97,7 @@ namespace vke_common
                 return std::unexpected("navmesh assets require an agent config");
             if (PathFromUTF8(json["path"].get<std::string>()).extension() != ".navmesh")
                 return std::unexpected("navmesh assets require .navmesh");
-            return vke_navmesh::NavMeshBuildSettings::ValidateJSON(json["settings"]);
+            return synmer::navmesh::NavMeshBuildSettings::ValidateJSON(json["settings"]);
         }
         case ASSET_MATERIAL:
             break;

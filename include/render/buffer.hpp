@@ -5,10 +5,10 @@
 #include <render/vulkan_resource_manager.hpp>
 #include <ds/mem_with_len.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     template <size_t Alignment = alignof(std::max_align_t)>
-    using CPUBuffer = vke_ds::Memory<Alignment>;
+    using CPUBuffer = synmer::ds::Memory<Alignment>;
 
     class Buffer
     {
@@ -26,7 +26,7 @@ namespace vke_render
             : bufferSize(size), usage(usage),
               vmaFlags(vmaFlags), vmaUsage(vmaUsage), buffer(nullptr), vmaAllocation(nullptr), vmaAllocationInfo{}
         {
-            vke_render::VulkanResourceManager::CreateBuffer(
+            synmer::render::VulkanResourceManager::CreateBuffer(
                 size, usage, vmaFlags, vmaUsage,
                 &buffer, &vmaAllocation, &vmaAllocationInfo);
         }
@@ -111,8 +111,8 @@ namespace vke_render
         {
             HostCoherentBuffer stagingBuffer(size, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true);
             VulkanResourceManager::CopyBuffer(buffer, stagingBuffer.buffer, size, srcOffset, 0);
-            VKE_VK_CHECK(vmaInvalidateAllocation(RenderEnvironment::GetInstance()->vmaAllocator,
-                                                 stagingBuffer.vmaAllocation, 0, size),
+            SYNMER_VK_CHECK(vmaInvalidateAllocation(RenderEnvironment::GetInstance()->vmaAllocator,
+                                                    stagingBuffer.vmaAllocation, 0, size),
                          "Failed to invalidate buffer readback!")
             memcpy(dst, (char *)stagingBuffer.data, size);
         }

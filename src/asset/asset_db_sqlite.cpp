@@ -6,7 +6,7 @@
 #include <vector>
 #include <string>
 
-namespace vke_common
+namespace synmer::common
 {
     namespace
     {
@@ -35,9 +35,9 @@ namespace vke_common
 
     void AssetDBSQLite::clearCaches()
     {
-#define VKE_CLEAR_CACHE(numericId, typeId, tp, label, cache, suffix, table, loader, field) clearAssetCache(cache);
-        VKE_ASSET_TYPES(VKE_CLEAR_CACHE)
-#undef VKE_CLEAR_CACHE
+#define SYNMER_CLEAR_CACHE(numericId, typeId, tp, label, cache, suffix, table, loader, field) clearAssetCache(cache);
+        SYNMER_ASSET_TYPES(SYNMER_CLEAR_CACHE)
+#undef SYNMER_CLEAR_CACHE
     }
 
     AssetDBSQLite::~AssetDBSQLite()
@@ -51,9 +51,9 @@ namespace vke_common
     }
 
     static const char *TABLE_NAMES[] = {
-#define VKE_TABLE_NAME(numericId, typeId, tp, label, cache, suffix, table, loader, field) table,
-        VKE_ASSET_TYPES(VKE_TABLE_NAME)
-#undef VKE_TABLE_NAME
+#define SYNMER_TABLE_NAME(numericId, typeId, tp, label, cache, suffix, table, loader, field) table,
+        SYNMER_ASSET_TYPES(SYNMER_TABLE_NAME)
+#undef SYNMER_TABLE_NAME
     };
 
     Result<void> AssetDBSQLite::execSQL(const std::string &sql)
@@ -176,13 +176,13 @@ namespace vke_common
         for (auto &id : ids)
             id = stID;
 
-#define VKE_CLEAR_CHANGES(numericId, typeId, tp, label, cache, suffix, table, loader, field) dirty##suffix.clear();
-        VKE_ASSET_TYPES(VKE_CLEAR_CHANGES)
-#undef VKE_CLEAR_CHANGES
+#define SYNMER_CLEAR_CHANGES(numericId, typeId, tp, label, cache, suffix, table, loader, field) dirty##suffix.clear();
+        SYNMER_ASSET_TYPES(SYNMER_CLEAR_CHANGES)
+#undef SYNMER_CLEAR_CHANGES
 
-#define VKE_CLEAR_CHANGES(numericId, typeId, tp, label, cache, suffix, table, loader, field) deleted##suffix.clear();
-        VKE_ASSET_TYPES(VKE_CLEAR_CHANGES)
-#undef VKE_CLEAR_CHANGES
+#define SYNMER_CLEAR_CHANGES(numericId, typeId, tp, label, cache, suffix, table, loader, field) deleted##suffix.clear();
+        SYNMER_ASSET_TYPES(SYNMER_CLEAR_CHANGES)
+#undef SYNMER_CLEAR_CHANGES
         return {};
     }
 
@@ -214,9 +214,9 @@ namespace vke_common
             const AssetHandle id = asset["id"].get<AssetHandle>();
             switch (type)
             {
-#define VKE_IMPORT_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) CACHE_IMPORTED_ASSET(typeId, tp, cache, dirty##suffix, deleted##suffix)
-                VKE_ASSET_TYPES(VKE_IMPORT_ASSET)
-#undef VKE_IMPORT_ASSET
+#define SYNMER_IMPORT_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) CACHE_IMPORTED_ASSET(typeId, tp, cache, dirty##suffix, deleted##suffix)
+                SYNMER_ASSET_TYPES(SYNMER_IMPORT_ASSET)
+#undef SYNMER_IMPORT_ASSET
             }
             ids[type] = std::max(ids[type], id + 1);
         }
@@ -229,21 +229,21 @@ namespace vke_common
     {
         if (auto result = execSQL("BEGIN IMMEDIATE"); !result)
             return result;
-#define VKE_FLUSH_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) \
-    if (auto result = flushChanges(table, cache, dirty##suffix, deleted##suffix); !result) \
+#define SYNMER_FLUSH_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) \
+    if (auto result = flushChanges(table, cache, dirty##suffix, deleted##suffix); !result)    \
         return rollback(result.error());
-        VKE_ASSET_TYPES(VKE_FLUSH_ASSET)
-#undef VKE_FLUSH_ASSET
+        SYNMER_ASSET_TYPES(SYNMER_FLUSH_ASSET)
+#undef SYNMER_FLUSH_ASSET
         if (auto result = execSQL("COMMIT"); !result)
             return rollback(result.error());
 
-#define VKE_CLEAR_CHANGES(numericId, typeId, tp, label, cache, suffix, table, loader, field) dirty##suffix.clear();
-        VKE_ASSET_TYPES(VKE_CLEAR_CHANGES)
-#undef VKE_CLEAR_CHANGES
+#define SYNMER_CLEAR_CHANGES(numericId, typeId, tp, label, cache, suffix, table, loader, field) dirty##suffix.clear();
+        SYNMER_ASSET_TYPES(SYNMER_CLEAR_CHANGES)
+#undef SYNMER_CLEAR_CHANGES
 
-#define VKE_CLEAR_CHANGES(numericId, typeId, tp, label, cache, suffix, table, loader, field) deleted##suffix.clear();
-        VKE_ASSET_TYPES(VKE_CLEAR_CHANGES)
-#undef VKE_CLEAR_CHANGES
+#define SYNMER_CLEAR_CHANGES(numericId, typeId, tp, label, cache, suffix, table, loader, field) deleted##suffix.clear();
+        SYNMER_ASSET_TYPES(SYNMER_CLEAR_CHANGES)
+#undef SYNMER_CLEAR_CHANGES
         return {};
     }
 
@@ -331,16 +331,16 @@ namespace vke_common
         return {};
     }
 
-#define VKE_INSTANTIATE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) template Result<bool> AssetDBSQLite::loadAssetFromDB<tp>(const std::string &, AssetHandle, tp &);
-    VKE_ASSET_TYPES(VKE_INSTANTIATE_ASSET)
-#undef VKE_INSTANTIATE_ASSET
+#define SYNMER_INSTANTIATE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) template Result<bool> AssetDBSQLite::loadAssetFromDB<tp>(const std::string &, AssetHandle, tp &);
+    SYNMER_ASSET_TYPES(SYNMER_INSTANTIATE_ASSET)
+#undef SYNMER_INSTANTIATE_ASSET
 
-#define VKE_INSTANTIATE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<tp>(const std::string &, std::map<AssetHandle, tp> &, const std::set<AssetHandle> &);
-    VKE_ASSET_TYPES(VKE_INSTANTIATE_ASSET)
-#undef VKE_INSTANTIATE_ASSET
+#define SYNMER_INSTANTIATE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<tp>(const std::string &, std::map<AssetHandle, tp> &, const std::set<AssetHandle> &);
+    SYNMER_ASSET_TYPES(SYNMER_INSTANTIATE_ASSET)
+#undef SYNMER_INSTANTIATE_ASSET
 
-#define VKE_INSTANTIATE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) template Result<void> AssetDBSQLite::flushChanges<tp>(const std::string &, std::map<AssetHandle, tp> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
-    VKE_ASSET_TYPES(VKE_INSTANTIATE_ASSET)
-#undef VKE_INSTANTIATE_ASSET
+#define SYNMER_INSTANTIATE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) template Result<void> AssetDBSQLite::flushChanges<tp>(const std::string &, std::map<AssetHandle, tp> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
+    SYNMER_ASSET_TYPES(SYNMER_INSTANTIATE_ASSET)
+#undef SYNMER_INSTANTIATE_ASSET
 
 }

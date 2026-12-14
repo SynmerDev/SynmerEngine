@@ -20,7 +20,7 @@
 #include <map>
 #include <vector>
 
-namespace vke_editor
+namespace synmer::editor
 {
     class Editor
     {
@@ -36,19 +36,19 @@ namespace vke_editor
         int transformTool = 0;
         bool localGizmo = true;
         entt::entity gizmoEntity = entt::null;
-        vke_common::TransformData gizmoStart;
+        synmer::common::TransformData gizmoStart;
         glm::mat4 gizmoMatrix{1.0f};
         float fixedUpdateAccumulator;
-        std::optional<vke_common::SceneData> editSnapshot;
+        std::optional<synmer::common::SceneData> editSnapshot;
         bool toggleRunRequested = false;
         bool projectSettingsOpen = false;
-        vke_common::SceneManager *sceneManager;
+        synmer::common::SceneManager *sceneManager;
         entt::entity selectedEntity;
-        vke_common::AssetType selectedAssetType;
-        vke_common::AssetHandle selectedAsset;
-        std::map<vke_common::AssetHandle, VkDescriptorSet> texturePreviewDescriptorSets;
-        std::map<vke_common::AssetHandle, std::string> texturePreviewErrors;
-        std::map<vke_common::AssetHandle, std::string> navMeshErrors;
+        synmer::common::AssetType selectedAssetType;
+        synmer::common::AssetHandle selectedAsset;
+        std::map<synmer::common::AssetHandle, VkDescriptorSet> texturePreviewDescriptorSets;
+        std::map<synmer::common::AssetHandle, std::string> texturePreviewErrors;
+        std::map<synmer::common::AssetHandle, std::string> navMeshErrors;
         AssetBrowserMode assetBrowserMode;
         AssetTreeNode assetDirectoryTree;
 
@@ -61,8 +61,8 @@ namespace vke_editor
                             const EditorConfig &editorConfig,
                             uint32_t sceneViewportWidth,
                             uint32_t sceneViewportHeight,
-                            std::vector<vke_render::PassType> &passes,
-                            std::vector<std::unique_ptr<vke_render::RenderPassBase>> &customPasses);
+                            std::vector<synmer::render::PassType> &passes,
+                            std::vector<std::unique_ptr<synmer::render::RenderPassBase>> &customPasses);
 
         static void Shutdown();
         static void WaitIdle();
@@ -72,11 +72,11 @@ namespace vke_editor
         bool Update();
 
     private:
-        vke_common::Result<void> startRun();
-        vke_common::Result<void> stopRun();
+        synmer::common::Result<void> startRun();
+        synmer::common::Result<void> stopRun();
 
-        void drawGUI(vke_ui::UIPointerInput &pointer);
-        void drawSceneViewport(vke_ui::UIPointerInput &pointer);
+        void drawGUI(synmer::ui::UIPointerInput &pointer);
+        void drawSceneViewport(synmer::ui::UIPointerInput &pointer);
         void drawSceneToolbar();
         entt::entity drawSceneIcons(glm::vec2 origin, glm::vec2 size);
         bool drawSceneTools(glm::vec2 origin, glm::vec2 size, bool hovered);
@@ -94,8 +94,8 @@ namespace vke_editor
         void drawSkeletonAnimatorComponent();
         void drawSocketAttachmentComponent();
         void drawRigidBodyComponent();
-        std::shared_ptr<vke_physics::PhyscisShape> drawPhysicsShapeAssetPicker(
-            const std::shared_ptr<vke_physics::PhyscisShape> &current);
+        std::shared_ptr<synmer::physics::PhyscisShape> drawPhysicsShapeAssetPicker(
+            const std::shared_ptr<synmer::physics::PhyscisShape> &current);
         void drawJointComponent();
         void drawSensorComponent();
         void drawCanvasComponent();
@@ -112,24 +112,24 @@ namespace vke_editor
         void showComponentMenu();
         void showAssets();
         void showLog();
-        void showAssetsByType(vke_common::AssetManager *assetManager);
-        void showAssetsByDirectory(vke_common::AssetManager *assetManager);
-        vke_common::Result<void> rebuildAssetDirectoryTree(vke_common::AssetManager *assetManager);
+        void showAssetsByType(synmer::common::AssetManager *assetManager);
+        void showAssetsByDirectory(synmer::common::AssetManager *assetManager);
+        synmer::common::Result<void> rebuildAssetDirectoryTree(synmer::common::AssetManager *assetManager);
         void drawAssetDirectoryNode(const AssetTreeNode &node);
         void drawAssetEntry(const AssetTreeEntry &entry);
-        void selectAsset(vke_common::AssetType assetType, vke_common::AssetHandle asset);
+        void selectAsset(synmer::common::AssetType assetType, synmer::common::AssetHandle asset);
         void clearSelectedAsset();
         void disposeTexturePreviewDescriptorSets();
         void showSelectedTextureInspector();
-        std::shared_ptr<vke_render::Texture2D> loadTexturePreview(vke_common::AssetHandle textureAsset);
-        VkDescriptorSet getTexturePreviewDescriptorSet(const vke_render::Texture2D &texture);
-        void drawTexturePreview(vke_common::AssetHandle textureAsset, float maxSize);
+        std::shared_ptr<synmer::render::Texture2D> loadTexturePreview(synmer::common::AssetHandle textureAsset);
+        VkDescriptorSet getTexturePreviewDescriptorSet(const synmer::render::Texture2D &texture);
+        void drawTexturePreview(synmer::common::AssetHandle textureAsset, float maxSize);
         void showSelectedMaterialInspector();
         void showSelectedAssetInspector();
         void createEmptyObject();
         void ensureSelectedEntityValid();
         void showAssetImportDialog();
-        void openAssetImport(vke_common::AssetType type);
+        void openAssetImport(synmer::common::AssetType type);
     };
 }
 

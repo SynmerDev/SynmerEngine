@@ -12,8 +12,8 @@
 #include <cstring>
 
 bool checkScene(const tinygltf::Model &model, const tinygltf::Scene &scene);
-vke_common::Result<void> processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, const std::string &opth, uint32_t lodLevels);
-vke_common::Result<void> processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, nlohmann::json &assetLUT, nlohmann::json &textureIndices, const std::filesystem::path &odir);
+synmer::common::Result<void> processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, const std::string &opth, uint32_t lodLevels);
+synmer::common::Result<void> processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, nlohmann::json &assetLUT, nlohmann::json &textureIndices, const std::filesystem::path &odir);
 
 uint32_t maxMeshID = 2047;
 uint32_t maxTextureID = 2047;
@@ -21,7 +21,7 @@ uint32_t maxMaterialID = 2047;
 
 std::string gltfName;
 
-vke_common::Result<nlohmann::json> loadJSON(const std::filesystem::path &pth)
+synmer::common::Result<nlohmann::json> loadJSON(const std::filesystem::path &pth)
 {
     nlohmann::json ret;
     std::ifstream ifs(pth, std::ios::in);
@@ -34,7 +34,7 @@ vke_common::Result<nlohmann::json> loadJSON(const std::filesystem::path &pth)
     return ret;
 }
 
-vke_common::Result<void> saveJSON(const std::filesystem::path &pth, const nlohmann::json &json)
+synmer::common::Result<void> saveJSON(const std::filesystem::path &pth, const nlohmann::json &json)
 {
     std::ofstream ofs(pth, std::ios::out);
     ofs << json;
@@ -47,7 +47,7 @@ vke_common::Result<void> saveJSON(const std::filesystem::path &pth, const nlohma
 int main(int argc, char **argv)
 {
     bool meshOnly = false;
-    uint32_t lodLevels = vke_tools::DEFAULT_MESH_LOD_LEVELS;
+    uint32_t lodLevels = synmer::tools::DEFAULT_MESH_LOD_LEVELS;
     std::vector<const char *> scenePaths;
     for (int i = 3; i < argc; ++i)
     {
@@ -56,17 +56,17 @@ int main(int argc, char **argv)
             meshOnly = true;
         else if (option == "--lod-levels")
         {
-            const auto value = i + 1 < argc ? vke_tools::ParseMeshLodLevels(std::string_view(argv[++i])) : std::nullopt;
+            const auto value = i + 1 < argc ? synmer::tools::ParseMeshLodLevels(std::string_view(argv[++i])) : std::nullopt;
             if (!value)
             {
-                VKE_LOG_ERROR("--lod-levels requires an integer from 1 to 4, including LOD0")
+                SYNMER_LOG_ERROR("--lod-levels requires an integer from 1 to 4, including LOD0")
                 return -1;
             }
             lodLevels = *value;
         }
         else if (option.starts_with("--"))
         {
-            VKE_LOG_ERROR("Unknown option: {}", option)
+            SYNMER_LOG_ERROR("Unknown option: {}", option)
             return -1;
         }
         else
@@ -74,7 +74,7 @@ int main(int argc, char **argv)
     }
     if (argc < 3 || (meshOnly ? !scenePaths.empty() : scenePaths.size() != 2))
     {
-        VKE_LOG_ERROR("Usage: gltf_conv <input.glb> <output_dir> <scene.json> <assets.json> [--lod-levels 1..4]\n"
+        SYNMER_LOG_ERROR("Usage: gltf_conv <input.glb> <output_dir> <scene.json> <assets.json> [--lod-levels 1..4]\n"
                       "       gltf_conv <input.glb> <output_dir> --mesh-only [--lod-levels 1..4]\n"
                       "LOD levels include LOD0; default: 1; 1 disables simplification")
         return -1;
@@ -86,7 +86,7 @@ int main(int argc, char **argv)
     opth += std::string(".mesh");
     gltfName = pth.stem().string();
 
-    VKE_LOG_INFO("PTH {} ODIR {}", pth.string(), odir.string())
+    SYNMER_LOG_INFO("PTH {} ODIR {}", pth.string(), odir.string())
 
     tinygltf::Model model;
     tinygltf::TinyGLTF loader;
@@ -94,17 +94,17 @@ int main(int argc, char **argv)
     std::string warn;
     if (!loader.LoadBinaryFromFile(&model, &err, &warn, pth.string().c_str()) || model.scenes.empty())
     {
-        VKE_LOG_ERROR("Cannot load GLTF: {}", err)
+        SYNMER_LOG_ERROR("Cannot load GLTF: {}", err)
         return EXIT_FAILURE;
     }
 
-    VKE_FATAL_IF(!checkScene(model, model.scenes[0]), "Invalid gltf format!")
-    VKE_LOG_INFO("GLTF CHECK OK")
+    SYNMER_FATAL_IF(!checkScene(model, model.scenes[0]), "Invalid gltf format!")
+    SYNMER_LOG_INFO("GLTF CHECK OK")
 
     const tinygltf::Node &node = model.nodes[model.scenes[0].nodes[0]]; // TODO load scene
     if (auto result = processMeshNode(model, node, opth.string(), lodLevels); !result)
     {
-        VKE_LOG_ERROR("{}", result.error())
+        SYNMER_LOG_ERROR("{}", result.error())
         return EXIT_FAILURE;
     }
     if (meshOnly)
@@ -117,7 +117,7 @@ int main(int argc, char **argv)
     auto loadedAssets = loadJSON(assetPth);
     if (!loadedScene || !loadedAssets)
     {
-        VKE_LOG_ERROR("{}", !loadedScene ? loadedScene.error() : loadedAssets.error())
+        SYNMER_LOG_ERROR("{}", !loadedScene ? loadedScene.error() : loadedAssets.error())
         return EXIT_FAILURE;
     }
     auto scene = std::move(*loadedScene);
@@ -149,7 +149,7 @@ int main(int argc, char **argv)
 
     if (auto result = processMaterial(model, node, assetLUT, textureIndices, odir); !result)
     {
-        VKE_LOG_ERROR("{}", result.error())
+        SYNMER_LOG_ERROR("{}", result.error())
         return EXIT_FAILURE;
     }
 
@@ -172,12 +172,12 @@ int main(int argc, char **argv)
 
     if (auto result = saveJSON(assetPth, assetLUT); !result)
     {
-        VKE_LOG_ERROR("{}", result.error())
+        SYNMER_LOG_ERROR("{}", result.error())
         return EXIT_FAILURE;
     }
     if (auto result = saveJSON(scenePth, scene); !result)
     {
-        VKE_LOG_ERROR("{}", result.error())
+        SYNMER_LOG_ERROR("{}", result.error())
         return EXIT_FAILURE;
     }
     return 0;
@@ -191,7 +191,7 @@ bool checkAttribute(const std::string &&name,
     auto it = prim.attributes.find(name);
     if (it == prim.attributes.end())
         return true;
-    VKE_LOG_INFO("CHECK ATTR {}", name)
+    SYNMER_LOG_INFO("CHECK ATTR {}", name)
     const tinygltf::Accessor &accessor = model.accessors[it->second];
     if (accessor.type != type || accessor.componentType != ctype)
         return false;
@@ -236,7 +236,7 @@ bool checkMesh(const tinygltf::Model &model, const tinygltf::Node &node)
 bool checkSkin(const tinygltf::Model &model, const int meshID)
 {
     auto &mesh = model.meshes[meshID];
-    VKE_LOG_INFO("CHECK SKIN {} NAME {} PRIM_CNT {}", meshID, mesh.name, mesh.primitives.size())
+    SYNMER_LOG_INFO("CHECK SKIN {} NAME {} PRIM_CNT {}", meshID, mesh.name, mesh.primitives.size())
     for (auto &prim : mesh.primitives)
     {
         if (prim.attributes.size() == 0)
@@ -270,7 +270,7 @@ bool checkSkinNode(const tinygltf::Model &model, const int nodeID, std::unordere
 {
     visited.insert(nodeID);
     const tinygltf::Node &node = model.nodes[nodeID];
-    VKE_LOG_INFO("CHECK SKIN_NODE ID {} NAME {} MESH {}", nodeID, node.name, node.mesh)
+    SYNMER_LOG_INFO("CHECK SKIN_NODE ID {} NAME {} MESH {}", nodeID, node.name, node.mesh)
     if (node.mesh == -1 || !checkSkin(model, node.mesh))
         return false;
     auto &skin = model.skins[node.skin];
@@ -283,7 +283,7 @@ bool checkNode(const tinygltf::Model &model, const int nodeID, std::unordered_se
 {
     visited.insert(nodeID);
     const tinygltf::Node &node = model.nodes[nodeID];
-    VKE_LOG_INFO("CHECK NODE ID {} NAME {} MESH {} CHILDREN CNT {}", nodeID, node.name, node.mesh, node.children.size())
+    SYNMER_LOG_INFO("CHECK NODE ID {} NAME {} MESH {} CHILDREN CNT {}", nodeID, node.name, node.mesh, node.children.size())
     if (node.mesh == -1)
     {
         if (node.children.size() == 2 && model.nodes[node.children[0]].skin != -1 && !checkSkinNode(model, node.children[0], visited))
@@ -303,7 +303,7 @@ bool checkNode(const tinygltf::Model &model, const int nodeID, std::unordered_se
 
 bool checkScene(const tinygltf::Model &model, const tinygltf::Scene &scene)
 {
-    VKE_LOG_INFO("CHECK SCENE {} NODE CNT {}", scene.name, scene.nodes.size())
+    SYNMER_LOG_INFO("CHECK SCENE {} NODE CNT {}", scene.name, scene.nodes.size())
     std::unordered_set<int> visited;
     for (int nodeID : scene.nodes)
         if (visited.find(nodeID) == visited.end() && !checkNode(model, nodeID, visited))
@@ -311,10 +311,10 @@ bool checkScene(const tinygltf::Model &model, const tinygltf::Scene &scene)
     return true;
 }
 
-vke_common::Result<void> processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, nlohmann::json &assetLUT, nlohmann::json &textureIndices, const std::filesystem::path &odir)
+synmer::common::Result<void> processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, nlohmann::json &assetLUT, nlohmann::json &textureIndices, const std::filesystem::path &odir)
 {
     std::unordered_set<int> materialSet;
-    using vke_tools::TexturePurpose;
+    using synmer::tools::TexturePurpose;
     std::map<std::pair<int, TexturePurpose>, uint32_t> textureMap;
     auto &mesh = model.meshes[node.mesh];
     for (auto &prim : mesh.primitives)
@@ -345,14 +345,14 @@ vke_common::Result<void> processMaterial(const tinygltf::Model &model, const tin
         const auto &image = model.images[model.textures[texID].source];
         const auto oTexPath = odir / (gltfName + "_texture_" + std::to_string(texID) + "_" +
                                       std::to_string(static_cast<int>(purpose)) + ".texture");
-        auto source = vke_tools::DecodeTextureSource(image.image, image.width, image.height, image.component, image.bits);
+        auto source = synmer::tools::DecodeTextureSource(image.image, image.width, image.height, image.component, image.bits);
         if (!source)
             return std::unexpected(source.error());
-        auto metadata = vke_tools::WriteTexture(std::move(*source), oTexPath, {purpose});
+        auto metadata = synmer::tools::WriteTexture(std::move(*source), oTexPath, {purpose});
         if (!metadata)
             return std::unexpected(metadata.error());
         auto record = nlohmann::json::object();
-        record.update({{"type", 0}, {"id", ++maxTextureID}, {"name", gltfName + "_Tex_" + std::to_string(maxTextureID)}, {"path", vke_common::PathToUTF8(oTexPath)}});
+        record.update({{"type", 0}, {"id", ++maxTextureID}, {"name", gltfName + "_Tex_" + std::to_string(maxTextureID)}, {"path", synmer::common::PathToUTF8(oTexPath)}});
         assetLUT.push_back(std::move(record));
         texArr.push_back(maxTextureID);
     }
@@ -388,7 +388,7 @@ vke_common::Result<void> processMaterial(const tinygltf::Model &model, const tin
 template <typename T, size_t OSTRIDE>
 void copyGLTFBuffer(const tinygltf::Model &model,
                     const uint32_t accessorIdx,
-                    vke_render::CPUBuffer<> &obuffer,
+                    synmer::render::CPUBuffer<> &obuffer,
                     const size_t offset)
 {
     auto &accessor = model.accessors[accessorIdx];
@@ -415,28 +415,28 @@ void copyGLTFBuffer(const tinygltf::Model &model,
 void copyAttribute(const tinygltf::Model &model,
                    const tinygltf::Primitive &prim,
                    const std::string &&name,
-                   vke_render::CPUBuffer<> &obuffer,
+                   synmer::render::CPUBuffer<> &obuffer,
                    const size_t offset)
 {
-    VKE_LOG_INFO("CPOY ATTR {}", name)
+    SYNMER_LOG_INFO("CPOY ATTR {}", name)
     auto it = prim.attributes.find(name);
     if (it != prim.attributes.end())
-        copyGLTFBuffer<float, sizeof(vke_render::Vertex)>(model, it->second, obuffer, offset);
+        copyGLTFBuffer<float, sizeof(synmer::render::Vertex)>(model, it->second, obuffer, offset);
 }
 
-vke_common::Result<void> processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, const std::string &opth, uint32_t lodLevels)
+synmer::common::Result<void> processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, const std::string &opth, uint32_t lodLevels)
 {
     auto &mesh = model.meshes[node.mesh];
     size_t vertexSumSize = 0, indexSumSize = 0;
-    std::vector<vke_render::MeshInfo> meshInfos(mesh.primitives.size());
+    std::vector<synmer::render::MeshInfo> meshInfos(mesh.primitives.size());
     std::map<uint32_t, uint32_t> indexFirstPrim;
     int i = 0;
     for (auto &prim : mesh.primitives)
     {
-        vke_render::MeshInfo &meshInfo = meshInfos[i];
+        synmer::render::MeshInfo &meshInfo = meshInfos[i];
         meshInfo.vertexOffset = vertexSumSize;
         meshInfo.vertexCnt = model.accessors[prim.attributes.begin()->second].count;
-        meshInfo.vertexSize = sizeof(vke_render::Vertex) * meshInfo.vertexCnt;
+        meshInfo.vertexSize = sizeof(synmer::render::Vertex) * meshInfo.vertexCnt;
         vertexSumSize += meshInfo.vertexSize;
 
         auto it = indexFirstPrim.find(prim.indices);
@@ -452,45 +452,45 @@ vke_common::Result<void> processMeshNode(const tinygltf::Model &model, const tin
         }
         else
         {
-            vke_render::MeshInfo &prevInfo = meshInfos[it->second];
+            synmer::render::MeshInfo &prevInfo = meshInfos[it->second];
             meshInfo.indexOffset = prevInfo.indexOffset;
             meshInfo.indexSize = prevInfo.indexSize;
             meshInfo.indexCnt = prevInfo.indexCnt;
         }
 
-        VKE_LOG_INFO("VOFF {} VSIZ {} IOFF {} ISIZ {}", meshInfo.vertexOffset, meshInfo.vertexSize, meshInfo.indexOffset, meshInfo.indexSize)
+        SYNMER_LOG_INFO("VOFF {} VSIZ {} IOFF {} ISIZ {}", meshInfo.vertexOffset, meshInfo.vertexSize, meshInfo.indexOffset, meshInfo.indexSize)
         ++i;
     }
 
-    vke_render::CPUBuffer<> vertices(vertexSumSize);
-    vke_render::CPUBuffer<> indices(indexSumSize);
+    synmer::render::CPUBuffer<> vertices(vertexSumSize);
+    synmer::render::CPUBuffer<> indices(indexSumSize);
     // Optional attributes absent from the source retain zero values.
     std::memset(vertices.data, 0, vertices.size);
 
     i = 0;
     for (auto &prim : mesh.primitives)
     {
-        VKE_LOG_INFO("DO COPY {}", i)
-        vke_render::MeshInfo &meshInfo = meshInfos[i++];
+        SYNMER_LOG_INFO("DO COPY {}", i)
+        synmer::render::MeshInfo &meshInfo = meshInfos[i++];
         copyAttribute(model, prim, "POSITION", vertices, meshInfo.vertexOffset);
         copyAttribute(model, prim, "NORMAL", vertices, meshInfo.vertexOffset + 3 * sizeof(float));
         copyAttribute(model, prim, "TANGENT", vertices, meshInfo.vertexOffset + 6 * sizeof(float));
         copyAttribute(model, prim, "TEXCOORD_0", vertices, meshInfo.vertexOffset + 10 * sizeof(float));
         if (i > 1 && meshInfo.indexOffset < meshInfos[i - 2].indexOffset)
             continue;
-        VKE_LOG_INFO("COPY INDEX0 {}", meshInfo.indexOffset)
+        SYNMER_LOG_INFO("COPY INDEX0 {}", meshInfo.indexOffset)
         if (meshInfo.indexSize / meshInfo.indexCnt == 2)
             copyGLTFBuffer<unsigned short, sizeof(unsigned short)>(model, prim.indices, indices, meshInfo.indexOffset);
         else
             copyGLTFBuffer<unsigned int, sizeof(unsigned int)>(model, prim.indices, indices, meshInfo.indexOffset);
-        VKE_LOG_INFO("COPY INDEX1 {}", meshInfo.indexOffset)
+        SYNMER_LOG_INFO("COPY INDEX1 {}", meshInfo.indexOffset)
     }
 
     for (auto &info : meshInfos)
-        VKE_LOG_INFO("VO {} VS {} IO {} IS {} IC {}", info.vertexOffset, info.vertexSize, info.indexOffset, info.indexSize, info.indexCnt)
+        SYNMER_LOG_INFO("VO {} VS {} IO {} IS {} IC {}", info.vertexOffset, info.vertexSize, info.indexOffset, info.indexSize, info.indexCnt)
 
     std::ofstream outFile(opth, std::ios::binary);
-    auto result = vke_tools::WriteMeshWithLods(outFile, meshInfos, {vertices.data, vertices.size}, {indices.data, indices.size}, lodLevels);
+    auto result = synmer::tools::WriteMeshWithLods(outFile, meshInfos, {vertices.data, vertices.size}, {indices.data, indices.size}, lodLevels);
     outFile.close();
     if (!result)
         return result;

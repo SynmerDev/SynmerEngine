@@ -12,12 +12,12 @@
 #include <memory>
 #include <math/glm_jolt.hpp>
 
-namespace vke_component
+namespace synmer::component
 {
     struct CharacterControllerData
     {
-        vke_common::AssetRef<vke_physics::PhyscisShape> shape{vke_common::BUILTIN_PHYSICS_SHAPE_CAPSULE_ID};
-        JPH::ObjectLayer layer = vke_physics::DefaultObjectLayers::MOVING;
+        synmer::common::AssetRef<synmer::physics::PhyscisShape> shape{synmer::common::BUILTIN_PHYSICS_SHAPE_CAPSULE_ID};
+        JPH::ObjectLayer layer = synmer::physics::DefaultObjectLayers::MOVING;
         float mass = 70.0f;
         float maxStrength = 100.0f;
         float maxSlopeAngleRadians = glm::radians(50.0f);
@@ -25,13 +25,13 @@ namespace vke_component
         float characterPadding = 0.02f;
         bool createInnerBody = true;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             return Object(json).Require({"shape"}).Unsigneds({"shape"}).Unsigneds({"layer"}, UINT32_MAX).Numbers({"mass", "maxStrength", "maxSlopeAngle", "predictiveContactDistance", "characterPadding"}).Booleans({"createInnerBody"}).Result();
         }
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             if (!std::isfinite(mass) || mass <= 0 || !std::isfinite(maxStrength) || maxStrength < 0 ||
                 !std::isfinite(maxSlopeAngleRadians) || maxSlopeAngleRadians < 0 || maxSlopeAngleRadians > glm::half_pi<float>() ||
@@ -43,8 +43,8 @@ namespace vke_component
 
         CharacterControllerData() = default;
         CharacterControllerData(const nlohmann::json &json)
-            : shape(json["shape"].get<vke_common::AssetHandle>()),
-              layer(json.value("layer", vke_physics::DefaultObjectLayers::MOVING))
+            : shape(json["shape"].get<synmer::common::AssetHandle>()),
+              layer(json.value("layer", synmer::physics::DefaultObjectLayers::MOVING))
         {
             mass = json.value("mass", mass);
             maxStrength = json.value("maxStrength", maxStrength);
@@ -55,27 +55,27 @@ namespace vke_component
             characterPadding = json.value("characterPadding", characterPadding);
             createInnerBody = json.value("createInnerBody", true);
         }
-        vke_common::Result<void> ValidateAssets() const
+        synmer::common::Result<void> ValidateAssets() const
         {
-            return shape.Get() ? vke_common::Result<void>{} : vke_common::AssetManager::ValidatePhysicsShape(shape.Handle());
+            return shape.Get() ? synmer::common::Result<void>{} : synmer::common::AssetManager::ValidatePhysicsShape(shape.Handle());
         }
-        void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
+        void ConstructAssetLoadBatch(synmer::common::LoadBatch &batch) const
         {
             if (!shape.Get())
-                batch[vke_common::ASSET_PHYSICS_SHAPE].insert(shape.Handle());
+                batch[synmer::common::ASSET_PHYSICS_SHAPE].insert(shape.Handle());
         }
-        vke_common::Result<void> LoadAssets()
+        synmer::common::Result<void> LoadAssets()
         {
             if (!shape.Get())
             {
-                auto loaded = vke_common::AssetManager::LoadPhysicsShape(shape.Handle());
+                auto loaded = synmer::common::AssetManager::LoadPhysicsShape(shape.Handle());
                 if (!loaded)
                     return std::unexpected(loaded.error());
                 shape.Resolve(std::move(*loaded));
             }
             return validateResolvedAssets();
         }
-        vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded)
+        synmer::common::Result<void> ResolveAssets(const synmer::common::BatchResult &loaded)
         {
             if (!shape.Get())
                 shape.Resolve(*loaded.physicsShapes.at(shape.Handle()));
@@ -84,7 +84,7 @@ namespace vke_component
 
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::CharacterController.jsonName},
+            return {{"type", synmer::common::component_info::CharacterController.jsonName},
                     {"layer", (int)layer},
                     {"mass", mass},
                     {"maxStrength", maxStrength},
@@ -96,10 +96,10 @@ namespace vke_component
         }
 
     private:
-        vke_common::Result<void> validateResolvedAssets() const
+        synmer::common::Result<void> validateResolvedAssets() const
         {
             const auto &value = shape.Get()->shapeRef;
-            if (!vke_physics::IsMovingBodyShape(*value))
+            if (!synmer::physics::IsMovingBodyShape(*value))
                 return std::unexpected("shape is incompatible with a character controller");
             return {};
         }
@@ -108,7 +108,7 @@ namespace vke_component
     class CharacterController
     {
     public:
-        std::shared_ptr<vke_physics::PhyscisShape> shapeAsset;
+        std::shared_ptr<synmer::physics::PhyscisShape> shapeAsset;
         JPH::Ref<JPH::CharacterVirtualSettings> settings;
         JPH::Ref<JPH::CharacterVirtual> character;
         JPH::ObjectLayer layer;
@@ -120,7 +120,7 @@ namespace vke_component
         CharacterController(CharacterController &&) noexcept = default;
         CharacterController &operator=(CharacterController &&) noexcept = default;
 
-        CharacterController(entt::entity entity, const vke_common::Transform &transform,
+        CharacterController(entt::entity entity, const synmer::common::Transform &transform,
                             const CharacterControllerData &componentData)
             : shapeAsset(componentData.shape.Get()),
               settings(new JPH::CharacterVirtualSettings()),
@@ -140,10 +140,10 @@ namespace vke_component
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
             character = new JPH::CharacterVirtual(settings,
-                                                  vke_math::ToJoltRVec3(position),
-                                                  vke_math::ToJoltQuat(rotation),
+                                                  synmer::math::ToJoltRVec3(position),
+                                                  synmer::math::ToJoltQuat(rotation),
                                                   static_cast<uint64_t>(entity),
-                                                  &vke_physics::PhysicsManager::GetPhysicsSystem());
+                                                  &synmer::physics::PhysicsManager::GetPhysicsSystem());
         }
 
         ~CharacterController() {}
@@ -169,7 +169,7 @@ namespace vke_component
         {
             if (velocity.y > 0.0f && desiredVelocity.GetY() <= 0.0f)
                 verticalVelocity = velocity.y;
-            desiredVelocity = vke_math::ToJoltVec3(velocity);
+            desiredVelocity = synmer::math::ToJoltVec3(velocity);
         }
 
         glm::vec3 GetLinearVelocity() const
@@ -178,7 +178,7 @@ namespace vke_component
                 return glm::vec3(0.0f);
 
             const JPH::Vec3 velocity = character->GetLinearVelocity();
-            return vke_math::ToGlm(velocity);
+            return synmer::math::ToGlm(velocity);
         }
 
         bool IsGrounded() const
@@ -191,7 +191,7 @@ namespace vke_component
             if (character == nullptr)
                 return;
 
-            const JPH::Vec3 gravity = vke_physics::PhysicsManager::GetPhysicsSystem().GetGravity();
+            const JPH::Vec3 gravity = synmer::physics::PhysicsManager::GetPhysicsSystem().GetGravity();
             verticalVelocity += gravity.GetY() * deltaTime;
             if (IsGrounded() && verticalVelocity < 0.0f)
                 verticalVelocity = 0.0f;
@@ -201,13 +201,13 @@ namespace vke_component
                                desiredVelocity.GetZ());
             character->SetLinearVelocity(velocity);
 
-            JPH::PhysicsSystem &physicsSystem = vke_physics::PhysicsManager::GetPhysicsSystem();
+            JPH::PhysicsSystem &physicsSystem = synmer::physics::PhysicsManager::GetPhysicsSystem();
             JPH::DefaultBroadPhaseLayerFilter broadPhaseFilter = physicsSystem.GetDefaultBroadPhaseLayerFilter(layer);
             JPH::DefaultObjectLayerFilter objectLayerFilter = physicsSystem.GetDefaultLayerFilter(layer);
             JPH::BodyFilter bodyFilter;
             JPH::ShapeFilter shapeFilter;
             character->Update(deltaTime, gravity, broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter,
-                              vke_physics::PhysicsManager::GetTempAllocator());
+                              synmer::physics::PhysicsManager::GetTempAllocator());
 
             // A ceiling collision must also consume the jump velocity kept between steps.
             if (verticalVelocity > 0.0f)
@@ -221,15 +221,15 @@ namespace vke_component
                     }
         }
 
-        void OnTransformed(vke_common::Transform &transform)
+        void OnTransformed(synmer::common::Transform &transform)
         {
             if (character == nullptr)
                 return;
 
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
-            character->SetPosition(vke_math::ToJoltRVec3(position));
-            character->SetRotation(vke_math::ToJoltQuat(rotation));
+            character->SetPosition(synmer::math::ToJoltRVec3(position));
+            character->SetRotation(synmer::math::ToJoltQuat(rotation));
         }
     };
 }

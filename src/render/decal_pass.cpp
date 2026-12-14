@@ -1,7 +1,7 @@
 #include <render/decal_pass.hpp>
 #include <asset/asset_manager.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     DecalPass::MaterialState::~MaterialState()
     {
@@ -14,7 +14,7 @@ namespace vke_render
             VulkanResourceManager::FreeDescriptorSet(set);
     }
 
-    vke_common::Result<void> DecalPass::ValidateMaterial(const Material &material)
+    synmer::common::Result<void> DecalPass::ValidateMaterial(const Material &material)
     {
         const auto &shader = *material.shader;
         const auto constants = shader.pushConstantRangeMap.begin();
@@ -53,12 +53,12 @@ namespace vke_render
     }
 
     void DecalPass::Init(int subpassID, FrameGraph &graph,
-                         std::map<std::string, vke_ds::id32_t> &blackboard, ResourceNodeIDMap &current)
+                         std::map<std::string, synmer::ds::id32_t> &blackboard, ResourceNodeIDMap &current)
     {
         RenderPassBase::Init(subpassID, graph, blackboard, current);
         gbuffer = GBuffer::GetInstance();
-        auto shader = vke_common::AssetManager::LoadVertFragShader(vke_common::BUILTIN_VFSHADER_DECAL_ID);
-        VKE_FATAL_IF(!shader, "{}", shader.error())
+        auto shader = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_DECAL_ID);
+        SYNMER_FATAL_IF(!shader, "{}", shader.error())
         for (auto &set : depthDescriptorSets)
             set = (*shader)->CreateDescriptorSet(1);
         const auto task = graph.AllocTaskNode("decal", RENDER_TASK,
@@ -85,7 +85,7 @@ namespace vke_render
     {
         units.clear();
         materials.clear();
-        allocator = vke_ds::NaiveIDAllocator<vke_ds::id64_t>(1);
+        allocator = synmer::ds::NaiveIDAllocator<synmer::ds::id64_t>(1);
     }
 
     void DecalPass::RegisterMaterial(const std::shared_ptr<Material> &material)
@@ -125,7 +125,7 @@ namespace vke_render
         materials.emplace(material.get(), std::move(state));
     }
 
-    vke_ds::id64_t DecalPass::AddUnit(DecalUnit *unit)
+    synmer::ds::id64_t DecalPass::AddUnit(DecalUnit *unit)
     {
         if (unit->material)
             RegisterMaterial(unit->material);

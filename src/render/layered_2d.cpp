@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace vke_render
+namespace synmer::render
 {
     bool QuadIDVertexBufferPool::Ensure(Allocation &allocation, uint32_t count)
     {
@@ -232,7 +232,7 @@ namespace vke_render
         imageTexturesDirty.fill(true);
     }
 
-    vke_common::Result<uint32_t> Layered2DRenderer::RegisterImageTexture(const std::shared_ptr<Texture2D> &texture)
+    synmer::common::Result<uint32_t> Layered2DRenderer::RegisterImageTexture(const std::shared_ptr<Texture2D> &texture)
     {
         if (!texture)
             return 0;
@@ -299,20 +299,20 @@ namespace vke_render
     }
 
     void Layered2DRenderer::Init(int subpassID, FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID)
     {
         RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
-        auto textShaderResult = vke_common::AssetManager::LoadVertFragShader(vke_common::BUILTIN_VFSHADER_TEXT_ID);
-        VKE_FATAL_IF(!textShaderResult, "{}", textShaderResult.error())
+        auto textShaderResult = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_TEXT_ID);
+        SYNMER_FATAL_IF(!textShaderResult, "{}", textShaderResult.error())
         textShader = std::move(*textShaderResult);
         defaultMaterial = std::make_shared<Material>(0);
         defaultMaterial->shader = textShader;
         defaultMaterial->renderMode = MaterialRenderMode::BLEND_MODE;
 
         imageMaterial = std::make_shared<Material>(0);
-        auto imageShaderResult = vke_common::AssetManager::LoadVertFragShader(vke_common::BUILTIN_VFSHADER_UI_IMAGE_ID);
-        VKE_FATAL_IF(!imageShaderResult, "{}", imageShaderResult.error())
+        auto imageShaderResult = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_UI_IMAGE_ID);
+        SYNMER_FATAL_IF(!imageShaderResult, "{}", imageShaderResult.error())
         imageMaterial->shader = std::move(*imageShaderResult);
         imageMaterial->renderMode = MaterialRenderMode::BLEND_MODE;
         uint32_t white = 0xffffffff;
@@ -325,7 +325,7 @@ namespace vke_render
         createDescriptorSets();
     }
 
-    Layered2DRenderer::FontState &Layered2DRenderer::getOrCreateFontState(const std::shared_ptr<vke_common::Font> &font)
+    Layered2DRenderer::FontState &Layered2DRenderer::getOrCreateFontState(const std::shared_ptr<synmer::common::Font> &font)
     {
         auto it = fontStates.find(font.get());
         if (it != fontStates.end())
@@ -335,11 +335,11 @@ namespace vke_render
         for (uint32_t frame = 0; frame < MAX_FRAMES_IN_FLIGHT; ++frame)
         {
             state->stagingBuffers[frame] = std::make_unique<HostCoherentBuffer>(
-                static_cast<VkDeviceSize>(vke_common::Font::ATLAS_SIZE) * vke_common::Font::ATLAS_SIZE,
+                static_cast<VkDeviceSize>(synmer::common::Font::ATLAS_SIZE) * synmer::common::Font::ATLAS_SIZE,
                 VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
             state->textures[frame] = std::make_unique<Texture2D>(
                 font->handle, const_cast<uint8_t *>(font->GetDynamicAtlasPixels().data()),
-                vke_common::Font::ATLAS_SIZE, vke_common::Font::ATLAS_SIZE,
+                synmer::common::Font::ATLAS_SIZE, synmer::common::Font::ATLAS_SIZE,
                 VK_FORMAT_R8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT,
                 VK_FILTER_LINEAR, VK_FILTER_LINEAR,
                 VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, false);
@@ -365,18 +365,18 @@ namespace vke_render
         return *fontStates.emplace(font.get(), std::move(state)).first->second;
     }
 
-    void Layered2DRenderer::UpdateUnitFont(vke_ds::id32_t unitID, const std::shared_ptr<vke_common::Font> &font)
+    void Layered2DRenderer::UpdateUnitFont(synmer::ds::id32_t unitID, const std::shared_ptr<synmer::common::Font> &font)
     {
         auto it = units.find(unitID);
         if (it != units.end())
             it->second.fontState = &getOrCreateFontState(font);
     }
 
-    vke_ds::id32_t Layered2DRenderer::AllocateUnit(const std::shared_ptr<Material> &material,
-                                                   const glm::mat4 &modelMatrix, const std::vector<QuadID> &quadIDs,
-                                                   const std::shared_ptr<vke_common::Font> &unitFont)
+    synmer::ds::id32_t Layered2DRenderer::AllocateUnit(const std::shared_ptr<Material> &material,
+                                                       const glm::mat4 &modelMatrix, const std::vector<QuadID> &quadIDs,
+                                                       const std::shared_ptr<synmer::common::Font> &unitFont)
     {
-        const vke_ds::id32_t unitID = unitAllocator.Alloc();
+        const synmer::ds::id32_t unitID = unitAllocator.Alloc();
         UnitState state;
         state.materialState = &getOrCreateMaterialState(material == nullptr ? defaultMaterial : material);
         if (state.materialState->material != imageMaterial)
@@ -387,12 +387,12 @@ namespace vke_render
         return unitID;
     }
 
-    void Layered2DRenderer::DestroyUnit(vke_ds::id32_t unitID)
+    void Layered2DRenderer::DestroyUnit(synmer::ds::id32_t unitID)
     {
         units.erase(unitID);
     }
 
-    bool Layered2DRenderer::UpdateUnitQuadIDs(vke_ds::id32_t unitID, const std::vector<QuadID> &quadIDs)
+    bool Layered2DRenderer::UpdateUnitQuadIDs(synmer::ds::id32_t unitID, const std::vector<QuadID> &quadIDs)
     {
         auto it = units.find(unitID);
         if (it == units.end())
@@ -402,20 +402,20 @@ namespace vke_render
         return true;
     }
 
-    Layered2DRenderUnit *Layered2DRenderer::GetUnit(vke_ds::id32_t unitID)
+    Layered2DRenderUnit *Layered2DRenderer::GetUnit(synmer::ds::id32_t unitID)
     {
         auto it = units.find(unitID);
         return it == units.end() ? nullptr : it->second.unit.get();
     }
 
     void Layered2DRenderer::constructFrameGraph(FrameGraph &frameGraph,
-                                                std::map<std::string, vke_ds::id32_t> &blackboard,
+                                                std::map<std::string, synmer::ds::id32_t> &blackboard,
                                                 ResourceNodeIDMap &currentResourceNodeID)
     {
-        const vke_ds::id32_t colorResourceID = blackboard["colorAttachment"];
-        const vke_ds::id32_t outColorNodeID = frameGraph.AllocResourceNode("layered2DOutColor", colorResourceID);
+        const synmer::ds::id32_t colorResourceID = blackboard["colorAttachment"];
+        const synmer::ds::id32_t outColorNodeID = frameGraph.AllocResourceNode("layered2DOutColor", colorResourceID);
 
-        const vke_ds::id32_t taskNodeID = frameGraph.AllocTaskNode(
+        const synmer::ds::id32_t taskNodeID = frameGraph.AllocTaskNode(
             "layered 2D render", RENDER_TASK,
             std::bind(&Layered2DRenderer::Render, this, std::placeholders::_1, std::placeholders::_2,
                       std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
@@ -538,7 +538,7 @@ namespace vke_render
                              0, 0, nullptr, 0, nullptr, 1, &barrier);
         VulkanResourceManager::CopyBufferToImage(commandBuffer, state.stagingBuffers[currentFrame]->buffer,
                                                  state.textures[currentFrame]->textureImage,
-                                                 vke_common::Font::ATLAS_SIZE, vke_common::Font::ATLAS_SIZE);
+                                                 synmer::common::Font::ATLAS_SIZE, synmer::common::Font::ATLAS_SIZE);
         barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
         barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
         barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;

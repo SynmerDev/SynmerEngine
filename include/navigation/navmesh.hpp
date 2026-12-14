@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
     inline constexpr uint32_t MaxNavMeshTiles = 1u << 16;
 
@@ -27,7 +27,7 @@ namespace vke_navmesh
         bool bidirectional = true;
         bool enabled = true;
 
-        vke_common::Result<void> Validate() const;
+        synmer::common::Result<void> Validate() const;
     };
 
     struct NavMeshTile
@@ -43,14 +43,14 @@ namespace vke_navmesh
 
     struct NavMeshTilesData
     {
-        vke_common::AssetHandle handle;
+        synmer::common::AssetHandle handle;
         uint32_t navMeshId;
-        vke_common::AssetHandle agentConfig;
+        synmer::common::AssetHandle agentConfig;
         NavMeshBuildSettings settings;
         std::vector<NavMeshTile> tiles;
 
-        NavMeshTilesData(vke_common::AssetHandle handle, uint32_t navMeshId,
-                         vke_common::AssetHandle agentConfig, const NavMeshBuildSettings &settings,
+        NavMeshTilesData(synmer::common::AssetHandle handle, uint32_t navMeshId,
+                         synmer::common::AssetHandle agentConfig, const NavMeshBuildSettings &settings,
                          std::vector<NavMeshTile> tiles)
             : handle(handle), navMeshId(navMeshId), agentConfig(agentConfig),
               settings(settings), tiles(std::move(tiles)) {}

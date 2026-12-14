@@ -12,9 +12,9 @@
 #include <fstream>
 #include <memory>
 
-namespace vke_tools
+namespace synmer::tools
 {
-    using namespace vke_common;
+    using namespace synmer::common;
 
     Result<TextureSource> DecodeTextureSource(std::span<const unsigned char> pixels,
                                               int width, int height, int channels, int bits)

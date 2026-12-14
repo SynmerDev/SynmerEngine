@@ -6,19 +6,19 @@
 #include <string>
 #include <nlohmann/json.hpp>
 
-namespace vke_component
+namespace synmer::component
 {
     struct ScriptStateData
     {
         std::string className;
-        vke_common::TypeInfoData data;
+        synmer::common::TypeInfoData data;
 
-        static vke_common::Result<ScriptStateData> FromJSON(const nlohmann::json &json);
-        vke_common::Result<nlohmann::json> ToJSON() const;
+        static synmer::common::Result<ScriptStateData> FromJSON(const nlohmann::json &json);
+        synmer::common::Result<nlohmann::json> ToJSON() const;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             auto result = Object(json).Require({"className", "data"}).Strings({"className"}).Result();
             if (!result)
                 return result;

@@ -1,11 +1,11 @@
 #include <ui/text.hpp>
 #include <ui/button.hpp>
 
-namespace vke_ui
+namespace synmer::ui
 {
-    vke_common::Result<void> UINodeData::ValidateJSON(const nlohmann::json &json)
+    synmer::common::Result<void> UINodeData::ValidateJSON(const nlohmann::json &json)
     {
-        using namespace vke_common::json_validation;
+        using namespace synmer::common::json_validation;
         if (auto valid = Object(json).Require({"type"}).Strings({"type"}).Result(); !valid) return valid;
         if (json["type"] == "uiText") return UITextData::ValidateJSON(json);
         if (json["type"] == "uiImage") return UIImageData::ValidateJSON(json);

@@ -1,12 +1,12 @@
 #include <scene.hpp>
 #include <algorithm>
 
-namespace vke_common
+namespace synmer::common
 {
     SceneData::SceneData(const nlohmann::json &json)
     {
         auto parsed = FromJSON(json);
-        VKE_FATAL_IF(!parsed, "Invalid SceneData: {}", parsed.error())
+        SYNMER_FATAL_IF(!parsed, "Invalid SceneData: {}", parsed.error())
         *this = std::move(*parsed);
     }
 
@@ -18,12 +18,12 @@ namespace vke_common
             if (json.contains(key) && !json_validation::Unsigned(json[key], UINT32_MAX - 1))
                 return std::unexpected(std::string("invalid ") + key);
         SceneData data;
-        data.maxID = std::max(data.maxID, json.value("maxid", vke_ds::id32_t{1}));
+        data.maxID = std::max(data.maxID, json.value("maxid", synmer::ds::id32_t{1}));
         for (const auto &object : json["objects"])
         {
             if (!object.is_object() || !object.contains("id") || !json_validation::Unsigned(object["id"], UINT32_MAX - 1) || object["id"] == 0)
                 return std::unexpected("entity requires a nonzero uint32 id");
-            const auto id = object["id"].get<vke_ds::id32_t>();
+            const auto id = object["id"].get<synmer::ds::id32_t>();
             const std::string path = "entity " + std::to_string(id) + ": ";
             if (data.idToEntity.contains(id))
                 return std::unexpected(path + "duplicate id");
@@ -75,8 +75,8 @@ namespace vke_common
         }
         for (const auto &object : json["objects"])
         {
-            const auto id = object["id"].get<vke_ds::id32_t>();
-            const auto parent = object.value("parent", vke_ds::id32_t{0});
+            const auto id = object["id"].get<synmer::ds::id32_t>();
+            const auto parent = object.value("parent", synmer::ds::id32_t{0});
             if (parent != 0 && !data.idToEntity.contains(parent))
                 return std::unexpected("entity " + std::to_string(id) + ": missing parent " + std::to_string(parent));
             data.parents[data.idToEntity.at(id)] = parent == 0 ? entt::null : data.idToEntity.at(parent);
@@ -97,7 +97,7 @@ namespace vke_common
         ForEachJointType(remapJointReferences);
         if (missing)
             return std::unexpected("joint references an unknown scene entity ID");
-        const auto root = json.value("prefabRoot", vke_ds::id32_t{0});
+        const auto root = json.value("prefabRoot", synmer::ds::id32_t{0});
         if (root != 0)
         {
             if (!data.idToEntity.contains(root))
@@ -167,20 +167,20 @@ namespace vke_common
                 const auto &joint = registry.get<typename Joint::Data>(entity);
                 if (joint.joint1 == entt::null)
                     continue;
-                const auto *a = registry.try_get<vke_component::HingeJointData>(joint.joint1);
-                const vke_component::JointReferences *b;
+                const auto *a = registry.try_get<synmer::component::HingeJointData>(joint.joint1);
+                const synmer::component::JointReferences *b;
                 if constexpr (Joint::Type == ComponentType::GearJoint)
-                    b = registry.try_get<vke_component::HingeJointData>(joint.joint2);
+                    b = registry.try_get<synmer::component::HingeJointData>(joint.joint2);
                 else
-                    b = registry.try_get<vke_component::SliderJointData>(joint.joint2);
+                    b = registry.try_get<synmer::component::SliderJointData>(joint.joint2);
                 if (!a || !b)
                     valid = std::unexpected("transmission requires hinge/hinge or hinge/slider references");
                 else if (joint.body1 == entt::null || a->body2 != joint.body1 || b->body2 != joint.body2)
                     valid = std::unexpected("transmission joint body2 must match the corresponding gear/rack endpoint");
             }
         };
-        validateTransmissionReferences.operator()<vke_component::GearJoint>();
-        validateTransmissionReferences.operator()<vke_component::RackAndPinionJoint>();
+        validateTransmissionReferences.operator()<synmer::component::GearJoint>();
+        validateTransmissionReferences.operator()<synmer::component::RackAndPinionJoint>();
         if (!valid)
             return valid;
         return {};
@@ -208,8 +208,8 @@ namespace vke_common
     Result<nlohmann::json> SceneData::ToJSON() const
     {
         nlohmann::json result = {{"maxid", maxID}, {"objects", nlohmann::json::array()}};
-        std::unordered_map<entt::entity, vke_ds::id32_t> ids{{entt::null, 0}};
-        std::vector<vke_ds::id32_t> ordered;
+        std::unordered_map<entt::entity, synmer::ds::id32_t> ids{{entt::null, 0}};
+        std::vector<synmer::ds::id32_t> ordered;
         for (const auto &[id, entity] : idToEntity)
         {
             ids[entity] = id;

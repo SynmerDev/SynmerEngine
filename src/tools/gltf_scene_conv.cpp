@@ -78,12 +78,12 @@ namespace
         fs::path outputDir;
         std::string baseName;
         bool meshOnly = false;
-        uint32_t lodLevels = vke_tools::DEFAULT_MESH_LOD_LEVELS;
+        uint32_t lodLevels = synmer::tools::DEFAULT_MESH_LOD_LEVELS;
         bool bakeSkins = false;
         std::vector<glm::mat4> worldTransforms;
         json assets = json::array();
         AssetIds ids;
-        std::map<std::pair<int, vke_tools::TexturePurpose>, uint64_t> textureAssets;
+        std::map<std::pair<int, synmer::tools::TexturePurpose>, uint64_t> textureAssets;
         std::map<int, uint64_t> materialAssets;
         std::map<uint32_t, uint64_t> shaderAssets;
         std::map<std::tuple<int, int, int>, PrimitiveAsset> primitiveAssets;
@@ -93,7 +93,7 @@ namespace
 
         std::string assetPath(const fs::path &path) const
         {
-            return vke_common::PathToUTF8(path.lexically_relative(vke_common::Paths::ProjectRoot()));
+            return synmer::common::PathToUTF8(path.lexically_relative(synmer::common::Paths::ProjectRoot()));
         }
 
         bool Run();
@@ -102,7 +102,7 @@ namespace
                       std::vector<glm::vec3> &positions, std::vector<glm::vec3> &normals,
                       std::vector<glm::vec4> &tangents);
         bool ExportMaterial(int materialIndex, uint64_t &out);
-        bool ExportTexture(int textureIndex, vke_tools::TexturePurpose purpose, uint64_t &out);
+        bool ExportTexture(int textureIndex, synmer::tools::TexturePurpose purpose, uint64_t &out);
         bool ExportShader(int materialIndex, uint64_t &out);
         bool ExportScenes();
         bool WriteScene(size_t sceneIndex);
@@ -352,10 +352,10 @@ namespace
         return false;
     }
 
-    void GenerateNormals(std::vector<vke_render::Vertex> &vertices,
+    void GenerateNormals(std::vector<synmer::render::Vertex> &vertices,
                          const std::vector<uint32_t> &indices)
     {
-        for (vke_render::Vertex &vertex : vertices)
+        for (synmer::render::Vertex &vertex : vertices)
             vertex.normal = glm::vec3(0.0f);
         for (size_t i = 0; i + 2 < indices.size(); i += 3)
         {
@@ -366,13 +366,13 @@ namespace
             vertices[ib].normal += normal;
             vertices[ic].normal += normal;
         }
-        for (vke_render::Vertex &vertex : vertices)
+        for (synmer::render::Vertex &vertex : vertices)
             vertex.normal = glm::length2(vertex.normal) > 0.0f
                                 ? glm::normalize(vertex.normal)
                                 : glm::vec3(0.0f, 1.0f, 0.0f);
     }
 
-    void GenerateTangents(std::vector<vke_render::Vertex> &vertices,
+    void GenerateTangents(std::vector<synmer::render::Vertex> &vertices,
                           const std::vector<uint32_t> &indices)
     {
         std::vector<glm::vec3> tangents(vertices.size(), glm::vec3(0.0f));
@@ -655,9 +655,9 @@ layout(location = 4) out vec4 outEmissive;
 
     bool CompileShader(const fs::path &source, const fs::path &output)
     {
-        VKE_LOG_INFO("Compiling shader {}", source.filename().string())
+        SYNMER_LOG_INFO("Compiling shader {}", source.filename().string())
         const std::wstring command = L"glslc --target-env=vulkan1.4 -I \"" +
-                                     vke_common::Paths::Engine("builtin_assets/shader").wstring() + L"\" \"" +
+                                     synmer::common::Paths::Engine("builtin_assets/shader").wstring() + L"\" \"" +
                                      source.wstring() + L"\" -o \"" + output.wstring() + L"\"";
         if (_wsystem(command.c_str()) != 0)
         {
@@ -815,7 +815,7 @@ bool Converter::ExportPrimitive(int meshIndex, int primitiveIndex, PrimitiveAsse
     // Primitives can share an accessor while referencing different parts of it.
     // Each standalone mesh stores only its referenced vertices, in first-use order.
     std::vector<uint32_t> vertexRemap(positions.size(), UINT32_MAX);
-    std::vector<vke_render::Vertex> vertices;
+    std::vector<synmer::render::Vertex> vertices;
     vertices.reserve(std::min(positions.size(), indices.size()));
     for (uint32_t &index : indices)
     {
@@ -847,11 +847,11 @@ bool Converter::ExportPrimitive(int meshIndex, int primitiveIndex, PrimitiveAsse
         LogError("cannot write " + meshPath.string());
         return false;
     }
-    std::vector<vke_render::MeshInfo> infos{
-        vke_render::MeshInfo(0, vertices.size() * sizeof(vke_render::Vertex), vertices.size(),
-                             0, indices.size() * sizeof(uint32_t), indices.size())};
-    auto written = vke_tools::WriteMeshWithLods(meshOutput, infos,
-                                                std::as_bytes(std::span(vertices)), std::as_bytes(std::span(indices)), lodLevels);
+    std::vector<synmer::render::MeshInfo> infos{
+        synmer::render::MeshInfo(0, vertices.size() * sizeof(synmer::render::Vertex), vertices.size(),
+                                 0, indices.size() * sizeof(uint32_t), indices.size())};
+    auto written = synmer::tools::WriteMeshWithLods(meshOutput, infos,
+                                                    std::as_bytes(std::span(vertices)), std::as_bytes(std::span(indices)), lodLevels);
     meshOutput.close();
     if (!written || !meshOutput)
     {
@@ -870,12 +870,12 @@ bool Converter::ExportPrimitive(int meshIndex, int primitiveIndex, PrimitiveAsse
             return false;
     }
     if (primitiveAssets.empty() || (primitiveAssets.size() + 1) % 100 == 0)
-        VKE_LOG_INFO("Exported {} mesh primitives", primitiveAssets.size() + 1)
+        SYNMER_LOG_INFO("Exported {} mesh primitives", primitiveAssets.size() + 1)
     primitiveAssets[key] = out;
     return true;
 }
 
-bool Converter::ExportTexture(int textureIndex, vke_tools::TexturePurpose purpose, uint64_t &out)
+bool Converter::ExportTexture(int textureIndex, synmer::tools::TexturePurpose purpose, uint64_t &out)
 {
     const auto key = std::make_pair(textureIndex, purpose);
     auto existing = textureAssets.find(key);
@@ -891,19 +891,19 @@ bool Converter::ExportTexture(int textureIndex, vke_tools::TexturePurpose purpos
         return false;
     const tinygltf::Image &image = model.images[texture.source];
 
-    const bool srgb = purpose == vke_tools::TexturePurpose::Color;
-    const std::string suffix = srgb ? "_color" : purpose == vke_tools::TexturePurpose::Normal ? "_normal"
+    const bool srgb = purpose == synmer::tools::TexturePurpose::Color;
+    const std::string suffix = srgb ? "_color" : purpose == synmer::tools::TexturePurpose::Normal ? "_normal"
                                                                                               : "_data";
     const fs::path texturePath = outputDir / (SafeName(baseName + "_image_" + std::to_string(texture.source)) + suffix + ".texture");
     auto source = !image.uri.empty() && image.uri.rfind("data:", 0) != 0
-                      ? vke_tools::LoadTextureSource(resourceDir / vke_common::PathFromUTF8(image.uri))
-                      : vke_tools::DecodeTextureSource(image.image, image.width, image.height, image.component, image.bits);
+                      ? synmer::tools::LoadTextureSource(resourceDir / synmer::common::PathFromUTF8(image.uri))
+                      : synmer::tools::DecodeTextureSource(image.image, image.width, image.height, image.component, image.bits);
     if (!source)
     {
         LogError(source.error());
         return false;
     }
-    auto metadata = vke_tools::WriteTexture(std::move(*source), texturePath, {purpose});
+    auto metadata = synmer::tools::WriteTexture(std::move(*source), texturePath, {purpose});
     if (!metadata)
     {
         LogError(metadata.error());
@@ -938,7 +938,7 @@ bool Converter::ExportTexture(int textureIndex, vke_tools::TexturePurpose purpos
                       {"anisotropy", true}});
     textureAssets[key] = out;
     if (textureAssets.size() == 1 || textureAssets.size() % 50 == 0)
-        VKE_LOG_INFO("Exported {} texture assets", textureAssets.size())
+        SYNMER_LOG_INFO("Exported {} texture assets", textureAssets.size())
     return true;
 }
 
@@ -987,7 +987,7 @@ bool Converter::ExportShader(int materialIndex, uint64_t &out)
                       {"sourcePath", assetPath(commonVertexSourcePath)},
                       {"fragSourcePath", assetPath(fragPath)}});
     shaderAssets[featureMask] = out;
-    VKE_LOG_INFO("Generated shader variant {} (mask 0x{:X})", shaderName, featureMask)
+    SYNMER_LOG_INFO("Generated shader variant {} (mask 0x{:X})", shaderName, featureMask)
     return true;
 }
 
@@ -1012,7 +1012,7 @@ bool Converter::ExportMaterial(int materialIndex, uint64_t &out)
     json textures = json::array();
     json bindings = json::array();
     int binding = 0;
-    const auto addTexture = [&](int textureIndex, vke_tools::TexturePurpose purpose) -> bool
+    const auto addTexture = [&](int textureIndex, synmer::tools::TexturePurpose purpose) -> bool
     {
         if (textureIndex < 0)
             return true;
@@ -1023,10 +1023,10 @@ bool Converter::ExportMaterial(int materialIndex, uint64_t &out)
         bindings.push_back({{"binding", binding++}, {"offset", 0}, {"cnt", 1}});
         return true;
     };
-    if (!addTexture(material.pbrMetallicRoughness.baseColorTexture.index, vke_tools::TexturePurpose::Color) ||
-        !addTexture(material.pbrMetallicRoughness.metallicRoughnessTexture.index, vke_tools::TexturePurpose::Data) ||
-        !addTexture(material.normalTexture.index, vke_tools::TexturePurpose::Normal) ||
-        !addTexture(material.occlusionTexture.index, vke_tools::TexturePurpose::Data))
+    if (!addTexture(material.pbrMetallicRoughness.baseColorTexture.index, synmer::tools::TexturePurpose::Color) ||
+        !addTexture(material.pbrMetallicRoughness.metallicRoughnessTexture.index, synmer::tools::TexturePurpose::Data) ||
+        !addTexture(material.normalTexture.index, synmer::tools::TexturePurpose::Normal) ||
+        !addTexture(material.occlusionTexture.index, synmer::tools::TexturePurpose::Data))
         return false;
 
     std::array<double, 4> baseColor{1.0, 1.0, 1.0, 1.0};
@@ -1047,7 +1047,7 @@ bool Converter::ExportMaterial(int materialIndex, uint64_t &out)
                                               (materialIndex >= 0 ? std::to_string(materialIndex)
                                                                   : std::string("default"))
                                         : material.name));
-    const uint32_t materialOffset = material.alphaMode == "BLEND" ? 64 : vke_render::GBUFFER_MATERIAL_CONSTANT_OFFSET;
+    const uint32_t materialOffset = material.alphaMode == "BLEND" ? 64 : synmer::render::GBUFFER_MATERIAL_CONSTANT_OFFSET;
     assets.push_back({{"type", ASSET_MATERIAL},
                       {"id", out},
                       {"name", materialName},
@@ -1078,7 +1078,7 @@ bool Converter::ExportMaterial(int materialIndex, uint64_t &out)
                                      {"data", {emissive[0], emissive[1], emissive[2], alphaCutoff}}}})}});
     materialAssets[materialIndex] = out;
     if (materialAssets.size() == 1 || materialAssets.size() % 50 == 0)
-        VKE_LOG_INFO("Exported {} material assets", materialAssets.size())
+        SYNMER_LOG_INFO("Exported {} material assets", materialAssets.size())
     return true;
 }
 
@@ -1100,8 +1100,8 @@ bool Converter::WriteScene(size_t sceneIndex)
     const tinygltf::Scene &gltfScene = model.scenes[sceneIndex];
     const std::string sourceSceneName =
         gltfScene.name.empty() ? "scene_" + std::to_string(sceneIndex) : gltfScene.name;
-    VKE_LOG_INFO("Exporting scene {} ({}/{})", sourceSceneName, sceneIndex + 1,
-                 model.scenes.size())
+    SYNMER_LOG_INFO("Exporting scene {} ({}/{})", sourceSceneName, sceneIndex + 1,
+                    model.scenes.size())
     std::set<int> reachable;
     std::vector<int> order;
     worldTransforms.assign(model.nodes.size(), glm::mat4(1.0f));
@@ -1250,7 +1250,7 @@ bool Converter::WriteScene(size_t sceneIndex)
                       {"id", ids.scene++},
                       {"name", sceneName},
                       {"path", assetPath(scenePath)}});
-    VKE_LOG_INFO("Exported scene {} with {} objects", sceneName, nextObjectId - 1)
+    SYNMER_LOG_INFO("Exported scene {} with {} objects", sceneName, nextObjectId - 1)
     return true;
 }
 
@@ -1264,10 +1264,10 @@ bool Converter::ExportScenes()
 
 bool Converter::Run()
 {
-    VKE_LOG_INFO("Starting GLB scene conversion")
-    VKE_LOG_INFO("Input: {}", inputPath.string())
-    VKE_LOG_INFO("Resource directory: {}", resourceDir.string())
-    VKE_LOG_INFO("Output directory: {}", outputDir.string())
+    SYNMER_LOG_INFO("Starting GLB scene conversion")
+    SYNMER_LOG_INFO("Input: {}", inputPath.string())
+    SYNMER_LOG_INFO("Resource directory: {}", resourceDir.string())
+    SYNMER_LOG_INFO("Output directory: {}", outputDir.string())
 
     std::error_code error;
     fs::create_directories(outputDir, error);
@@ -1280,7 +1280,7 @@ bool Converter::Run()
     tinygltf::TinyGLTF loader;
     std::string warning;
     std::string loadError;
-    if (!loader.LoadBinaryFromFile(&model, &loadError, &warning, vke_common::PathToUTF8(inputPath)))
+    if (!loader.LoadBinaryFromFile(&model, &loadError, &warning, synmer::common::PathToUTF8(inputPath)))
     {
         LogError(loadError.empty() ? "failed to load GLB" : loadError);
         return false;
@@ -1292,9 +1292,9 @@ bool Converter::Run()
         LogError("GLB contains no scenes");
         return false;
     }
-    VKE_LOG_INFO("Loaded GLB: {} scenes, {} nodes, {} meshes, {} materials, {} textures, {} lights",
-                 model.scenes.size(), model.nodes.size(), model.meshes.size(),
-                 model.materials.size(), model.textures.size(), model.lights.size())
+    SYNMER_LOG_INFO("Loaded GLB: {} scenes, {} nodes, {} meshes, {} materials, {} textures, {} lights",
+                    model.scenes.size(), model.nodes.size(), model.meshes.size(),
+                    model.materials.size(), model.textures.size(), model.lights.size())
     if (meshOnly)
     {
         for (int meshIndex = 0; meshIndex < static_cast<int>(model.meshes.size()); ++meshIndex)
@@ -1305,7 +1305,7 @@ bool Converter::Run()
                 if (!ExportPrimitive(meshIndex, primitiveIndex, primitiveAsset))
                     return false;
             }
-        VKE_LOG_INFO("Mesh export complete: {} mesh primitives", primitiveAssets.size())
+        SYNMER_LOG_INFO("Mesh export complete: {} mesh primitives", primitiveAssets.size())
         return true;
     }
     if (!ExportScenes())
@@ -1313,10 +1313,10 @@ bool Converter::Run()
     const fs::path assetPath = outputDir / (SafeName(baseName) + "_assets.json");
     if (!WriteJSON(assetPath, assets))
         return false;
-    VKE_LOG_INFO("Conversion complete: {} mesh primitives, {} materials, {} textures, {} shader variants, {} scenes",
-                 primitiveAssets.size(), materialAssets.size(), textureAssets.size(),
-                 shaderAssets.size(), model.scenes.size())
-    VKE_LOG_INFO("Asset description: {}", assetPath.string())
+    SYNMER_LOG_INFO("Conversion complete: {} mesh primitives, {} materials, {} textures, {} shader variants, {} scenes",
+                    primitiveAssets.size(), materialAssets.size(), textureAssets.size(),
+                    shaderAssets.size(), model.scenes.size())
+    SYNMER_LOG_INFO("Asset description: {}", assetPath.string())
     return true;
 }
 
@@ -1339,7 +1339,7 @@ int wmain(int argc, wchar_t **argv)
             converter.meshOnly = true;
         else if (option == L"--lod-levels")
         {
-            const auto value = i + 1 < argc ? vke_tools::ParseMeshLodLevels(std::wstring_view(argv[++i])) : std::nullopt;
+            const auto value = i + 1 < argc ? synmer::tools::ParseMeshLodLevels(std::wstring_view(argv[++i])) : std::nullopt;
             if (!value)
             {
                 std::cerr << "--lod-levels requires an integer from 1 to 4, including LOD0\n";
@@ -1357,7 +1357,7 @@ int wmain(int argc, wchar_t **argv)
             return EXIT_FAILURE;
         }
     }
-    if (auto initialized = vke_common::Paths::Init(projectRoot / "project.json"); !initialized)
+    if (auto initialized = synmer::common::Paths::Init(projectRoot / "project.json"); !initialized)
     {
         LogError(initialized.error());
         return EXIT_FAILURE;
@@ -1369,14 +1369,14 @@ int wmain(int argc, wchar_t **argv)
     }
     try
     {
-        auto relativeOutput = vke_common::Paths::ProjectRelative(converter.outputDir);
+        auto relativeOutput = synmer::common::Paths::ProjectRelative(converter.outputDir);
         if (!relativeOutput)
         {
             LogError(relativeOutput.error());
             return EXIT_FAILURE;
         }
-        converter.outputDir = vke_common::Paths::Project(*relativeOutput);
-        converter.baseName = vke_common::PathToUTF8(converter.inputPath.stem());
+        converter.outputDir = synmer::common::Paths::Project(*relativeOutput);
+        converter.baseName = synmer::common::PathToUTF8(converter.inputPath.stem());
         return converter.Run() ? EXIT_SUCCESS : EXIT_FAILURE;
     }
     catch (const std::exception &error)

@@ -7,59 +7,59 @@
 #include <cmath>
 #include <math/glm_jolt.hpp>
 
-namespace vke_editor
+namespace synmer::editor
 {
-    static JPH::ShapeRefC CreateEditorShape(vke_physics::PhyscisShapeType type)
+    static JPH::ShapeRefC CreateEditorShape(synmer::physics::PhyscisShapeType type)
     {
         switch (type)
         {
-        case vke_physics::PHYSICS_SHAPE_SPHERE:
+        case synmer::physics::PHYSICS_SHAPE_SPHERE:
             return new JPH::SphereShape(0.5f);
-        case vke_physics::PHYSICS_SHAPE_BOX:
+        case synmer::physics::PHYSICS_SHAPE_BOX:
             return new JPH::BoxShape(JPH::Vec3(0.5f, 0.5f, 0.5f));
-        case vke_physics::PHYSICS_SHAPE_CAPSULE:
+        case synmer::physics::PHYSICS_SHAPE_CAPSULE:
             return new JPH::CapsuleShape(0.5f, 0.25f);
-        case vke_physics::PHYSICS_SHAPE_CYLINDER:
+        case synmer::physics::PHYSICS_SHAPE_CYLINDER:
             return new JPH::CylinderShape(0.5f, 0.25f);
-        case vke_physics::PHYSICS_SHAPE_TRIANGLE:
+        case synmer::physics::PHYSICS_SHAPE_TRIANGLE:
             return new JPH::TriangleShape(JPH::Vec3(0.0f, 0.0f, 0.0f), JPH::Vec3(1.0f, 0.0f, 0.0f), JPH::Vec3(0.0f, 1.0f, 0.0f));
-        case vke_physics::PHYSICS_SHAPE_PLANE:
+        case synmer::physics::PHYSICS_SHAPE_PLANE:
             return new JPH::PlaneShape(JPH::Plane(JPH::Vec3(0.0f, 1.0f, 0.0f), 0.0f));
-        case vke_physics::PHYSICS_SHAPE_COMPOUND:
+        case synmer::physics::PHYSICS_SHAPE_COMPOUND:
         {
-            vke_physics::PhyscisShapeData data;
+            synmer::physics::PhyscisShapeData data;
             data.type = type;
             data.children.resize(2);
             data.children[0].position.x = -0.5f;
             data.children[1].position.x = 0.5f;
-            return vke_physics::PhyscisShape(data).shapeRef;
+            return synmer::physics::PhyscisShape(data).shapeRef;
         }
         default:
             return nullptr;
         }
     }
 
-    static bool IsDynamicBodyShape(vke_physics::PhyscisShapeType type)
+    static bool IsDynamicBodyShape(synmer::physics::PhyscisShapeType type)
     {
-        return type == vke_physics::PHYSICS_SHAPE_SPHERE ||
-               type == vke_physics::PHYSICS_SHAPE_BOX ||
-               type == vke_physics::PHYSICS_SHAPE_CAPSULE ||
-               type == vke_physics::PHYSICS_SHAPE_CYLINDER ||
-               type == vke_physics::PHYSICS_SHAPE_COMPOUND ||
-               type == vke_physics::PHYSICS_SHAPE_CONVEX;
+        return type == synmer::physics::PHYSICS_SHAPE_SPHERE ||
+               type == synmer::physics::PHYSICS_SHAPE_BOX ||
+               type == synmer::physics::PHYSICS_SHAPE_CAPSULE ||
+               type == synmer::physics::PHYSICS_SHAPE_CYLINDER ||
+               type == synmer::physics::PHYSICS_SHAPE_COMPOUND ||
+               type == synmer::physics::PHYSICS_SHAPE_CONVEX;
     }
 
     static JPH::ShapeRefC DrawPhysicsShapeEditor(const char *id, const JPH::Shape *currentShape,
                                                  bool allowStaticOnlyShapes = true)
     {
-        vke_physics::PhyscisShape shape(currentShape);
+        synmer::physics::PhyscisShape shape(currentShape);
         ImGui::PushID(id);
 
         int shapeType = static_cast<int>(shape.type);
         const char *shapeTypeItems[] = {"Sphere", "Box", "Capsule", "Cylinder", "Triangle", "Plane", "Compound"};
         if (!allowStaticOnlyShapes && (!IsDynamicBodyShape(shape.type) || shape.shapeRef->MustBeStatic()))
         {
-            shape.type = vke_physics::PHYSICS_SHAPE_BOX;
+            shape.type = synmer::physics::PHYSICS_SHAPE_BOX;
             shape.shapeRef = CreateEditorShape(shape.type);
             shapeType = static_cast<int>(shape.type);
         }
@@ -68,11 +68,11 @@ namespace vke_editor
         {
             for (int i = 0; i < IM_ARRAYSIZE(shapeTypeItems); ++i)
             {
-                if (!allowStaticOnlyShapes && !IsDynamicBodyShape(static_cast<vke_physics::PhyscisShapeType>(i)))
+                if (!allowStaticOnlyShapes && !IsDynamicBodyShape(static_cast<synmer::physics::PhyscisShapeType>(i)))
                     continue;
                 if (ImGui::Selectable(shapeTypeItems[i], i == shapeType))
                 {
-                    shape.type = static_cast<vke_physics::PhyscisShapeType>(i);
+                    shape.type = static_cast<synmer::physics::PhyscisShapeType>(i);
                     shape.shapeRef = CreateEditorShape(shape.type);
                 }
             }
@@ -82,7 +82,7 @@ namespace vke_editor
         const auto type = shape.type;
         switch (type)
         {
-        case vke_physics::PHYSICS_SHAPE_SPHERE:
+        case synmer::physics::PHYSICS_SHAPE_SPHERE:
         {
             auto *sphere = static_cast<const JPH::SphereShape *>(shape.shapeRef.GetPtr());
             float radius = sphere->GetRadius();
@@ -93,17 +93,17 @@ namespace vke_editor
             }
             break;
         }
-        case vke_physics::PHYSICS_SHAPE_BOX:
+        case synmer::physics::PHYSICS_SHAPE_BOX:
         {
             auto *box = static_cast<const JPH::BoxShape *>(shape.shapeRef.GetPtr());
-            auto halfExtent = vke_math::ToGlm(box->GetHalfExtent());
+            auto halfExtent = synmer::math::ToGlm(box->GetHalfExtent());
             if (ImGui::InputFloat3("Half Extent", &halfExtent.x, "%.3f"))
             {
-                shape.shapeRef = new JPH::BoxShape(vke_math::ToJoltVec3(glm::max(halfExtent, 0.001f)));
+                shape.shapeRef = new JPH::BoxShape(synmer::math::ToJoltVec3(glm::max(halfExtent, 0.001f)));
             }
             break;
         }
-        case vke_physics::PHYSICS_SHAPE_CAPSULE:
+        case synmer::physics::PHYSICS_SHAPE_CAPSULE:
         {
             auto *capsule = static_cast<const JPH::CapsuleShape *>(shape.shapeRef.GetPtr());
             float halfHeight = capsule->GetHalfHeightOfCylinder();
@@ -118,7 +118,7 @@ namespace vke_editor
             }
             break;
         }
-        case vke_physics::PHYSICS_SHAPE_CYLINDER:
+        case synmer::physics::PHYSICS_SHAPE_CYLINDER:
         {
             auto *cylinder = static_cast<const JPH::CylinderShape *>(shape.shapeRef.GetPtr());
             float halfHeight = cylinder->GetHalfHeight();
@@ -133,26 +133,26 @@ namespace vke_editor
             }
             break;
         }
-        case vke_physics::PHYSICS_SHAPE_TRIANGLE:
+        case synmer::physics::PHYSICS_SHAPE_TRIANGLE:
         {
             auto *triangle = static_cast<const JPH::TriangleShape *>(shape.shapeRef.GetPtr());
-            auto v1 = vke_math::ToGlm(triangle->GetVertex1());
-            auto v2 = vke_math::ToGlm(triangle->GetVertex2());
-            auto v3 = vke_math::ToGlm(triangle->GetVertex3());
+            auto v1 = synmer::math::ToGlm(triangle->GetVertex1());
+            auto v2 = synmer::math::ToGlm(triangle->GetVertex2());
+            auto v3 = synmer::math::ToGlm(triangle->GetVertex3());
             bool valueChanged = ImGui::InputFloat3("V1", &v1.x, "%.3f");
             valueChanged |= ImGui::InputFloat3("V2", &v2.x, "%.3f");
             valueChanged |= ImGui::InputFloat3("V3", &v3.x, "%.3f");
             if (valueChanged)
             {
-                shape.shapeRef = new JPH::TriangleShape(vke_math::ToJoltVec3(v1), vke_math::ToJoltVec3(v2), vke_math::ToJoltVec3(v3));
+                shape.shapeRef = new JPH::TriangleShape(synmer::math::ToJoltVec3(v1), synmer::math::ToJoltVec3(v2), synmer::math::ToJoltVec3(v3));
             }
             break;
         }
-        case vke_physics::PHYSICS_SHAPE_PLANE:
+        case synmer::physics::PHYSICS_SHAPE_PLANE:
         {
             auto *planeShape = static_cast<const JPH::PlaneShape *>(shape.shapeRef.GetPtr());
             const JPH::Plane &plane = planeShape->GetPlane();
-            auto normal = vke_math::ToGlm(plane.GetNormal());
+            auto normal = synmer::math::ToGlm(plane.GetNormal());
             float constant = plane.GetConstant();
             bool valueChanged = ImGui::InputFloat3("Normal", &normal.x, "%.3f");
             valueChanged |= ImGui::InputFloat("Constant", &constant, 0.05f, 0.25f, "%.3f");
@@ -160,13 +160,13 @@ namespace vke_editor
             {
                 const float length = glm::length(normal);
                 normal = length < 0.0001f ? glm::vec3(0, 1, 0) : normal / length;
-                shape.shapeRef = new JPH::PlaneShape(JPH::Plane(vke_math::ToJoltVec3(normal), constant));
+                shape.shapeRef = new JPH::PlaneShape(JPH::Plane(synmer::math::ToJoltVec3(normal), constant));
             }
             break;
         }
-        case vke_physics::PHYSICS_SHAPE_COMPOUND:
+        case synmer::physics::PHYSICS_SHAPE_COMPOUND:
         {
-            vke_physics::PhyscisShapeData data;
+            synmer::physics::PhyscisShapeData data;
             shape.FillData(data);
             bool changed = false;
             int removeIndex = -1;
@@ -192,7 +192,7 @@ namespace vke_editor
                     {
                         auto position = child.position;
                         auto rotation = child.rotation;
-                        vke_physics::PhyscisShape(replacement).FillData(child);
+                        synmer::physics::PhyscisShape(replacement).FillData(child);
                         child.position = position;
                         child.rotation = rotation;
                         changed = true;
@@ -214,7 +214,7 @@ namespace vke_editor
                 changed = true;
             }
             if (changed)
-                shape.shapeRef = vke_physics::PhyscisShape(data).shapeRef;
+                shape.shapeRef = synmer::physics::PhyscisShape(data).shapeRef;
             break;
         }
         default:

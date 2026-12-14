@@ -1,14 +1,14 @@
 #include <render/tone_mapping.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     void ToneMappingPass::constructFrameGraph(FrameGraph &frameGraph,
-                                              std::map<std::string, vke_ds::id32_t> &blackboard,
+                                              std::map<std::string, synmer::ds::id32_t> &blackboard,
                                               ResourceNodeIDMap &currentResourceNodeID)
     {
         inputHDRColorImageIndex = hdrColorManager->GetLatestImageIndex();
-        vke_ds::id32_t colorAttachmentResourceID = blackboard["colorAttachment"];
-        vke_ds::id32_t toneMappingOutColorResourceNodeID = frameGraph.AllocResourceNode("toneMappingOutColor", colorAttachmentResourceID);
+        synmer::ds::id32_t colorAttachmentResourceID = blackboard["colorAttachment"];
+        synmer::ds::id32_t toneMappingOutColorResourceNodeID = frameGraph.AllocResourceNode("toneMappingOutColor", colorAttachmentResourceID);
 
         toneMappingTaskNodeID = frameGraph.AllocTaskNode("tone mapping", RENDER_TASK,
                                                          std::bind(&ToneMappingPass::Render, this,

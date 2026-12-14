@@ -19,12 +19,12 @@
 #include <entt/entity/registry.hpp>
 #include <tuple>
 
-namespace vke_physics
+namespace synmer::physics
 {
     class PhysicsManager;
 }
 
-namespace vke_component
+namespace synmer::component
 {
     struct JointCommonSettings
     {
@@ -47,7 +47,7 @@ namespace vke_component
 
     struct FixedJointSettings : JointCommonSettings
     {
-        static constexpr auto Component = vke_common::ComponentType::FixedJoint;
+        static constexpr auto Component = synmer::common::ComponentType::FixedJoint;
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::FixedConstraint;
@@ -72,7 +72,7 @@ namespace vke_component
 
     struct PointJointSettings : JointCommonSettings
     {
-        static constexpr auto Component = vke_common::ComponentType::PointJoint;
+        static constexpr auto Component = synmer::common::ComponentType::PointJoint;
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::PointConstraint;
@@ -89,7 +89,7 @@ namespace vke_component
 
     struct HingeJointSettings : JointCommonSettings
     {
-        static constexpr auto Component = vke_common::ComponentType::HingeJoint;
+        static constexpr auto Component = synmer::common::ComponentType::HingeJoint;
         static constexpr bool HasMotor = true;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::HingeConstraint;
@@ -124,7 +124,7 @@ namespace vke_component
 
     struct SliderJointSettings : JointCommonSettings
     {
-        static constexpr auto Component = vke_common::ComponentType::SliderJoint;
+        static constexpr auto Component = synmer::common::ComponentType::SliderJoint;
         static constexpr bool HasMotor = true;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::SliderConstraint;
@@ -159,7 +159,7 @@ namespace vke_component
 
     struct DistanceJointSettings : JointCommonSettings
     {
-        static constexpr auto Component = vke_common::ComponentType::DistanceJoint;
+        static constexpr auto Component = synmer::common::ComponentType::DistanceJoint;
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::DistanceConstraint;
@@ -182,7 +182,7 @@ namespace vke_component
 
     struct ConeJointSettings : JointCommonSettings
     {
-        static constexpr auto Component = vke_common::ComponentType::ConeJoint;
+        static constexpr auto Component = synmer::common::ComponentType::ConeJoint;
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::ConeConstraint;
@@ -205,7 +205,7 @@ namespace vke_component
 
     struct SwingTwistJointSettings : JointCommonSettings
     {
-        static constexpr auto Component = vke_common::ComponentType::SwingTwistJoint;
+        static constexpr auto Component = synmer::common::ComponentType::SwingTwistJoint;
         static constexpr bool HasMotor = true;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::SwingTwistConstraint;
@@ -246,7 +246,7 @@ namespace vke_component
 
     struct SixDOFJointSettings : JointCommonSettings
     {
-        static constexpr auto Component = vke_common::ComponentType::SixDOFJoint;
+        static constexpr auto Component = synmer::common::ComponentType::SixDOFJoint;
         static constexpr bool HasMotor = true;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::SixDOFConstraint;
@@ -283,7 +283,7 @@ namespace vke_component
 
     struct GearJointSettings : JointCommonSettings
     {
-        static constexpr auto Component = vke_common::ComponentType::GearJoint;
+        static constexpr auto Component = synmer::common::ComponentType::GearJoint;
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = true;
         using NativeConstraint = JPH::GearConstraint;
@@ -302,7 +302,7 @@ namespace vke_component
 
     struct RackAndPinionJointSettings : JointCommonSettings
     {
-        static constexpr auto Component = vke_common::ComponentType::RackAndPinionJoint;
+        static constexpr auto Component = synmer::common::ComponentType::RackAndPinionJoint;
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = true;
         using NativeConstraint = JPH::RackAndPinionConstraint;
@@ -321,7 +321,7 @@ namespace vke_component
 
     struct PulleyJointSettings : JointCommonSettings
     {
-        static constexpr auto Component = vke_common::ComponentType::PulleyJoint;
+        static constexpr auto Component = synmer::common::ComponentType::PulleyJoint;
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::PulleyConstraint;
@@ -490,7 +490,7 @@ namespace vke_component
     struct JointMotorStorage<Settings>
     {
         const JointMotorData &GetMotor() const { return motor; }
-        vke_common::Result<void> SetMotor(const JointMotorData &value);
+        synmer::common::Result<void> SetMotor(const JointMotorData &value);
 
     private:
         friend class JointComponent<Settings>;
@@ -504,8 +504,8 @@ namespace vke_component
         Settings settings;
         JointData() = default;
         explicit JointData(const nlohmann::json &json);
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json);
-        vke_common::Result<void> Validate() const;
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json);
+        synmer::common::Result<void> Validate() const;
         nlohmann::json ToJSON(uint32_t nullID = 0) const;
         static constexpr bool HasMotor() { return Settings::HasMotor; }
         static constexpr bool IsTransmission() { return Settings::IsTransmission; }
@@ -524,29 +524,29 @@ namespace vke_component
         virtual const JointCommonSettings &GetCommonSettings() const = 0;
         void SetEnabled(bool enabled);
         uint32_t GetConstraintPriority() const { return GetCommonSettings().mConstraintPriority; }
-        vke_common::Result<void> SetConstraintPriority(uint32_t value);
+        synmer::common::Result<void> SetConstraintPriority(uint32_t value);
         uint32_t GetNumVelocityStepsOverride() const { return GetCommonSettings().mNumVelocityStepsOverride; }
-        vke_common::Result<void> SetNumVelocityStepsOverride(uint32_t value);
+        synmer::common::Result<void> SetNumVelocityStepsOverride(uint32_t value);
         uint32_t GetNumPositionStepsOverride() const { return GetCommonSettings().mNumPositionStepsOverride; }
-        vke_common::Result<void> SetNumPositionStepsOverride(uint32_t value);
+        synmer::common::Result<void> SetNumPositionStepsOverride(uint32_t value);
         float GetDrawConstraintSize() const { return GetCommonSettings().mDrawConstraintSize; }
-        vke_common::Result<void> SetDrawConstraintSize(float value);
+        synmer::common::Result<void> SetDrawConstraintSize(float value);
         uint64_t GetUserData() const { return GetCommonSettings().mUserData; }
-        vke_common::Result<void> SetUserData(uint64_t value);
+        synmer::common::Result<void> SetUserData(uint64_t value);
 
         void Unload();
 
     protected:
-        Joint(entt::registry &registry, entt::entity entity, vke_common::ComponentType type);
+        Joint(entt::registry &registry, entt::entity entity, synmer::common::ComponentType type);
         entt::registry *registry;
         entt::entity entity;
-        vke_common::ComponentType type;
+        synmer::common::ComponentType type;
         JPH::Ref<JPH::TwoBodyConstraint> constraint;
         virtual JointCommonSettings &commonSettings() = 0;
         void activateConstraint();
 
     private:
-        friend class vke_physics::PhysicsManager;
+        friend class synmer::physics::PhysicsManager;
         virtual void loadConstraint() = 0;
         void unloadConstraint();
     };
@@ -558,242 +558,242 @@ namespace vke_component
         using Data = JointData<Settings>;
         using SettingsType = Settings;
         static constexpr auto Type = Settings::Component;
-        JointComponent(entt::registry &registry, entt::entity entity, vke_common::Transform &, const Data &data);
+        JointComponent(entt::registry &registry, entt::entity entity, synmer::common::Transform &, const Data &data);
         JointComponent(JointComponent &&) noexcept = default;
         JointComponent &operator=(JointComponent &&) noexcept = default;
         void FillData(Data &out) const { out = data; }
         const Data &GetData() const { return data; }
         const JointReferences &GetReferences() const override { return data; }
         const JointCommonSettings &GetCommonSettings() const override { return data.settings; }
-        vke_common::Result<void> ApplyData(const Data &value);
-        vke_common::Result<void> SetBodies(entt::entity body1, entt::entity body2);
-        vke_common::Result<void> SetConstraints(entt::entity joint1, entt::entity joint2)
+        synmer::common::Result<void> ApplyData(const Data &value);
+        synmer::common::Result<void> SetBodies(entt::entity body1, entt::entity body2);
+        synmer::common::Result<void> SetConstraints(entt::entity joint1, entt::entity joint2)
             requires Settings::IsTransmission;
-        vke_common::Result<void> SetMotor(const JointMotorData &value)
+        synmer::common::Result<void> SetMotor(const JointMotorData &value)
             requires Settings::HasMotor;
         JPH::RVec3 GetPoint1() const
             requires(std::is_same_v<Settings, PointJointSettings>)
         {
             return data.settings.mPoint1;
         }
-        vke_common::Result<void> SetPoint1(JPH::RVec3 value)
+        synmer::common::Result<void> SetPoint1(JPH::RVec3 value)
             requires(std::is_same_v<Settings, PointJointSettings>);
         JPH::RVec3 GetPoint2() const
             requires(std::is_same_v<Settings, PointJointSettings>)
         {
             return data.settings.mPoint2;
         }
-        vke_common::Result<void> SetPoint2(JPH::RVec3 value)
+        synmer::common::Result<void> SetPoint2(JPH::RVec3 value)
             requires(std::is_same_v<Settings, PointJointSettings>);
         std::pair<float, float> GetLimits() const
             requires(std::is_same_v<Settings, HingeJointSettings> || std::is_same_v<Settings, SliderJointSettings>)
         {
             return std::pair{data.settings.mLimitsMin, data.settings.mLimitsMax};
         }
-        vke_common::Result<void> SetLimits(float minimum, float maximum)
+        synmer::common::Result<void> SetLimits(float minimum, float maximum)
             requires(std::is_same_v<Settings, HingeJointSettings> || std::is_same_v<Settings, SliderJointSettings>);
         std::pair<float, float> GetDistance() const
             requires(std::is_same_v<Settings, DistanceJointSettings>)
         {
             return constraint ? std::pair{nativeConstraint()->GetMinDistance(), nativeConstraint()->GetMaxDistance()} : std::pair{data.settings.mMinDistance, data.settings.mMaxDistance};
         }
-        vke_common::Result<void> SetDistance(float minimum, float maximum)
+        synmer::common::Result<void> SetDistance(float minimum, float maximum)
             requires(std::is_same_v<Settings, DistanceJointSettings>);
         std::pair<float, float> GetLength() const
             requires(std::is_same_v<Settings, PulleyJointSettings>)
         {
             return constraint ? std::pair{nativeConstraint()->GetMinLength(), nativeConstraint()->GetMaxLength()} : std::pair{data.settings.mMinLength, data.settings.mMaxLength};
         }
-        vke_common::Result<void> SetLength(float minimum, float maximum)
+        synmer::common::Result<void> SetLength(float minimum, float maximum)
             requires(std::is_same_v<Settings, PulleyJointSettings>);
         JPH::SpringSettings GetLimitsSpringSettings() const
             requires(std::is_same_v<Settings, HingeJointSettings> || std::is_same_v<Settings, SliderJointSettings> || std::is_same_v<Settings, DistanceJointSettings>)
         {
             return data.settings.mLimitsSpringSettings;
         }
-        vke_common::Result<void> SetLimitsSpringSettings(JPH::SpringSettings value)
+        synmer::common::Result<void> SetLimitsSpringSettings(JPH::SpringSettings value)
             requires(std::is_same_v<Settings, HingeJointSettings> || std::is_same_v<Settings, SliderJointSettings> || std::is_same_v<Settings, DistanceJointSettings>);
         float GetMaxFrictionTorque() const
             requires(std::is_same_v<Settings, HingeJointSettings> || std::is_same_v<Settings, SwingTwistJointSettings>)
         {
             return data.settings.mMaxFrictionTorque;
         }
-        vke_common::Result<void> SetMaxFrictionTorque(float value)
+        synmer::common::Result<void> SetMaxFrictionTorque(float value)
             requires(std::is_same_v<Settings, HingeJointSettings> || std::is_same_v<Settings, SwingTwistJointSettings>);
         float GetMaxFrictionForce() const
             requires(std::is_same_v<Settings, SliderJointSettings>)
         {
             return data.settings.mMaxFrictionForce;
         }
-        vke_common::Result<void> SetMaxFrictionForce(float value)
+        synmer::common::Result<void> SetMaxFrictionForce(float value)
             requires(std::is_same_v<Settings, SliderJointSettings>);
         JPH::MotorSettings GetMotorSettings() const
             requires(std::is_same_v<Settings, HingeJointSettings> || std::is_same_v<Settings, SliderJointSettings>)
         {
             return data.settings.mMotorSettings;
         }
-        vke_common::Result<void> SetMotorSettings(JPH::MotorSettings value)
+        synmer::common::Result<void> SetMotorSettings(JPH::MotorSettings value)
             requires(std::is_same_v<Settings, HingeJointSettings> || std::is_same_v<Settings, SliderJointSettings>);
         JPH::MotorSettings GetSwingMotorSettings() const
             requires(std::is_same_v<Settings, SwingTwistJointSettings>)
         {
             return data.settings.mSwingMotorSettings;
         }
-        vke_common::Result<void> SetSwingMotorSettings(JPH::MotorSettings value)
+        synmer::common::Result<void> SetSwingMotorSettings(JPH::MotorSettings value)
             requires(std::is_same_v<Settings, SwingTwistJointSettings>);
         JPH::MotorSettings GetTwistMotorSettings() const
             requires(std::is_same_v<Settings, SwingTwistJointSettings>)
         {
             return data.settings.mTwistMotorSettings;
         }
-        vke_common::Result<void> SetTwistMotorSettings(JPH::MotorSettings value)
+        synmer::common::Result<void> SetTwistMotorSettings(JPH::MotorSettings value)
             requires(std::is_same_v<Settings, SwingTwistJointSettings>);
         float GetHalfConeAngle() const
             requires(std::is_same_v<Settings, ConeJointSettings>)
         {
             return data.settings.mHalfConeAngle;
         }
-        vke_common::Result<void> SetHalfConeAngle(float value)
+        synmer::common::Result<void> SetHalfConeAngle(float value)
             requires(std::is_same_v<Settings, ConeJointSettings>);
         float GetNormalHalfConeAngle() const
             requires(std::is_same_v<Settings, SwingTwistJointSettings>)
         {
             return data.settings.mNormalHalfConeAngle;
         }
-        vke_common::Result<void> SetNormalHalfConeAngle(float value)
+        synmer::common::Result<void> SetNormalHalfConeAngle(float value)
             requires(std::is_same_v<Settings, SwingTwistJointSettings>);
         float GetPlaneHalfConeAngle() const
             requires(std::is_same_v<Settings, SwingTwistJointSettings>)
         {
             return data.settings.mPlaneHalfConeAngle;
         }
-        vke_common::Result<void> SetPlaneHalfConeAngle(float value)
+        synmer::common::Result<void> SetPlaneHalfConeAngle(float value)
             requires(std::is_same_v<Settings, SwingTwistJointSettings>);
         std::pair<float, float> GetTwistLimits() const
             requires(std::is_same_v<Settings, SwingTwistJointSettings>)
         {
             return std::pair{data.settings.mTwistMinAngle, data.settings.mTwistMaxAngle};
         }
-        vke_common::Result<void> SetTwistLimits(float minimum, float maximum)
+        synmer::common::Result<void> SetTwistLimits(float minimum, float maximum)
             requires(std::is_same_v<Settings, SwingTwistJointSettings>);
         std::pair<JPH::Vec3, JPH::Vec3> GetTranslationLimits() const
             requires(std::is_same_v<Settings, SixDOFJointSettings>)
         {
             return std::pair{JPH::Vec3(data.settings.mLimitMin[0], data.settings.mLimitMin[1], data.settings.mLimitMin[2]), JPH::Vec3(data.settings.mLimitMax[0], data.settings.mLimitMax[1], data.settings.mLimitMax[2])};
         }
-        vke_common::Result<void> SetTranslationLimits(JPH::Vec3 minimum, JPH::Vec3 maximum)
+        synmer::common::Result<void> SetTranslationLimits(JPH::Vec3 minimum, JPH::Vec3 maximum)
             requires(std::is_same_v<Settings, SixDOFJointSettings>);
         std::pair<JPH::Vec3, JPH::Vec3> GetRotationLimits() const
             requires(std::is_same_v<Settings, SixDOFJointSettings>)
         {
             return std::pair{JPH::Vec3(data.settings.mLimitMin[3], data.settings.mLimitMin[4], data.settings.mLimitMin[5]), JPH::Vec3(data.settings.mLimitMax[3], data.settings.mLimitMax[4], data.settings.mLimitMax[5])};
         }
-        vke_common::Result<void> SetRotationLimits(JPH::Vec3 minimum, JPH::Vec3 maximum)
+        synmer::common::Result<void> SetRotationLimits(JPH::Vec3 minimum, JPH::Vec3 maximum)
             requires(std::is_same_v<Settings, SixDOFJointSettings>);
         JPH::SpringSettings GetLimitsSpringSettings(uint32_t axis) const
             requires(std::is_same_v<Settings, SixDOFJointSettings>)
         {
             return data.settings.mLimitsSpringSettings[axis];
         }
-        vke_common::Result<void> SetLimitsSpringSettings(uint32_t axis, JPH::SpringSettings value)
+        synmer::common::Result<void> SetLimitsSpringSettings(uint32_t axis, JPH::SpringSettings value)
             requires(std::is_same_v<Settings, SixDOFJointSettings>);
         float GetMaxFriction(uint32_t axis) const
             requires(std::is_same_v<Settings, SixDOFJointSettings>)
         {
             return data.settings.mMaxFriction[axis];
         }
-        vke_common::Result<void> SetMaxFriction(uint32_t axis, float value)
+        synmer::common::Result<void> SetMaxFriction(uint32_t axis, float value)
             requires(std::is_same_v<Settings, SixDOFJointSettings>);
         JPH::MotorSettings GetMotorSettings(uint32_t axis) const
             requires(std::is_same_v<Settings, SixDOFJointSettings>)
         {
             return data.settings.mMotorSettings[axis];
         }
-        vke_common::Result<void> SetMotorSettings(uint32_t axis, JPH::MotorSettings value)
+        synmer::common::Result<void> SetMotorSettings(uint32_t axis, JPH::MotorSettings value)
             requires(std::is_same_v<Settings, SixDOFJointSettings>);
         JPH::EMotorState GetMotorState() const
             requires(std::is_same_v<Settings, HingeJointSettings> || std::is_same_v<Settings, SliderJointSettings>)
         {
             return data.motor.states[0];
         }
-        vke_common::Result<void> SetMotorState(JPH::EMotorState value)
+        synmer::common::Result<void> SetMotorState(JPH::EMotorState value)
             requires(std::is_same_v<Settings, HingeJointSettings> || std::is_same_v<Settings, SliderJointSettings>);
         JPH::EMotorState GetSwingMotorState() const
             requires(std::is_same_v<Settings, SwingTwistJointSettings>)
         {
             return data.motor.states[0];
         }
-        vke_common::Result<void> SetSwingMotorState(JPH::EMotorState value)
+        synmer::common::Result<void> SetSwingMotorState(JPH::EMotorState value)
             requires(std::is_same_v<Settings, SwingTwistJointSettings>);
         JPH::EMotorState GetTwistMotorState() const
             requires(std::is_same_v<Settings, SwingTwistJointSettings>)
         {
             return data.motor.states[1];
         }
-        vke_common::Result<void> SetTwistMotorState(JPH::EMotorState value)
+        synmer::common::Result<void> SetTwistMotorState(JPH::EMotorState value)
             requires(std::is_same_v<Settings, SwingTwistJointSettings>);
         JPH::EMotorState GetMotorState(uint32_t axis) const
             requires(std::is_same_v<Settings, SixDOFJointSettings>)
         {
             return data.motor.states[axis];
         }
-        vke_common::Result<void> SetMotorState(uint32_t axis, JPH::EMotorState value)
+        synmer::common::Result<void> SetMotorState(uint32_t axis, JPH::EMotorState value)
             requires(std::is_same_v<Settings, SixDOFJointSettings>);
         float GetTargetAngle() const
             requires(std::is_same_v<Settings, HingeJointSettings>)
         {
             return constraint ? nativeConstraint()->GetTargetAngle() : data.motor.targetPosition.GetX();
         }
-        vke_common::Result<void> SetTargetAngle(float value)
+        synmer::common::Result<void> SetTargetAngle(float value)
             requires(std::is_same_v<Settings, HingeJointSettings>);
         float GetTargetAngularVelocity() const
             requires(std::is_same_v<Settings, HingeJointSettings>)
         {
             return constraint ? nativeConstraint()->GetTargetAngularVelocity() : data.motor.targetAngularVelocity.GetX();
         }
-        vke_common::Result<void> SetTargetAngularVelocity(float value)
+        synmer::common::Result<void> SetTargetAngularVelocity(float value)
             requires(std::is_same_v<Settings, HingeJointSettings>);
         float GetTargetPosition() const
             requires(std::is_same_v<Settings, SliderJointSettings>)
         {
             return constraint ? nativeConstraint()->GetTargetPosition() : data.motor.targetPosition.GetX();
         }
-        vke_common::Result<void> SetTargetPosition(float value)
+        synmer::common::Result<void> SetTargetPosition(float value)
             requires(std::is_same_v<Settings, SliderJointSettings>);
         float GetTargetVelocity() const
             requires(std::is_same_v<Settings, SliderJointSettings>)
         {
             return constraint ? nativeConstraint()->GetTargetVelocity() : data.motor.targetVelocity.GetX();
         }
-        vke_common::Result<void> SetTargetVelocity(float value)
+        synmer::common::Result<void> SetTargetVelocity(float value)
             requires(std::is_same_v<Settings, SliderJointSettings>);
         JPH::Vec3 GetTargetPositionCS() const
             requires(std::is_same_v<Settings, SixDOFJointSettings>)
         {
             return constraint ? nativeConstraint()->GetTargetPositionCS() : data.motor.targetPosition;
         }
-        vke_common::Result<void> SetTargetPositionCS(JPH::Vec3 value)
+        synmer::common::Result<void> SetTargetPositionCS(JPH::Vec3 value)
             requires(std::is_same_v<Settings, SixDOFJointSettings>);
         JPH::Vec3 GetTargetVelocityCS() const
             requires(std::is_same_v<Settings, SixDOFJointSettings>)
         {
             return constraint ? nativeConstraint()->GetTargetVelocityCS() : data.motor.targetVelocity;
         }
-        vke_common::Result<void> SetTargetVelocityCS(JPH::Vec3 value)
+        synmer::common::Result<void> SetTargetVelocityCS(JPH::Vec3 value)
             requires(std::is_same_v<Settings, SixDOFJointSettings>);
         JPH::Vec3 GetTargetAngularVelocityCS() const
             requires(std::is_same_v<Settings, SwingTwistJointSettings> || std::is_same_v<Settings, SixDOFJointSettings>)
         {
             return constraint ? nativeConstraint()->GetTargetAngularVelocityCS() : data.motor.targetAngularVelocity;
         }
-        vke_common::Result<void> SetTargetAngularVelocityCS(JPH::Vec3 value)
+        synmer::common::Result<void> SetTargetAngularVelocityCS(JPH::Vec3 value)
             requires(std::is_same_v<Settings, SwingTwistJointSettings> || std::is_same_v<Settings, SixDOFJointSettings>);
         JPH::Quat GetTargetOrientationCS() const
             requires(std::is_same_v<Settings, SwingTwistJointSettings> || std::is_same_v<Settings, SixDOFJointSettings>)
         {
             return constraint ? nativeConstraint()->GetTargetOrientationCS() : data.motor.targetOrientation;
         }
-        vke_common::Result<void> SetTargetOrientationCS(JPH::Quat value)
+        synmer::common::Result<void> SetTargetOrientationCS(JPH::Quat value)
             requires(std::is_same_v<Settings, SwingTwistJointSettings> || std::is_same_v<Settings, SixDOFJointSettings>);
 
     private:
@@ -807,31 +807,31 @@ namespace vke_component
         }
     };
 
-#define VKE_JOINT_ALIASES(name, id, json, label, canAdd) \
-    using name##Data = JointData<name##Settings>;        \
+#define SYNMER_JOINT_ALIASES(name, id, json, label, canAdd) \
+    using name##Data = JointData<name##Settings>;           \
     using name = JointComponent<name##Settings>;
-    VKE_JOINT_TYPES(VKE_JOINT_ALIASES)
-#undef VKE_JOINT_ALIASES
+    SYNMER_JOINT_TYPES(SYNMER_JOINT_ALIASES)
+#undef SYNMER_JOINT_ALIASES
 
     template <typename Result, typename Visitor>
-    Result VisitJoint(entt::registry &registry, entt::entity entity, vke_common::ComponentType type, Visitor &&visit)
+    Result VisitJoint(entt::registry &registry, entt::entity entity, synmer::common::ComponentType type, Visitor &&visit)
     {
         switch (type)
         {
-#define VKE_VISIT_JOINT(name, id, json, label, canAdd)    \
-    case vke_common::ComponentType::name:                 \
+#define SYNMER_VISIT_JOINT(name, id, json, label, canAdd) \
+    case synmer::common::ComponentType::name:             \
         if (auto *joint = registry.try_get<name>(entity)) \
             return visit(*joint);                         \
         break;
-            VKE_JOINT_TYPES(VKE_VISIT_JOINT)
-#undef VKE_VISIT_JOINT
+            SYNMER_JOINT_TYPES(SYNMER_VISIT_JOINT)
+#undef SYNMER_VISIT_JOINT
         default:
             break;
         }
         return {};
     }
 
-    Joint *FindJoint(entt::registry &registry, entt::entity entity, vke_common::ComponentType type);
+    Joint *FindJoint(entt::registry &registry, entt::entity entity, synmer::common::ComponentType type);
 }
 
 #endif

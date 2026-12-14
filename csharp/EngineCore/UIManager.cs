@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     [StructLayout(LayoutKind.Sequential)]
     public unsafe struct UIFunctions

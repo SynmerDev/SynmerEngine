@@ -1,11 +1,11 @@
 #include <scene.hpp>
 #include <reflect/value_view.hpp>
 
-namespace vke_component
+namespace synmer::component
 {
-    vke_common::Result<ScriptStateData> ScriptStateData::FromJSON(const nlohmann::json &json)
+    synmer::common::Result<ScriptStateData> ScriptStateData::FromJSON(const nlohmann::json &json)
     {
-        using namespace vke_common;
+        using namespace synmer::common;
         if (auto valid = ValidateJSON(json); !valid)
             return std::unexpected(valid.error());
         const auto className = json["className"].get<std::string>();
@@ -23,9 +23,9 @@ namespace vke_component
         return ScriptStateData{className, std::move(**encoded)};
     }
 
-    vke_common::Result<nlohmann::json> ScriptStateData::ToJSON() const
+    synmer::common::Result<nlohmann::json> ScriptStateData::ToJSON() const
     {
-        using namespace vke_common;
+        using namespace synmer::common;
         auto *manager = ScriptManager::GetInstance();
         if (!manager)
             return std::unexpected("ScriptManager is not initialized");
@@ -39,7 +39,7 @@ namespace vke_component
     }
 }
 
-namespace vke_common
+namespace synmer::common
 {
     template <typename Data>
     static Result<void> validateComponentData(const Data &data)
@@ -55,7 +55,7 @@ namespace vke_common
         const auto &type = component["type"].get_ref<const std::string &>();
         if (type == "script")
         {
-            auto script = vke_component::ScriptStateData::FromJSON(component);
+            auto script = synmer::component::ScriptStateData::FromJSON(component);
             if (!script)
                 return std::unexpected(script.error());
             if (!registry.all_of<ScriptDataList>(entity))
@@ -85,7 +85,7 @@ namespace vke_common
         return std::unexpected("unknown component type: " + type);
     }
 
-    Result<void> SceneData::componentToJSON(entt::entity entity, nlohmann::json &components, const std::unordered_map<entt::entity, vke_ds::id32_t> &ids) const
+    Result<void> SceneData::componentToJSON(entt::entity entity, nlohmann::json &components, const std::unordered_map<entt::entity, synmer::ds::id32_t> &ids) const
     {
         ForEachNonJointComponent([&]<typename Component>()
                                  {
@@ -157,8 +157,8 @@ namespace vke_common
             return valid;
         if (auto valid = validateComponentData(data); !valid)
             return valid;
-        if constexpr (std::is_base_of_v<vke_component::Joint, Component>)
-            if (auto valid = vke_physics::PhysicsManager::ValidateJointReferences(registry, entity, Component::Type, data); !valid)
+        if constexpr (std::is_base_of_v<synmer::component::Joint, Component>)
+            if (auto valid = synmer::physics::PhysicsManager::ValidateJointReferences(registry, entity, Component::Type, data); !valid)
                 return valid;
         if constexpr (requires { data.ValidateAssets(); })
         {
@@ -167,17 +167,17 @@ namespace vke_common
             if (auto loaded = data.LoadAssets(); !loaded)
                 return loaded;
         }
-        if constexpr (std::is_same_v<Component, vke_component::DirectionalLight>)
-            if (!vke_render::Renderer::GetInstance()->lightManager->CanAdd(vke_render::LightType::DIRECTIONAL_LIGHT))
+        if constexpr (std::is_same_v<Component, synmer::component::DirectionalLight>)
+            if (!synmer::render::Renderer::GetInstance()->lightManager->CanAdd(synmer::render::LightType::DIRECTIONAL_LIGHT))
                 return std::unexpected("Directional light capacity exceeded");
-        if constexpr (std::is_same_v<Component, vke_component::PointLight>)
-            if (!vke_render::Renderer::GetInstance()->lightManager->CanAdd(vke_render::LightType::POINT_LIGHT))
+        if constexpr (std::is_same_v<Component, synmer::component::PointLight>)
+            if (!synmer::render::Renderer::GetInstance()->lightManager->CanAdd(synmer::render::LightType::POINT_LIGHT))
                 return std::unexpected("Point light capacity exceeded");
-        if constexpr (std::is_same_v<Component, vke_component::SpotLight>)
-            if (!vke_render::Renderer::GetInstance()->lightManager->CanAdd(vke_render::LightType::SPOT_LIGHT))
+        if constexpr (std::is_same_v<Component, synmer::component::SpotLight>)
+            if (!synmer::render::Renderer::GetInstance()->lightManager->CanAdd(synmer::render::LightType::SPOT_LIGHT))
                 return std::unexpected("Spot light capacity exceeded");
         addPreparedComponent<Component>(entity, data);
-        if constexpr (std::is_same_v<Component, vke_component::SocketAttachment>)
+        if constexpr (std::is_same_v<Component, synmer::component::SocketAttachment>)
             if (auto valid = registry.get<Component>(entity).BindSocket(registry, entity, data); !valid)
             {
                 registry.remove<Component>(entity);
@@ -187,21 +187,21 @@ namespace vke_common
         if constexpr (requires(Component &c) { c.Start(); })
             if (IsRunning())
                 registry.get<Component>(entity).Start();
-        if constexpr (std::is_base_of_v<vke_component::Joint, Component>)
-            vke_physics::PhysicsManager::RefreshJoint(entity, Component::Type);
-        else if constexpr (std::is_same_v<Component, vke_component::RigidBody>)
-            vke_physics::PhysicsManager::RefreshBodyJoints(entity);
+        if constexpr (std::is_base_of_v<synmer::component::Joint, Component>)
+            synmer::physics::PhysicsManager::RefreshJoint(entity, Component::Type);
+        else if constexpr (std::is_same_v<Component, synmer::component::RigidBody>)
+            synmer::physics::PhysicsManager::RefreshBodyJoints(entity);
         return {};
     }
 
-#define VKE_DEFINE_ADD(name, id, json, label, canAdd)                                                   \
-    Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::name##Data &data) \
-    {                                                                                                   \
-        return addComponent<vke_component::name>(entity, data);                                         \
+#define SYNMER_DEFINE_ADD(name, id, json, label, canAdd)                                                    \
+    Result<void> SceneManager::AddComponent(entt::entity entity, const synmer::component::name##Data &data) \
+    {                                                                                                       \
+        return addComponent<synmer::component::name>(entity, data);                                         \
     }
-    VKE_SCENE_COMPONENT_TYPES(VKE_DEFINE_ADD)
-    VKE_JOINT_TYPES(VKE_DEFINE_ADD)
-#undef VKE_DEFINE_ADD
+    SYNMER_SCENE_COMPONENT_TYPES(SYNMER_DEFINE_ADD)
+    SYNMER_JOINT_TYPES(SYNMER_DEFINE_ADD)
+#undef SYNMER_DEFINE_ADD
 
     Result<void> SceneManager::AddComponent(entt::entity entity, ComponentType type)
     {
@@ -213,7 +213,7 @@ namespace vke_common
             {
                 if (auto valid = validateComponentAddition<Component>(entity); !valid)
                     return valid;
-                if constexpr (std::is_same_v<Component, vke_component::SkeletonAnimator>)
+                if constexpr (std::is_same_v<Component, synmer::component::SkeletonAnimator>)
                     return std::unexpected("SkeletonAnimator requires explicit material, mesh and skeleton data");
                 return std::unexpected(std::string(Traits::info.displayName) + " requires explicit resource data");
             }
@@ -247,14 +247,14 @@ namespace vke_common
             auto *component = registry.try_get<Component>(entity);
             if (!component)
                 return false;
-            if constexpr (std::is_same_v<Component, vke_component::RigidBody> || std::is_same_v<Component, vke_component::Sensor> ||
-                          std::is_same_v<Component, vke_component::SkeletonAnimator>)
+            if constexpr (std::is_same_v<Component, synmer::component::RigidBody> || std::is_same_v<Component, synmer::component::Sensor> ||
+                          std::is_same_v<Component, synmer::component::SkeletonAnimator>)
                 if (ScriptManager::GetInstance())
                     ScriptManager::UnregisterComponentCallbacks(entity, SceneComponentTraits<Component>::info.type);
             // These components can own buffers still referenced by submitted work.
-            if constexpr (std::is_same_v<Component, vke_component::RenderableObject> || std::is_same_v<Component, vke_component::SkeletonAnimator>)
+            if constexpr (std::is_same_v<Component, synmer::component::RenderableObject> || std::is_same_v<Component, synmer::component::SkeletonAnimator>)
                 if (waitForRendering)
-                    vke_render::Renderer::WaitIdle();
+                    synmer::render::Renderer::WaitIdle();
             if constexpr (requires { component->Unload(entity); })
                 component->Unload(entity);
             else

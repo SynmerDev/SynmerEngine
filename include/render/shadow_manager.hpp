@@ -10,7 +10,7 @@
 #include <memory>
 #include <vector>
 
-namespace vke_render
+namespace synmer::render
 {
     struct SpotLight;
     struct PointLight;
@@ -75,12 +75,12 @@ namespace vke_render
         void DeactivatePointShadow(entt::entity lightEntity, PointLight &light);
         void ClearLights() { clearLights(); }
 
-        vke_ds::id32_t GetDirectionalShadowMapResourceID() const { return directionalShadowMapResourceID; }
-        vke_ds::id32_t GetDirectionalShadowMapResourceNodeID() const { return directionalShadowMapResourceNodeID; }
-        vke_ds::id32_t GetSpotShadowMapResourceID() const { return spotShadowMapResourceID; }
-        vke_ds::id32_t GetPointShadowMapResourceID() const { return pointShadowMapResourceID; }
-        vke_ds::id32_t GetSpotShadowMapResourceNodeID() const { return spotShadowMapResourceNodeID; }
-        vke_ds::id32_t GetPointShadowMapResourceNodeID() const { return pointShadowMapResourceNodeID; }
+        synmer::ds::id32_t GetDirectionalShadowMapResourceID() const { return directionalShadowMapResourceID; }
+        synmer::ds::id32_t GetDirectionalShadowMapResourceNodeID() const { return directionalShadowMapResourceNodeID; }
+        synmer::ds::id32_t GetSpotShadowMapResourceID() const { return spotShadowMapResourceID; }
+        synmer::ds::id32_t GetPointShadowMapResourceID() const { return pointShadowMapResourceID; }
+        synmer::ds::id32_t GetSpotShadowMapResourceNodeID() const { return spotShadowMapResourceNodeID; }
+        synmer::ds::id32_t GetPointShadowMapResourceNodeID() const { return pointShadowMapResourceNodeID; }
         VkImageView GetDirectionalShadowCascadeView(uint32_t currentFrame, uint32_t cascade) const { return directionalShadowCascadeImageViews[currentFrame][cascade]; }
         VkImageView GetSpotShadowMapLayerView(uint32_t currentFrame, uint32_t slot) const { return spotShadowMapLayerViews[currentFrame][slot]; }
         VkImageView GetPointShadowMapLayerView(uint32_t currentFrame, uint32_t layer) const { return pointShadowMapLayerViews[currentFrame][layer]; }
@@ -123,12 +123,12 @@ namespace vke_render
         entt::entity pointShadowLightEntities[MAX_POINT_LIGHT_SHADOW_CNT];
         uint32_t spotShadowUpdateCnts[MAX_SPOT_LIGHT_SHADOW_CNT];
         uint32_t pointShadowUpdateCnts[MAX_POINT_LIGHT_SHADOW_CNT];
-        vke_ds::id32_t directionalShadowMapResourceID;
-        vke_ds::id32_t directionalShadowMapResourceNodeID;
-        vke_ds::id32_t spotShadowMapResourceID;
-        vke_ds::id32_t pointShadowMapResourceID;
-        vke_ds::id32_t spotShadowMapResourceNodeID;
-        vke_ds::id32_t pointShadowMapResourceNodeID;
+        synmer::ds::id32_t directionalShadowMapResourceID;
+        synmer::ds::id32_t directionalShadowMapResourceNodeID;
+        synmer::ds::id32_t spotShadowMapResourceID;
+        synmer::ds::id32_t pointShadowMapResourceID;
+        synmer::ds::id32_t spotShadowMapResourceNodeID;
+        synmer::ds::id32_t pointShadowMapResourceNodeID;
 
         void registerFrameGraphResources(FrameGraph &frameGraph);
         void createDescriptorSets();

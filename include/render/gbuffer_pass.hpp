@@ -7,7 +7,7 @@
 #include <render/renderinfo.hpp>
 #include <render/subpass.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
 
     class GBufferPass : public RenderPassBase
@@ -19,7 +19,7 @@ namespace vke_render
 
         void Init(int subpassID,
                   FrameGraph &frameGraph,
-                  std::map<std::string, vke_ds::id32_t> &blackboard,
+                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                   ResourceNodeIDMap &currentResourceNodeID) override
         {
             RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
@@ -53,13 +53,13 @@ namespace vke_render
             // return id;
         }
 
-        vke_ds::id64_t AddUnit(std::shared_ptr<Material> &material, RenderUnit *unit, bool isSkin = false)
+        synmer::ds::id64_t AddUnit(std::shared_ptr<Material> &material, RenderUnit *unit, bool isSkin = false)
         {
             RegisterMaterial(material, isSkin);
             return renderInfoMap[material.get()]->AddUnit(unit);
         }
 
-        void RemoveUnit(Material *material, vke_ds::id64_t id)
+        void RemoveUnit(Material *material, synmer::ds::id64_t id)
         {
             renderInfoMap[material]->RemoveUnit(id);
             // TODO renderInfoMap[material].size() == 0
@@ -81,7 +81,7 @@ namespace vke_render
         uint32_t hdrColorImageIndex;
         std::map<Material *, std::unique_ptr<RenderInfo>> renderInfoMap;
         GBuffer *gbuffer;
-        vke_ds::id32_t gbufferTaskNodeID;
+        synmer::ds::id32_t gbufferTaskNodeID;
 
         DescriptorSetInfo previousModelDescriptorInfo;
         VkDescriptorSet previousModelDescriptorSets[MAX_FRAMES_IN_FLIGHT]{};
@@ -90,7 +90,7 @@ namespace vke_render
         void initPreviousModelResources();
         void preparePreviousModelBuffer(uint32_t currentFrame);
         void constructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void createGraphicsPipeline(RenderInfo &renderInfo, bool isSkin);
         void onTransientResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame);

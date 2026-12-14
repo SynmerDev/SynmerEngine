@@ -4,7 +4,7 @@
 #include <string>
 #include <algorithm>
 
-namespace vke_render
+namespace synmer::render
 {
 
     VkDevice globalLogicalDevice = nullptr;
@@ -23,14 +23,14 @@ namespace vke_render
         for (;;)
         {
             uint32_t count = 0;
-            VKE_VK_CHECK(query(args..., &count, nullptr), "Cannot count {}", name)
+            SYNMER_VK_CHECK(query(args..., &count, nullptr), "Cannot count {}", name)
             if (!count)
                 return {};
             entries.resize(count);
             const VkResult result = query(args..., &count, entries.data());
             if (result == VK_INCOMPLETE)
                 continue;
-            VKE_VK_CHECK(result, "Cannot enumerate {}", name)
+            SYNMER_VK_CHECK(result, "Cannot enumerate {}", name)
             entries.resize(count);
             return entries;
         }
@@ -64,13 +64,13 @@ namespace vke_render
 
     void RenderEnvironment::createInstance()
     {
-        VKE_FATAL_IF(enableValidationLayers && !checkValidationLayerSupport(), "Validation layers requested, but not available!")
+        SYNMER_FATAL_IF(enableValidationLayers && !checkValidationLayerSupport(), "Validation layers requested, but not available!")
 
         VkApplicationInfo appInfo{};
         appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-        appInfo.pApplicationName = "test";
+        appInfo.pApplicationName = "Synmer Engine";
         appInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
-        appInfo.pEngineName = "NoEngine";
+        appInfo.pEngineName = "Synmer Engine";
         appInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
         appInfo.apiVersion = VK_API_VERSION_1_3;
 
@@ -81,8 +81,8 @@ namespace vke_render
         uint32_t glfwExtensionCount = 0;
         const char **glfwExtensions;
         glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
-        VKE_FATAL_IF(!glfwExtensions, "GLFW cannot provide the required Vulkan instance extensions")
-        VKE_LOG_INFO("{} glfw extensions supported", glfwExtensionCount)
+        SYNMER_FATAL_IF(!glfwExtensions, "GLFW cannot provide the required Vulkan instance extensions")
+        SYNMER_LOG_INFO("{} glfw extensions supported", glfwExtensionCount)
 
         createInfo.enabledExtensionCount = glfwExtensionCount;
         createInfo.ppEnabledExtensionNames = glfwExtensions;
@@ -102,11 +102,11 @@ namespace vke_render
             createInfo.enabledLayerCount = 0;
         }
 
-        VKE_VK_CHECK(vkCreateInstance(&createInfo, nullptr, &vkinstance), "Failed to create Vulkan instance!")
+        SYNMER_VK_CHECK(vkCreateInstance(&createInfo, nullptr, &vkinstance), "Failed to create Vulkan instance!")
     }
 
     void RenderEnvironment::createSurface(){
-        VKE_VK_CHECK(glfwCreateWindowSurface(vkinstance, window, nullptr, &surface), "Failed to create window surface!")}
+        SYNMER_VK_CHECK(glfwCreateWindowSurface(vkinstance, window, nullptr, &surface), "Failed to create window surface!")}
 
     QueueFamilyIndices RenderEnvironment::findQueueFamilies(VkPhysicalDevice pdevice)
     {
@@ -134,8 +134,8 @@ namespace vke_render
             if (!families.presentFamily.has_value() && (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT))
             {
                 VkBool32 presentSupport = false;
-                VKE_VK_CHECK(vkGetPhysicalDeviceSurfaceSupportKHR(pdevice, i, instance->surface, &presentSupport),
-                             "Cannot query queue surface support")
+                SYNMER_VK_CHECK(vkGetPhysicalDeviceSurfaceSupportKHR(pdevice, i, instance->surface, &presentSupport),
+                                "Cannot query queue surface support")
                 if (presentSupport)
                     families.presentFamily = i;
             }
@@ -168,8 +168,8 @@ namespace vke_render
     {
         SwapChainSupportDetails details;
         VkSurfaceKHR surface = instance->surface;
-        VKE_VK_CHECK(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(pdevice, surface, &details.capabilities),
-                     "Cannot query surface capabilities")
+        SYNMER_VK_CHECK(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(pdevice, surface, &details.capabilities),
+                        "Cannot query surface capabilities")
         details.formats = enumerate<VkSurfaceFormatKHR>("surface formats", vkGetPhysicalDeviceSurfaceFormatsKHR, pdevice, surface);
         details.presentModes = enumerate<VkPresentModeKHR>("presentation modes", vkGetPhysicalDeviceSurfacePresentModesKHR, pdevice, surface);
         return details;
@@ -262,12 +262,12 @@ namespace vke_render
             for (int i = 0; i < memoryProperties.memoryHeapCount; i++)
             {
                 VkMemoryHeap &heap = memoryProperties.memoryHeaps[i];
-                VKE_LOG_INFO("SIZE {} FLAGS {}", heap.size * 1.0f / (1024.0 * 1024.0 * 1024.0), heap.flags);
+                SYNMER_LOG_INFO("SIZE {} FLAGS {}", heap.size * 1.0f / (1024.0 * 1024.0 * 1024.0), heap.flags);
                 totMemory += heap.size;
                 if (heap.flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT)
                     localMemory += heap.size;
             }
-            VKE_LOG_INFO("TOT MEMORY SIZE {} LOCAL MEMORY  {}", totMemory * 1.0f / (1024.0 * 1024.0 * 1024.0), localMemory);
+            SYNMER_LOG_INFO("TOT MEMORY SIZE {} LOCAL MEMORY  {}", totMemory * 1.0f / (1024.0 * 1024.0 * 1024.0), localMemory);
 
             if (!physicalDevice || localMemory > maxLocalMemory ||
                 (localMemory == maxLocalMemory && totMemory > maxTotMemory))
@@ -279,10 +279,10 @@ namespace vke_render
             }
         }
 
-        VKE_FATAL_IF(!physicalDevice, "Failed to find a suitable GPU!")
+        SYNMER_FATAL_IF(!physicalDevice, "Failed to find a suitable GPU!")
         queueFamilyIndices.getUniqueQueueFamilies();
         vkGetPhysicalDeviceProperties(physicalDevice, &physicalDeviceProperties);
-        VKE_LOG_INFO("Selected GPU {}", physicalDeviceProperties.deviceName)
+        SYNMER_LOG_INFO("Selected GPU {}", physicalDeviceProperties.deviceName)
     }
 
     void RenderEnvironment::createLogicalDevice()
@@ -370,7 +370,7 @@ namespace vke_render
         createInfo.ppEnabledExtensionNames = deviceExtensions.data();
         createInfo.enabledLayerCount = 0;
 
-        VKE_VK_CHECK(vkCreateDevice(physicalDevice, &createInfo, nullptr, &globalLogicalDevice), "Failed to create logical device!")
+        SYNMER_VK_CHECK(vkCreateDevice(physicalDevice, &createInfo, nullptr, &globalLogicalDevice), "Failed to create logical device!")
 
         VkQueue queue;
         vkGetDeviceQueue(globalLogicalDevice, queueFamilyIndices.graphicsAndComputeFamily.value(), 0, &queue);
@@ -411,7 +411,7 @@ namespace vke_render
         allocatorCreateInfo.device = globalLogicalDevice;
         allocatorCreateInfo.instance = vkinstance;
 
-        VKE_VK_CHECK(vmaCreateAllocator(&allocatorCreateInfo, &vmaAllocator), "failed to create VMA allocator!")
+        SYNMER_VK_CHECK(vmaCreateAllocator(&allocatorCreateInfo, &vmaAllocator), "failed to create VMA allocator!")
     }
 
     void RenderEnvironment::createCommandPool()
@@ -420,14 +420,14 @@ namespace vke_render
         poolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
         poolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
         poolInfo.queueFamilyIndex = queueFamilyIndices.graphicsAndComputeFamily.value();
-        VKE_VK_CHECK(vkCreateCommandPool(globalLogicalDevice, &poolInfo, nullptr, &commandPool),
-                     "Cannot create command pool")
+        SYNMER_VK_CHECK(vkCreateCommandPool(globalLogicalDevice, &poolInfo, nullptr, &commandPool),
+                        "Cannot create command pool")
 
         if (queueFamilyIndices.computeOnlyFamily.has_value())
         {
             poolInfo.queueFamilyIndex = queueFamilyIndices.computeOnlyFamily.value();
-            VKE_VK_CHECK(vkCreateCommandPool(globalLogicalDevice, &poolInfo, nullptr, &computeCommandPool),
-                         "Cannot create command pool")
+            SYNMER_VK_CHECK(vkCreateCommandPool(globalLogicalDevice, &poolInfo, nullptr, &computeCommandPool),
+                            "Cannot create command pool")
         }
         else
         {
@@ -437,8 +437,8 @@ namespace vke_render
         if (queueFamilyIndices.transferOnlyFamily.has_value())
         {
             poolInfo.queueFamilyIndex = queueFamilyIndices.transferOnlyFamily.value();
-            VKE_VK_CHECK(vkCreateCommandPool(globalLogicalDevice, &poolInfo, nullptr, &transferCommandPool),
-                         "Cannot create command pool")
+            SYNMER_VK_CHECK(vkCreateCommandPool(globalLogicalDevice, &poolInfo, nullptr, &transferCommandPool),
+                            "Cannot create command pool")
         }
         else
         {
@@ -510,7 +510,7 @@ namespace vke_render
             }
         }
 
-        VKE_FATAL("Failed to find supported format!")
+        SYNMER_FATAL("Failed to find supported format!")
     }
 
     static VkFormat findDepthFormat()
@@ -524,8 +524,8 @@ namespace vke_render
     void RenderEnvironment::createSwapChain()
     {
         SwapChainSupportDetails swapChainSupport = QuerySwapChainSupport(physicalDevice);
-        VKE_FATAL_IF(swapChainSupport.formats.empty() || swapChainSupport.presentModes.empty(),
-                     "Surface has no usable swap chain formats or presentation modes")
+        SYNMER_FATAL_IF(swapChainSupport.formats.empty() || swapChainSupport.presentModes.empty(),
+                        "Surface has no usable swap chain formats or presentation modes")
         VkSurfaceFormatKHR surfaceFormat = chooseSwapSurfaceFormat(swapChainSupport.formats);
         VkPresentModeKHR presentMode = chooseSwapPresentMode(swapChainSupport.presentModes);
         VkExtent2D extent = chooseSwapExtent(swapChainSupport.capabilities);
@@ -567,7 +567,7 @@ namespace vke_render
         createInfo.clipped = VK_TRUE;
         createInfo.oldSwapchain = VK_NULL_HANDLE;
 
-        VKE_VK_CHECK(vkCreateSwapchainKHR(globalLogicalDevice, &createInfo, nullptr, &swapChain), "Failed to create swap chain!")
+        SYNMER_VK_CHECK(vkCreateSwapchainKHR(globalLogicalDevice, &createInfo, nullptr, &swapChain), "Failed to create swap chain!")
 
         swapChainImages = enumerate<VkImage>("swap chain images", vkGetSwapchainImagesKHR, globalLogicalDevice, swapChain);
         imageCnt = static_cast<uint32_t>(swapChainImages.size());
@@ -575,8 +575,8 @@ namespace vke_render
         VkSemaphoreCreateInfo semaphoreInfo{};
         semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
         for (auto &semaphore : renderFinishedSemaphores)
-            VKE_VK_CHECK(vkCreateSemaphore(globalLogicalDevice, &semaphoreInfo, nullptr, &semaphore),
-                         "Cannot create presentation semaphore")
+            SYNMER_VK_CHECK(vkCreateSemaphore(globalLogicalDevice, &semaphoreInfo, nullptr, &semaphore),
+                            "Cannot create presentation semaphore")
 
         swapChainImageFormat = surfaceFormat.format;
         swapChainExtent = extent;
@@ -610,10 +610,10 @@ namespace vke_render
 
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
         {
-            VKE_VK_CHECK(vkCreateSemaphore(globalLogicalDevice, &semaphoreInfo, nullptr, &imageAvailableSemaphores[i]),
-                         "Cannot create image acquisition semaphore")
-            VKE_VK_CHECK(vkCreateFence(globalLogicalDevice, &fenceInfo, nullptr, &inFlightFences[i]),
-                         "Cannot create frame fence")
+            SYNMER_VK_CHECK(vkCreateSemaphore(globalLogicalDevice, &semaphoreInfo, nullptr, &imageAvailableSemaphores[i]),
+                            "Cannot create image acquisition semaphore")
+            SYNMER_VK_CHECK(vkCreateFence(globalLogicalDevice, &fenceInfo, nullptr, &inFlightFences[i]),
+                            "Cannot create frame fence")
         }
     }
 

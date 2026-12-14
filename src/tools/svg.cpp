@@ -6,9 +6,9 @@
 #include <fstream>
 #include <iterator>
 
-namespace vke_tools
+namespace synmer::tools
 {
-    using namespace vke_common;
+    using namespace synmer::common;
 
     bool IsSVGPath(const std::filesystem::path &path)
     {

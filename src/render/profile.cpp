@@ -1,9 +1,9 @@
 #include <render/frame_graph.hpp>
 #include <logger.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
-#ifdef VKE_ENABLE_FRAME_GRAPH_PROFILING
+#ifdef SYNMER_ENABLE_FRAME_GRAPH_PROFILING
     void FrameGraph::initProfiler()
     {
         RenderEnvironment *environment = RenderEnvironment::GetInstance();
@@ -30,13 +30,13 @@ namespace vke_render
             profileTimestampValidBits[taskType] = queueFamilyProperties[queueFamily].timestampValidBits;
             if (profileTimestampValidBits[taskType] == 0)
             {
-                VKE_LOG_WARN("FrameGraph profiling disabled for queue {}: timestamps are unsupported", taskType)
+                SYNMER_LOG_WARN("FrameGraph profiling disabled for queue {}: timestamps are unsupported", taskType)
                 continue;
             }
 
             for (uint32_t frame = 0; frame < framesInFlight; ++frame)
-                VKE_VK_CHECK(vkCreateQueryPool(globalLogicalDevice, &createInfo, nullptr,
-                                               &profileQueryPools[taskType][frame]),
+                SYNMER_VK_CHECK(vkCreateQueryPool(globalLogicalDevice, &createInfo, nullptr,
+                                                  &profileQueryPools[taskType][frame]),
                              "failed to create FrameGraph profile query pool")
         }
     }
@@ -67,13 +67,13 @@ namespace vke_render
         if (!frameProfile.pending)
             return;
 
-        VKE_LOG_INFO("[FrameGraph Profile] frame={} task_count={}", frameProfile.frameNumber, frameProfile.tasks.size())
+        SYNMER_LOG_INFO("[FrameGraph Profile] frame={} task_count={}", frameProfile.frameNumber, frameProfile.tasks.size())
         for (const TaskProfile &taskProfile : frameProfile.tasks)
         {
             if (!taskProfile.hasGpuTimestamps)
             {
-                VKE_LOG_WARN("[FrameGraph Profile] task={} queue={} GPU timestamps unsupported cpu_record={:.3f} ms",
-                             taskProfile.name, uint32_t(taskProfile.actualTaskType), taskProfile.cpuRecordMs)
+                SYNMER_LOG_WARN("[FrameGraph Profile] task={} queue={} GPU timestamps unsupported cpu_record={:.3f} ms",
+                                taskProfile.name, uint32_t(taskProfile.actualTaskType), taskProfile.cpuRecordMs)
                 continue;
             }
 
@@ -85,15 +85,15 @@ namespace vke_render
                 VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
 
             if (result != VK_NOT_READY)
-                VKE_VK_CHECK(result, "Cannot query frame graph timestamps")
+                SYNMER_VK_CHECK(result, "Cannot query frame graph timestamps")
             bool available = result == VK_SUCCESS;
             for (uint32_t query = 0; query < PROFILE_QUERY_COUNT_PER_TASK; ++query)
                 available = available && queryResults[query * 2 + 1] != 0;
 
             if (!available)
             {
-                VKE_LOG_WARN("[FrameGraph Profile] task={} queue={} GPU timestamps unavailable cpu_record={:.3f} ms",
-                             taskProfile.name, uint32_t(taskProfile.actualTaskType), taskProfile.cpuRecordMs)
+                SYNMER_LOG_WARN("[FrameGraph Profile] task={} queue={} GPU timestamps unavailable cpu_record={:.3f} ms",
+                                taskProfile.name, uint32_t(taskProfile.actualTaskType), taskProfile.cpuRecordMs)
                 continue;
             }
 
@@ -104,9 +104,9 @@ namespace vke_render
             const double postBarrierMs = taskProfile.hasPostBarrier
                                              ? timestampDeltaMs(taskProfile.actualTaskType, queryResults[4], queryResults[6])
                                              : 0.0;
-            VKE_LOG_INFO("[FrameGraph Profile] task={} queue={} gpu_task={:.3f} ms pre_barrier={:.3f} ms post_barrier={:.3f} ms cpu_record={:.3f} ms",
-                         taskProfile.name, uint32_t(taskProfile.actualTaskType), taskMs,
-                         preBarrierMs, postBarrierMs, taskProfile.cpuRecordMs)
+            SYNMER_LOG_INFO("[FrameGraph Profile] task={} queue={} gpu_task={:.3f} ms pre_barrier={:.3f} ms post_barrier={:.3f} ms cpu_record={:.3f} ms",
+                            taskProfile.name, uint32_t(taskProfile.actualTaskType), taskMs,
+                            preBarrierMs, postBarrierMs, taskProfile.cpuRecordMs)
         }
         frameProfile.pending = false;
     }

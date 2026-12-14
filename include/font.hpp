@@ -22,7 +22,7 @@
 #include <utility>
 #include <vector>
 
-namespace vke_common
+namespace synmer::common
 {
     struct Glyph
     {
@@ -69,7 +69,7 @@ namespace vke_common
         int ascender;
         int descender;
         int lineHeight;
-        std::shared_ptr<vke_render::Texture2D> atlasTexture;
+        std::shared_ptr<synmer::render::Texture2D> atlasTexture;
         std::unordered_map<uint32_t, Glyph> glyphs;
 
         Font()
@@ -158,7 +158,7 @@ namespace vke_common
 
         void BuildAtlas(uint32_t characterCount, uint32_t startCodepoint = 32, int padding = 1)
         {
-            VKE_FATAL_IF(face == nullptr, "Cannot build font atlas without a valid FreeType face!")
+            SYNMER_FATAL_IF(face == nullptr, "Cannot build font atlas without a valid FreeType face!")
 
             firstCodepoint = startCodepoint;
             requestedCharacterCount = characterCount;
@@ -238,7 +238,7 @@ namespace vke_common
                 glyphs[glyph.glyph.codepoint] = glyph.glyph;
             }
 
-            atlasTexture = std::make_shared<vke_render::Texture2D>(
+            atlasTexture = std::make_shared<synmer::render::Texture2D>(
                 handle,
                 atlasPixels.data(),
                 static_cast<int>(atlasSide),

@@ -5,18 +5,18 @@
 #include <fstream>
 #include <limits>
 
-namespace vke_editor
+namespace synmer::editor
 {
-    static std::string AssetDisplayName(vke_common::AssetHandle handle, const char *name)
+    static std::string AssetDisplayName(synmer::common::AssetHandle handle, const char *name)
     {
         if (handle == 0)
             return "0  <none>";
         return std::to_string(handle) + "  " + (name ? name : "<missing>");
     }
 
-    static vke_common::Result<void> CreateShapeFromMesh(const vke_render::Mesh &mesh, bool convex)
+    static synmer::common::Result<void> CreateShapeFromMesh(const synmer::render::Mesh &mesh, bool convex)
     {
-        using namespace vke_common;
+        using namespace synmer::common;
         std::vector<char> vertexBytes, indexBytes;
         mesh.ReadData(vertexBytes, indexBytes);
         std::vector<float> positions;
@@ -87,7 +87,7 @@ namespace vke_editor
         PhysicsShapeAsset asset;
         asset.name = PathToUTF8(relative.stem());
         asset.path = relative;
-        asset.shape.type = convex ? vke_physics::PHYSICS_SHAPE_CONVEX : vke_physics::PHYSICS_SHAPE_MESH;
+        asset.shape.type = convex ? synmer::physics::PHYSICS_SHAPE_CONVEX : synmer::physics::PHYSICS_SHAPE_MESH;
         asset.shape.geometryPath = relative;
         auto *db = AssetManager::GetAssetDB();
         const auto id = db->CreatePhysicsShapeAsset(std::move(asset));
@@ -110,38 +110,38 @@ namespace vke_editor
     void Editor::drawRenderableObjectComponent()
     {
         if (selectedEntity == entt::null ||
-            !sceneManager->registry.all_of<vke_component::RenderableObject>(selectedEntity))
+            !sceneManager->registry.all_of<synmer::component::RenderableObject>(selectedEntity))
             return;
 
         if (!ImGui::TreeNodeEx("RenderableObject", ImGuiTreeNodeFlags_DefaultOpen))
             return;
 
-        vke_component::RenderableObject &renderable =
-            sceneManager->registry.get<vke_component::RenderableObject>(selectedEntity);
-        const vke_common::AssetHandle materialHandle =
+        synmer::component::RenderableObject &renderable =
+            sceneManager->registry.get<synmer::component::RenderableObject>(selectedEntity);
+        const synmer::common::AssetHandle materialHandle =
             renderable.material == nullptr ? 0 : renderable.material->handle;
-        const vke_common::AssetHandle meshHandle =
+        const synmer::common::AssetHandle meshHandle =
             renderable.renderUnit == nullptr || renderable.renderUnit->mesh == nullptr
                 ? 0
                 : renderable.renderUnit->mesh->handle;
 
         {
-            auto *mat = ShowAssetReadResult(vke_common::AssetManager::GetMaterialAssetReadOnly(materialHandle));
+            auto *mat = ShowAssetReadResult(synmer::common::AssetManager::GetMaterialAssetReadOnly(materialHandle));
             const std::string selectedMaterial = AssetDisplayName(materialHandle, mat ? mat->name.c_str() : nullptr);
             if (ImGui::BeginCombo("Material", selectedMaterial.c_str()))
             {
-                ShowAssetIterationResult(vke_common::AssetManager::IterateMaterialAsset([&](const vke_common::MaterialAsset &asset)
+                ShowAssetIterationResult(synmer::common::AssetManager::IterateMaterialAsset([&](const synmer::common::MaterialAsset &asset)
                                                                                         {
-                    const vke_common::AssetHandle assetHandle = asset.id;
+                    const synmer::common::AssetHandle assetHandle = asset.id;
                     const bool selected = assetHandle == materialHandle;
                     const std::string materialLabel = std::to_string(assetHandle) + "  " + asset.name;
                     if (ImGui::Selectable(materialLabel.c_str(), selected))
                     {
-                        auto material = vke_common::AssetManager::LoadMaterial(assetHandle);
+                        auto material = synmer::common::AssetManager::LoadMaterial(assetHandle);
                         if (!material)
-                            VKE_LOG_ERROR("Cannot set material: {}", material.error())
+                            SYNMER_LOG_ERROR("Cannot set material: {}", material.error())
                         else if (auto result = renderable.SetMaterial(*material); !result)
-                            VKE_LOG_ERROR("Cannot set material: {}", result.error())
+                            SYNMER_LOG_ERROR("Cannot set material: {}", result.error())
                     }
                     if (selected)
                         ImGui::SetItemDefaultFocus(); }));
@@ -154,22 +154,22 @@ namespace vke_editor
             renderable.SetCastShadow(castsShadow);
 
         {
-            auto *meshAsset = ShowAssetReadResult(vke_common::AssetManager::GetMeshAssetReadOnly(meshHandle));
+            auto *meshAsset = ShowAssetReadResult(synmer::common::AssetManager::GetMeshAssetReadOnly(meshHandle));
             const std::string selectedMesh = AssetDisplayName(meshHandle, meshAsset ? meshAsset->name.c_str() : nullptr);
             if (ImGui::BeginCombo("Mesh", selectedMesh.c_str()))
             {
-                ShowAssetIterationResult(vke_common::AssetManager::IterateMeshAsset([&](const vke_common::MeshAsset &asset)
+                ShowAssetIterationResult(synmer::common::AssetManager::IterateMeshAsset([&](const synmer::common::MeshAsset &asset)
                                                                                     {
-                    const vke_common::AssetHandle assetHandle = asset.id;
+                    const synmer::common::AssetHandle assetHandle = asset.id;
                     const bool selected = assetHandle == meshHandle;
                     const std::string meshLabel = std::to_string(assetHandle) + "  " + asset.name;
                     if (ImGui::Selectable(meshLabel.c_str(), selected))
                     {
-                        auto loaded = vke_common::AssetManager::LoadMesh(assetHandle);
+                        auto loaded = synmer::common::AssetManager::LoadMesh(assetHandle);
                         if (!loaded)
-                            VKE_LOG_ERROR("Cannot set mesh: {}", loaded.error())
+                            SYNMER_LOG_ERROR("Cannot set mesh: {}", loaded.error())
                         else if (auto result = renderable.SetMesh(*loaded); !result)
-                            VKE_LOG_ERROR("Cannot set mesh: {}", result.error())
+                            SYNMER_LOG_ERROR("Cannot set mesh: {}", result.error())
                     }
                     if (selected)
                         ImGui::SetItemDefaultFocus(); }));
@@ -182,7 +182,7 @@ namespace vke_editor
             if (ImGui::Button("Create Mesh Shape"))
             {
                 if (auto result = CreateShapeFromMesh(*renderable.renderUnit->mesh, false); !result)
-                    VKE_LOG_ERROR("Cannot create mesh shape: {}", result.error())
+                    SYNMER_LOG_ERROR("Cannot create mesh shape: {}", result.error())
                 else
                     assetDirectoryTree = {};
             }
@@ -190,7 +190,7 @@ namespace vke_editor
             if (ImGui::Button("Create Convex Shape"))
             {
                 if (auto result = CreateShapeFromMesh(*renderable.renderUnit->mesh, true); !result)
-                    VKE_LOG_ERROR("Cannot create convex shape: {}", result.error())
+                    SYNMER_LOG_ERROR("Cannot create convex shape: {}", result.error())
                 else
                     assetDirectoryTree = {};
             }

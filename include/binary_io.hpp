@@ -5,7 +5,7 @@
 #include <istream>
 #include <ostream>
 
-namespace vke_common
+namespace synmer::common
 {
     inline bool ReadBytes(std::istream &input, void *data, std::size_t size)
     {

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     public unsafe sealed class Sensor
     {

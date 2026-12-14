@@ -2,7 +2,7 @@
 #include <render/environment.hpp>
 #include <atomic>
 
-namespace vke_render
+namespace synmer::render
 {
     VulkanResourceManager *VulkanResourceManager::instance = nullptr;
 
@@ -70,7 +70,7 @@ namespace vke_render
         info.unnormalizedCoordinates = key.unnormalizedCoordinates;
 
         VkSampler sampler;
-        VKE_VK_CHECK(vkCreateSampler(globalLogicalDevice, &info, nullptr, &sampler), "Failed to create sampler!")
+        SYNMER_VK_CHECK(vkCreateSampler(globalLogicalDevice, &info, nullptr, &sampler), "Failed to create sampler!")
         slot.samplers.emplace(key, sampler);
         return sampler;
     }
@@ -126,8 +126,8 @@ namespace vke_render
         allocationCreateInfo.flags = vmaFlags;
         allocationCreateInfo.usage = vmaUsage;
 
-        VKE_VK_CHECK(vmaCreateBuffer(environment->vmaAllocator, &bufferInfo, &allocationCreateInfo,
-                                     buffer, vmaAllocation, vmaAllocationInfo),
+        SYNMER_VK_CHECK(vmaCreateBuffer(environment->vmaAllocator, &bufferInfo, &allocationCreateInfo,
+                                        buffer, vmaAllocation, vmaAllocationInfo),
                      "Cannot allocate buffer of {} bytes", bufferInfo.size)
     }
 
@@ -169,8 +169,8 @@ namespace vke_render
         VmaAllocationCreateInfo alloationCreateInfo = {};
         alloationCreateInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
         alloationCreateInfo.preferredFlags = properties;
-        VKE_VK_CHECK(vmaCreateImage(environment->vmaAllocator, &imageInfo, &alloationCreateInfo, image, vmaAllocation, vmaAllocationInfo),
-                     "Cannot allocate {}x{} image", width, height)
+        SYNMER_VK_CHECK(vmaCreateImage(environment->vmaAllocator, &imageInfo, &alloationCreateInfo, image, vmaAllocation, vmaAllocationInfo),
+                        "Cannot allocate {}x{} image", width, height)
     }
 
     VkImageView VulkanResourceManager::CreateImageView(VkImage image, VkFormat format, VkImageAspectFlags aspectFlags,
@@ -189,7 +189,7 @@ namespace vke_render
         viewInfo.subresourceRange.layerCount = layerCnt;
 
         VkImageView imageView;
-        VKE_VK_CHECK(vkCreateImageView(globalLogicalDevice, &viewInfo, nullptr, &imageView), "failed to create texture image view!")
+        SYNMER_VK_CHECK(vkCreateImageView(globalLogicalDevice, &viewInfo, nullptr, &imageView), "failed to create texture image view!")
 
         return imageView;
     }

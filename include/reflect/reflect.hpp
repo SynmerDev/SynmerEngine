@@ -1,5 +1,5 @@
-#ifndef VKE_REFLECT_REFLECT_H
-#define VKE_REFLECT_REFLECT_H
+#ifndef SYNMER_REFLECT_REFLECT_H
+#define SYNMER_REFLECT_REFLECT_H
 
 #define REFLECT_STRUCT(name) struct name
 #define REFLECT_CLASS(name) class name

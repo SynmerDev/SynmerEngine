@@ -6,7 +6,7 @@
 #include <ostream>
 #include <vector>
 
-namespace vke_common
+namespace synmer::common
 {
     struct TextureLayout
     {

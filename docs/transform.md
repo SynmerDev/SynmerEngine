@@ -8,12 +8,12 @@ SceneTransformSystem 的变换接口通过 `TransformUpdateFlags updateFlags` �
 
 | 宏 | 通知范围 |
 | --- | --- |
-| `VKE_TRANSFORM_UPDATE_NONE` | 不通知物理与显示组件 |
-| `VKE_TRANSFORM_UPDATE_PHYSICS` | 物理组件 |
-| `VKE_TRANSFORM_UPDATE_PRESENTATION` | 显示组件，接口默认值 |
-| `VKE_TRANSFORM_UPDATE_ALL` | 物理与显示组件，等于以上两个标志按位或 |
+| `SYNMER_TRANSFORM_UPDATE_NONE` | 不通知物理与显示组件 |
+| `SYNMER_TRANSFORM_UPDATE_PHYSICS` | 物理组件 |
+| `SYNMER_TRANSFORM_UPDATE_PRESENTATION` | 显示组件，接口默认值 |
+| `SYNMER_TRANSFORM_UPDATE_ALL` | 物理与显示组件，等于以上两个标志按位或 |
 
-刚体物理回写使用 `VKE_TRANSFORM_UPDATE_NONE`，显示组件在本帧的 `UpdateRigidBodyPresentation` 中统一同步，包括关闭插值的刚体。脚本变换操作与编辑模式下的变换修改使用 `VKE_TRANSFORM_UPDATE_ALL`。传感器和角色控制器的回写使用默认标志，保留即时显示同步。其他调用方若省略显示标志，须自行安排后续显示同步。
+刚体物理回写使用 `SYNMER_TRANSFORM_UPDATE_NONE`，显示组件在本帧的 `UpdateRigidBodyPresentation` 中统一同步，包括关闭插值的刚体。脚本变换操作与编辑模式下的变换修改使用 `SYNMER_TRANSFORM_UPDATE_ALL`。传感器和角色控制器的回写使用默认标志，保留即时显示同步。其他调用方若省略显示标志，须自行安排后续显示同步。
 
 ## 刚体显示姿态
 

@@ -5,25 +5,25 @@
 #include <asset/asset_manager.hpp>
 #include <asset/asset_ref.hpp>
 
-namespace vke_ui
+namespace synmer::ui
 {
     struct UIImageData : UINodeData
     {
-        vke_common::AssetRef<vke_render::Texture2D> texture;
+        synmer::common::AssetRef<synmer::render::Texture2D> texture;
         glm::vec4 color{1.0f};
         glm::vec4 uvRect{0, 0, 1, 1};
         bool preserveAspect = false;
 
         UIImageData() = default;
         explicit UIImageData(const nlohmann::json &json)
-            : UINodeData(json), texture(json.value("texture", vke_common::AssetHandle{0})),
+            : UINodeData(json), texture(json.value("texture", synmer::common::AssetHandle{0})),
               preserveAspect(json.value("preserveAspect", false))
         {
             color = json.value("color", color);
             uvRect = json.value("uvRect", uvRect);
         }
 
-        static vke_common::Result<void> ValidateUVRect(const glm::vec4 &value)
+        static synmer::common::Result<void> ValidateUVRect(const glm::vec4 &value)
         {
             for (int i = 0; i < 4; ++i)
                 if (!std::isfinite(value[i]) || value[i] < 0 || value[i] > 1)
@@ -33,9 +33,9 @@ namespace vke_ui
             return {};
         }
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             if (auto valid = Object(json).Unsigneds({"texture"}).Vectors({"color", "uvRect"}, 4).Booleans({"preserveAspect"}).Result(); !valid)
                 return valid;
             return validateCommonJSON(json);
@@ -44,7 +44,7 @@ namespace vke_ui
         UIType GetType() const override { return UIType::Image; }
         std::unique_ptr<UINodeData> Clone() const override { return std::make_unique<UIImageData>(*this); }
 
-        vke_common::Result<void> Validate() const override
+        synmer::common::Result<void> Validate() const override
         {
             if (!isFiniteColor(color))
                 return std::unexpected("UI color must be finite");
@@ -53,26 +53,26 @@ namespace vke_ui
             return UINodeData::Validate();
         }
 
-        void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const override
+        void ConstructAssetLoadBatch(synmer::common::LoadBatch &batch) const override
         {
             if (texture.Handle() != 0 && !texture.Get())
-                batch[vke_common::ASSET_TEXTURE].insert(texture.Handle());
+                batch[synmer::common::ASSET_TEXTURE].insert(texture.Handle());
             UINodeData::ConstructAssetLoadBatch(batch);
         }
 
-        vke_common::Result<void> ValidateAssets() const override
+        synmer::common::Result<void> ValidateAssets() const override
         {
             if (texture.Handle() != 0 && !texture.Get())
-                if (auto valid = vke_common::AssetManager::ValidateTexture2D(texture.Handle()); !valid)
+                if (auto valid = synmer::common::AssetManager::ValidateTexture2D(texture.Handle()); !valid)
                     return std::unexpected("image texture: " + valid.error());
             return UINodeData::ValidateAssets();
         }
 
-        vke_common::Result<void> LoadAssets() override
+        synmer::common::Result<void> LoadAssets() override
         {
             if (texture.Handle() != 0 && !texture.Get())
             {
-                auto loaded = vke_common::AssetManager::LoadTexture2D(texture.Handle());
+                auto loaded = synmer::common::AssetManager::LoadTexture2D(texture.Handle());
                 if (!loaded)
                     return std::unexpected("image: " + loaded.error());
                 texture.Resolve(std::move(*loaded));
@@ -80,7 +80,7 @@ namespace vke_ui
             return UINodeData::LoadAssets();
         }
 
-        vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded) override
+        synmer::common::Result<void> ResolveAssets(const synmer::common::BatchResult &loaded) override
         {
             if (texture.Handle() != 0 && !texture.Get())
                 texture.Resolve(*loaded.textures.at(texture.Handle()));
@@ -103,19 +103,19 @@ namespace vke_ui
     {
     public:
         explicit UIImage(const UIImageData &data)
-            : UIRenderableComponent(data, vke_render::Renderer::GetLayered2DRenderer()->GetImageMaterial()),
+            : UIRenderableComponent(data, synmer::render::Renderer::GetLayered2DRenderer()->GetImageMaterial()),
               texture(data.texture), preserveAspect(data.preserveAspect)
         {
-            auto registered = vke_render::Renderer::GetLayered2DRenderer()->RegisterImageTexture(texture.Get());
+            auto registered = synmer::render::Renderer::GetLayered2DRenderer()->RegisterImageTexture(texture.Get());
             if (!registered)
-                VKE_LOG_ERROR("Cannot render UIImage {}: {}", name, registered.error());
-            vke_render::QuadInstanceGPU quad{};
+                SYNMER_LOG_ERROR("Cannot render UIImage {}: {}", name, registered.error());
+            synmer::render::QuadInstanceGPU quad{};
             quad.color = data.color;
             quad.uvRect = data.uvRect;
             quad.atlasInfo.x = registered.value_or(UINT32_MAX);
             updateGeometry(quad);
             if (quadIDs.empty() && registered)
-                vke_render::Renderer::GetLayered2DRenderer()->UnregisterImageTexture(*registered);
+                synmer::render::Renderer::GetLayered2DRenderer()->UnregisterImageTexture(*registered);
         }
 
         UIType GetType() const override { return UIType::Image; }
@@ -126,10 +126,10 @@ namespace vke_ui
             return data;
         }
 
-        vke_common::Result<void> SetTexture(vke_common::AssetHandle handle)
+        synmer::common::Result<void> SetTexture(synmer::common::AssetHandle handle)
         {
-            using vke_common::AssetManager;
-            std::shared_ptr<vke_render::Texture2D> loaded;
+            using synmer::common::AssetManager;
+            std::shared_ptr<synmer::render::Texture2D> loaded;
             if (handle != 0)
             {
                 auto result = AssetManager::LoadTexture2D(handle);
@@ -139,7 +139,7 @@ namespace vke_ui
             }
             if (quadIDs.empty())
                 return std::unexpected("image quad is not allocated");
-            auto *renderer = vke_render::Renderer::GetLayered2DRenderer();
+            auto *renderer = synmer::render::Renderer::GetLayered2DRenderer();
             auto registered = renderer->RegisterImageTexture(loaded);
             if (!registered)
                 return std::unexpected(registered.error());
@@ -153,7 +153,7 @@ namespace vke_ui
             return {};
         }
 
-        virtual vke_common::Result<void> SetColor(const glm::vec4 &value)
+        virtual synmer::common::Result<void> SetColor(const glm::vec4 &value)
         {
             if (quadIDs.empty())
                 return std::unexpected("image quad is not allocated");
@@ -161,7 +161,7 @@ namespace vke_ui
             return {};
         }
 
-        vke_common::Result<void> SetUVRect(const glm::vec4 &value)
+        synmer::common::Result<void> SetUVRect(const glm::vec4 &value)
         {
             if (auto valid = UIImageData::ValidateUVRect(value); !valid)
                 return valid;
@@ -180,7 +180,7 @@ namespace vke_ui
             onSizeChanged();
         }
 
-        vke_common::AssetHandle GetTexture() const { return texture.Handle(); }
+        synmer::common::AssetHandle GetTexture() const { return texture.Handle(); }
         virtual glm::vec4 GetColor() const { return getQuad().color; }
         glm::vec4 GetUVRect() const { return getQuad().uvRect; }
         bool GetPreserveAspect() const { return preserveAspect; }
@@ -196,7 +196,7 @@ namespace vke_ui
         }
 
     private:
-        vke_common::AssetRef<vke_render::Texture2D> texture;
+        synmer::common::AssetRef<synmer::render::Texture2D> texture;
         bool preserveAspect;
 
         glm::vec2 measureContent(std::optional<float> width) const override
@@ -212,15 +212,15 @@ namespace vke_ui
         {
             const auto index = getQuad().atlasInfo.x;
             if (index != UINT32_MAX)
-                vke_render::Renderer::GetLayered2DRenderer()->UnregisterImageTexture(index);
+                synmer::render::Renderer::GetLayered2DRenderer()->UnregisterImageTexture(index);
             UIRenderableComponent::unload();
         }
 
-        vke_render::QuadInstanceGPU getQuad() const
+        synmer::render::QuadInstanceGPU getQuad() const
         {
             if (!quadIDs.empty())
-                return vke_render::Renderer::GetQuadManager()->Get(quadIDs.front());
-            vke_render::QuadInstanceGPU quad{};
+                return synmer::render::Renderer::GetQuadManager()->Get(quadIDs.front());
+            synmer::render::QuadInstanceGPU quad{};
             quad.color = glm::vec4(1.0f);
             quad.uvRect = {0, 0, 1, 1};
             quad.atlasInfo.x = UINT32_MAX;
@@ -233,7 +233,7 @@ namespace vke_ui
                 updateGeometry(getQuad());
         }
 
-        void updateGeometry(vke_render::QuadInstanceGPU quad)
+        void updateGeometry(synmer::render::QuadInstanceGPU quad)
         {
             glm::vec2 size = quad.atlasInfo.x == UINT32_MAX ? glm::vec2(0) : resolvedSize;
             if (preserveAspect)
@@ -248,9 +248,9 @@ namespace vke_ui
             const auto offset = (resolvedSize - size) * 0.5f;
             quad.quadRect = {offset.x, offset.y, offset.x + size.x, offset.y + size.y};
             if (!quadIDs.empty())
-                vke_render::Renderer::GetQuadManager()->Update(quadIDs.front(), quad);
+                synmer::render::Renderer::GetQuadManager()->Update(quadIDs.front(), quad);
             else if (!setGeometry({quad}))
-                VKE_LOG_ERROR("Cannot allocate UIImage quad for {}", name);
+                SYNMER_LOG_ERROR("Cannot allocate UIImage quad for {}", name);
         }
     };
 }

@@ -7,7 +7,7 @@
 #include <glm/mat4x4.hpp>
 #include <array>
 
-namespace vke_render
+namespace synmer::render
 {
     class Frustum
     {

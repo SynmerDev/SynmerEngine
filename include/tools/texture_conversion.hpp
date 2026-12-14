@@ -3,7 +3,7 @@
 #include <asset/texture_data.hpp>
 #include <span>
 
-namespace vke_tools
+namespace synmer::tools
 {
     enum class TexturePurpose
     {
@@ -24,10 +24,10 @@ namespace vke_tools
         bool mipmaps = true;
     };
 
-    vke_common::Result<TextureSource> LoadTextureSource(const std::filesystem::path &path,
-                                                        int rasterWidth = 0, int rasterHeight = 0);
-    vke_common::Result<TextureSource> DecodeTextureSource(std::span<const unsigned char> pixels,
-                                                          int width, int height, int channels, int bits);
-    vke_common::Result<vke_common::TextureMetadata> WriteTexture(
+    synmer::common::Result<TextureSource> LoadTextureSource(const std::filesystem::path &path,
+                                                            int rasterWidth = 0, int rasterHeight = 0);
+    synmer::common::Result<TextureSource> DecodeTextureSource(std::span<const unsigned char> pixels,
+                                                              int width, int height, int channels, int bits);
+    synmer::common::Result<synmer::common::TextureMetadata> WriteTexture(
         TextureSource source, const std::filesystem::path &path, const TextureOptions &options);
 }

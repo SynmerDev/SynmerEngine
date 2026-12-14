@@ -27,7 +27,7 @@
 #include <unordered_set>
 #include <filesystem>
 
-namespace vke_common
+namespace synmer::common
 {
     struct SceneData;
     extern const std::filesystem::path BuiltinAssetLUTPath;
@@ -73,18 +73,18 @@ namespace vke_common
 
     enum AssetType
     {
-#define VKE_ASSET_ENUM(numericId, typeId, tp, label, cache, suffix, table, loader, field) typeId = numericId,
-        VKE_ASSET_TYPES(VKE_ASSET_ENUM)
-#undef VKE_ASSET_ENUM
+#define SYNMER_ASSET_ENUM(numericId, typeId, tp, label, cache, suffix, table, loader, field) typeId = numericId,
+        SYNMER_ASSET_TYPES(SYNMER_ASSET_ENUM)
+#undef SYNMER_ASSET_ENUM
         ASSET_CNT_FLAG
     };
 
     using LoadBatch = std::unordered_map<AssetType, std::unordered_set<AssetHandle>>;
 
     inline const std::string AssetTypeToName[] = {
-#define VKE_ASSET_NAME(numericId, typeId, tp, label, cache, suffix, table, loader, field) label,
-        VKE_ASSET_TYPES(VKE_ASSET_NAME)
-#undef VKE_ASSET_NAME
+#define SYNMER_ASSET_NAME(numericId, typeId, tp, label, cache, suffix, table, loader, field) label,
+        SYNMER_ASSET_TYPES(SYNMER_ASSET_NAME)
+#undef SYNMER_ASSET_NAME
     };
 
     Result<void> ReadFile(const std::filesystem::path &filename, std::vector<char> &buffer);
@@ -204,7 +204,7 @@ namespace vke_common
         DEFAULT_CONSTRUCTOR(type)                    \
     };
 
-    class MeshAsset : public Asset<ASSET_MESH, MeshAsset, vke_render::Mesh>
+    class MeshAsset : public Asset<ASSET_MESH, MeshAsset, synmer::render::Mesh>
     {
     public:
         MeshAsset() {}
@@ -213,12 +213,12 @@ namespace vke_common
         MeshAsset(AssetHandle id, const std::string &nm, const std::string &pth)
             : Asset(id, nm, pth) {}
     };
-    LEAF_ASSET_TYPE(ComputeShaderAsset, ASSET_COMPUTE_SHADER, vke_render::ShaderModuleSet)
-    class SkeletonAsset : public Asset<ASSET_SKELETON, SkeletonAsset, vke_anim::Skeleton>
+    LEAF_ASSET_TYPE(ComputeShaderAsset, ASSET_COMPUTE_SHADER, synmer::render::ShaderModuleSet)
+    class SkeletonAsset : public Asset<ASSET_SKELETON, SkeletonAsset, synmer::anim::Skeleton>
     {
     public:
-        std::vector<vke_anim::SkeletonSocketData> sockets;
-        std::vector<vke_anim::SkeletonIKDefinition> ik;
+        std::vector<synmer::anim::SkeletonSocketData> sockets;
+        std::vector<synmer::anim::SkeletonIKDefinition> ik;
         SkeletonAsset() = default;
         SkeletonAsset(AssetHandle id, const nlohmann::json &json) : Asset(id, json)
         {
@@ -242,12 +242,12 @@ namespace vke_common
     };
     LEAF_ASSET_TYPE(SceneAsset, ASSET_SCENE, const SceneData);
 
-    class AnimationAsset : public Asset<ASSET_ANIMATION, AnimationAsset, vke_anim::Animation>
+    class AnimationAsset : public Asset<ASSET_ANIMATION, AnimationAsset, synmer::anim::Animation>
     {
     public:
         bool hasRootMotion;
         bool isAdditive = false;
-        vke_anim::AnimationEventTrack events;
+        synmer::anim::AnimationEventTrack events;
 
         AnimationAsset() : hasRootMotion(false) {}
 
@@ -264,19 +264,19 @@ namespace vke_common
         }
     };
 
-    LEAF_ASSET_TYPE(AudioClipAsset, ASSET_AUDIO_CLIP, vke_audio::AudioClip);
+    LEAF_ASSET_TYPE(AudioClipAsset, ASSET_AUDIO_CLIP, synmer::audio::AudioClip);
 
-    class NavAgentConfigAsset : public Asset<ASSET_NAV_AGENT, NavAgentConfigAsset, vke_navmesh::NavAgentConfig>
+    class NavAgentConfigAsset : public Asset<ASSET_NAV_AGENT, NavAgentConfigAsset, synmer::navmesh::NavAgentConfig>
     {
     public:
-        vke_navmesh::NavAgentConfig config;
+        synmer::navmesh::NavAgentConfig config;
 
         NavAgentConfigAsset() {}
 
         NavAgentConfigAsset(AssetHandle id, const nlohmann::json &json)
             : Asset(id, json), config(json) {}
 
-        void SetConfig(const vke_navmesh::NavAgentConfig &value)
+        void SetConfig(const synmer::navmesh::NavAgentConfig &value)
         {
             config = value;
             val.reset();
@@ -289,10 +289,10 @@ namespace vke_common
         }
     };
 
-    class PhysicsShapeAsset : public Asset<ASSET_PHYSICS_SHAPE, PhysicsShapeAsset, vke_physics::PhyscisShape>
+    class PhysicsShapeAsset : public Asset<ASSET_PHYSICS_SHAPE, PhysicsShapeAsset, synmer::physics::PhyscisShape>
     {
     public:
-        vke_physics::PhyscisShapeData shape;
+        synmer::physics::PhyscisShapeData shape;
 
         PhysicsShapeAsset() = default;
         PhysicsShapeAsset(AssetHandle id, const nlohmann::json &json)
@@ -301,12 +301,12 @@ namespace vke_common
         void writeJSON(nlohmann::json &json) const { json["shape"] = shape.ToJSON(); }
     };
 
-    class NavMeshTilesAsset : public Asset<ASSET_NAV_MESH_TILES, NavMeshTilesAsset, vke_navmesh::NavMeshTilesData>
+    class NavMeshTilesAsset : public Asset<ASSET_NAV_MESH_TILES, NavMeshTilesAsset, synmer::navmesh::NavMeshTilesData>
     {
     public:
         uint32_t navMeshId = 1;
         AssetHandle agentConfig;
-        vke_navmesh::NavMeshBuildSettings settings;
+        synmer::navmesh::NavMeshBuildSettings settings;
 
         NavMeshTilesAsset() : agentConfig(0) {}
 
@@ -322,7 +322,7 @@ namespace vke_common
         }
     };
 
-    class TextureAsset : public Asset<ASSET_TEXTURE, TextureAsset, vke_render::Texture2D>
+    class TextureAsset : public Asset<ASSET_TEXTURE, TextureAsset, synmer::render::Texture2D>
     {
     public:
         VkImageUsageFlags usage;
@@ -352,7 +352,7 @@ namespace vke_common
         }
     };
 
-    class FontAsset : public Asset<ASSET_FONT, FontAsset, vke_common::Font>
+    class FontAsset : public Asset<ASSET_FONT, FontAsset, synmer::common::Font>
     {
     public:
         uint32_t pixelSize;
@@ -380,7 +380,7 @@ namespace vke_common
         }
     };
 
-    class VFShaderAsset : public Asset<ASSET_VF_SHADER, VFShaderAsset, vke_render::ShaderModuleSet>
+    class VFShaderAsset : public Asset<ASSET_VF_SHADER, VFShaderAsset, synmer::render::ShaderModuleSet>
     {
     public:
         std::filesystem::path fragPath;
@@ -396,47 +396,47 @@ namespace vke_common
         }
     };
 
-    class MaterialAsset : public Asset<ASSET_MATERIAL, MaterialAsset, vke_render::Material>
+    class MaterialAsset : public Asset<ASSET_MATERIAL, MaterialAsset, synmer::render::Material>
     {
     public:
         AssetHandle shader;
         std::vector<AssetHandle> textures;
-        std::shared_ptr<std::vector<vke_render::TextureBindingInfo>> textureBindingInfos;
-        std::shared_ptr<std::vector<vke_render::PushConstantInfo>> pushConstantInfos;
+        std::shared_ptr<std::vector<synmer::render::TextureBindingInfo>> textureBindingInfos;
+        std::shared_ptr<std::vector<synmer::render::PushConstantInfo>> pushConstantInfos;
         std::shared_ptr<std::vector<std::unique_ptr<uint32_t[]>>> pushConstantData;
-        vke_render::MaterialRenderMode renderMode;
-        vke_render::MaterialBlendMode blendMode;
+        synmer::render::MaterialRenderMode renderMode;
+        synmer::render::MaterialBlendMode blendMode;
 
         MaterialAsset()
-            : renderMode(vke_render::MaterialRenderMode::OPAQUE_MODE),
-              blendMode(vke_render::MaterialBlendMode::ALPHA) {}
+            : renderMode(synmer::render::MaterialRenderMode::OPAQUE_MODE),
+              blendMode(synmer::render::MaterialBlendMode::ALPHA) {}
 
         MaterialAsset(AssetHandle id, const nlohmann::json &json)
             : shader(json["shader"]), Asset(id, json),
-              renderMode(vke_render::MaterialRenderMode::OPAQUE_MODE),
-              blendMode(vke_render::MaterialBlendMode::ALPHA)
+              renderMode(synmer::render::MaterialRenderMode::OPAQUE_MODE),
+              blendMode(synmer::render::MaterialBlendMode::ALPHA)
         {
             const std::string renderModeName = json.value("renderMode", "opaque");
             if (renderModeName == "cutoff")
-                renderMode = vke_render::MaterialRenderMode::CUTOFF_MODE;
+                renderMode = synmer::render::MaterialRenderMode::CUTOFF_MODE;
             else if (renderModeName == "blend")
-                renderMode = vke_render::MaterialRenderMode::BLEND_MODE;
+                renderMode = synmer::render::MaterialRenderMode::BLEND_MODE;
 
             const std::string blendModeName = json.value("blendMode", "alpha");
             if (blendModeName == "premultipliedAlpha")
-                blendMode = vke_render::MaterialBlendMode::PREMULTIPLIED_ALPHA;
+                blendMode = synmer::render::MaterialBlendMode::PREMULTIPLIED_ALPHA;
             else if (blendModeName == "additive")
-                blendMode = vke_render::MaterialBlendMode::ADDITIVE;
+                blendMode = synmer::render::MaterialBlendMode::ADDITIVE;
 
             auto &texs = json["textures"];
             for (auto &tex : texs)
                 textures.push_back(tex);
-            textureBindingInfos = std::make_shared<std::vector<vke_render::TextureBindingInfo>>();
+            textureBindingInfos = std::make_shared<std::vector<synmer::render::TextureBindingInfo>>();
             auto &bindingInfos = json["bindingInfos"];
             for (auto &bindingInfo : bindingInfos)
                 textureBindingInfos->emplace_back(bindingInfo["binding"], bindingInfo["offset"], bindingInfo["cnt"]);
 
-            pushConstantInfos = std::make_shared<std::vector<vke_render::PushConstantInfo>>();
+            pushConstantInfos = std::make_shared<std::vector<synmer::render::PushConstantInfo>>();
             pushConstantData = std::make_shared<std::vector<std::unique_ptr<uint32_t[]>>>();
             if (!json.contains("pushConstantInfos"))
                 return;
@@ -518,9 +518,9 @@ namespace vke_common
                 }
             }
 
-            const char *renderModeName = renderMode == vke_render::MaterialRenderMode::CUTOFF_MODE ? "cutoff" : renderMode == vke_render::MaterialRenderMode::BLEND_MODE ? "blend"
+            const char *renderModeName = renderMode == synmer::render::MaterialRenderMode::CUTOFF_MODE ? "cutoff" : renderMode == synmer::render::MaterialRenderMode::BLEND_MODE ? "blend"
                                                                                                                                                                          : "opaque";
-            const char *blendModeName = blendMode == vke_render::MaterialBlendMode::PREMULTIPLIED_ALPHA ? "premultipliedAlpha" : blendMode == vke_render::MaterialBlendMode::ADDITIVE ? "additive"
+            const char *blendModeName = blendMode == synmer::render::MaterialBlendMode::PREMULTIPLIED_ALPHA ? "premultipliedAlpha" : blendMode == synmer::render::MaterialBlendMode::ADDITIVE ? "additive"
                                                                                                                                                                                       : "alpha";
             json["shader"] = shader;
             json["renderMode"] = renderModeName;
@@ -533,9 +533,9 @@ namespace vke_common
 
     struct BatchResult
     {
-#define VKE_BATCH_FIELD(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::unordered_map<AssetHandle, Result<decltype(tp::val)>> field;
-        VKE_BATCH_ASSET_TYPES(VKE_BATCH_FIELD)
-#undef VKE_BATCH_FIELD
+#define SYNMER_BATCH_FIELD(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::unordered_map<AssetHandle, Result<decltype(tp::val)>> field;
+        SYNMER_BATCH_ASSET_TYPES(SYNMER_BATCH_FIELD)
+#undef SYNMER_BATCH_FIELD
     };
 
 }

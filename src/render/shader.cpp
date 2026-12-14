@@ -2,9 +2,9 @@
 #include <render/environment.hpp>
 #include <algorithm>
 
-namespace vke_render
+namespace synmer::render
 {
-    vke_common::Result<ShaderModule> ShaderModule::Create(std::span<const char> code, VkShaderStageFlagBits stage)
+    synmer::common::Result<ShaderModule> ShaderModule::Create(std::span<const char> code, VkShaderStageFlagBits stage)
     {
         if (code.size() < 5 * sizeof(uint32_t) || code.size() % sizeof(uint32_t) != 0)
             return std::unexpected("invalid SPIR-V byte size");
@@ -18,11 +18,11 @@ namespace vke_render
         createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
         createInfo.codeSize = spvReflectGetCodeSize(&module.reflectInfo);
         createInfo.pCode = spvReflectGetCode(&module.reflectInfo);
-        VKE_VK_CHECK(vkCreateShaderModule(globalLogicalDevice, &createInfo, nullptr, &module.module), "Failed to create shader module!")
+        SYNMER_VK_CHECK(vkCreateShaderModule(globalLogicalDevice, &createInfo, nullptr, &module.module), "Failed to create shader module!")
         return module;
     }
 
-    vke_common::Result<std::unique_ptr<ShaderModuleSet>> ShaderModuleSet::Create(
+    synmer::common::Result<std::unique_ptr<ShaderModuleSet>> ShaderModuleSet::Create(
         std::initializer_list<std::pair<VkShaderStageFlagBits, std::span<const char>>> shaders)
     {
         auto set = std::make_unique<ShaderModuleSet>();
@@ -55,7 +55,7 @@ namespace vke_render
         return set;
     }
 
-    vke_common::Result<void> ShaderModuleSet::constructDescriptorSetInfo(SpvReflectShaderModule &reflectInfo)
+    synmer::common::Result<void> ShaderModuleSet::constructDescriptorSetInfo(SpvReflectShaderModule &reflectInfo)
     {
         int setCnt = reflectInfo.descriptor_set_count;
         for (int i = 0; i < setCnt; i++)
@@ -156,10 +156,10 @@ namespace vke_render
                 layoutInfo.pNext = &bindingFlagsCreateInfo;
             }
 
-            VKE_VK_CHECK(vkCreateDescriptorSetLayout(globalLogicalDevice,
-                                                     &layoutInfo,
-                                                     nullptr,
-                                                     &(descriptorSetInfo.layout)),
+            SYNMER_VK_CHECK(vkCreateDescriptorSetLayout(globalLogicalDevice,
+                                                        &layoutInfo,
+                                                        nullptr,
+                                                        &(descriptorSetInfo.layout)),
                          "Failed to create descriptor set layout!")
             descriptorSetLayouts.push_back(descriptorSetInfo.layout);
         }

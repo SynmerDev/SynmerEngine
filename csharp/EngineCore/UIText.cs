@@ -2,7 +2,7 @@ using System;
 using System.Text;
 using System.Runtime.InteropServices;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     public enum TextHorizontalAlignment { Left, Center, Right }
     public enum TextVerticalAlignment { Top, Middle, Bottom }

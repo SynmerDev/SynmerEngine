@@ -18,7 +18,7 @@
 #include <ozz/base/maths/simd_math.h>
 #include <ozz/base/containers/vector.h>
 
-namespace vke_component
+namespace synmer::component
 {
 
     const uint32_t MAX_BONE_PER_SKELETON = 256;
@@ -31,22 +31,22 @@ namespace vke_component
 
     struct SkeletonAnimationData
     {
-        vke_common::AssetRef<vke_anim::Animation> animation;
+        synmer::common::AssetRef<synmer::anim::Animation> animation;
         float weight = 0.0f;
         float playbackSpeed = 1.0f;
         float timeRatio = 0.0f;
         bool playing = true;
         bool loop = true;
         bool eventsEnabled = true;
-        std::optional<vke_anim::AnimationEventTrack> events;
+        std::optional<synmer::anim::AnimationEventTrack> events;
         std::optional<SkeletonJointMaskData> jointMask;
         std::vector<float> jointWeights;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json);
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json);
 
         SkeletonAnimationData() = default;
         SkeletonAnimationData(const nlohmann::json &json)
-            : animation(json["animation"].get<vke_common::AssetHandle>()),
+            : animation(json["animation"].get<synmer::common::AssetHandle>()),
               weight(json.value("weight", 0.0f)), playbackSpeed(json.value("speed", 1.0f)),
               timeRatio(json.value("timeRatio", 0.0f)), playing(json.value("playing", true)),
               loop(json.value("loop", true)), eventsEnabled(json.value("eventsEnabled", true))
@@ -64,18 +64,18 @@ namespace vke_component
             }
         }
 
-        vke_common::Result<void> Validate() const;
+        synmer::common::Result<void> Validate() const;
         // Requires validated weights and a resolved skeleton.
-        vke_common::Result<void> ResolveJointWeights(const vke_anim::Skeleton &skeleton);
-        void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
+        synmer::common::Result<void> ResolveJointWeights(const synmer::anim::Skeleton &skeleton);
+        void ConstructAssetLoadBatch(synmer::common::LoadBatch &batch) const
         {
             if (!animation.Get())
-                batch[vke_common::ASSET_ANIMATION].insert(animation.Handle());
+                batch[synmer::common::ASSET_ANIMATION].insert(animation.Handle());
         }
 
-        vke_common::Result<void> ValidateAssets() const
+        synmer::common::Result<void> ValidateAssets() const
         {
-            using vke_common::AssetManager;
+            using synmer::common::AssetManager;
             if (!animation.Get())
                 if (auto result = AssetManager::ValidateAnimation(animation.Handle()); !result)
                     return std::unexpected("animation: " + result.error());
@@ -83,9 +83,9 @@ namespace vke_component
         }
 
         // Requires successful ValidateAssets() before loading.
-        vke_common::Result<void> LoadAssets()
+        synmer::common::Result<void> LoadAssets()
         {
-            using vke_common::AssetManager;
+            using synmer::common::AssetManager;
             if (!animation.Get())
             {
                 auto loaded = AssetManager::LoadAnimation(animation.Handle());
@@ -96,7 +96,7 @@ namespace vke_component
             return {};
         }
 
-        void ResolveAssets(const vke_common::BatchResult &loaded)
+        void ResolveAssets(const synmer::common::BatchResult &loaded)
         {
             if (!animation.Get())
                 animation.Resolve(*loaded.animations.at(animation.Handle()));
@@ -118,15 +118,15 @@ namespace vke_component
 
     struct SkeletonAnimatorData
     {
-        vke_common::AssetRef<vke_render::Material> material;
-        vke_common::AssetRef<const vke_render::Mesh> mesh;
-        vke_common::AssetRef<vke_anim::Skeleton> skeleton;
+        synmer::common::AssetRef<synmer::render::Material> material;
+        synmer::common::AssetRef<const synmer::render::Mesh> mesh;
+        synmer::common::AssetRef<synmer::anim::Skeleton> skeleton;
         std::vector<SkeletonAnimationData> animations;
         bool castsShadow = true;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             auto result = Object(json).Require({"material", "mesh", "skeleton"}).Unsigneds({"material", "mesh", "skeleton", "animation"}).Booleans({"castsShadow"}).Result();
             if (!result)
                 return result;
@@ -147,9 +147,9 @@ namespace vke_component
 
         SkeletonAnimatorData() = default;
         SkeletonAnimatorData(const nlohmann::json &json)
-            : material(json["material"].get<vke_common::AssetHandle>()),
-              mesh(json["mesh"].get<vke_common::AssetHandle>()),
-              skeleton(json["skeleton"].get<vke_common::AssetHandle>()),
+            : material(json["material"].get<synmer::common::AssetHandle>()),
+              mesh(json["mesh"].get<synmer::common::AssetHandle>()),
+              skeleton(json["skeleton"].get<synmer::common::AssetHandle>()),
               castsShadow(json.value("castsShadow", true))
         {
             if (json.contains("animations"))
@@ -161,36 +161,36 @@ namespace vke_component
                         animations.back().weight = 1.0f;
                 }
             }
-            else if (json.value("animation", vke_common::AssetHandle{0}) != 0)
+            else if (json.value("animation", synmer::common::AssetHandle{0}) != 0)
             {
                 SkeletonAnimationData state;
-                state.animation.SetHandle(json["animation"].get<vke_common::AssetHandle>());
+                state.animation.SetHandle(json["animation"].get<synmer::common::AssetHandle>());
                 state.weight = 1.0f;
                 animations.push_back(std::move(state));
             }
         }
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             for (size_t i = 0; i < animations.size(); ++i)
                 if (auto valid = animations[i].Validate(); !valid)
                     return std::unexpected("animations[" + std::to_string(i) + "]: " + valid.error());
             return {};
         }
-        void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
+        void ConstructAssetLoadBatch(synmer::common::LoadBatch &batch) const
         {
             if (!material.Get())
-                batch[vke_common::ASSET_MATERIAL].insert(material.Handle());
+                batch[synmer::common::ASSET_MATERIAL].insert(material.Handle());
             if (!mesh.Get())
-                batch[vke_common::ASSET_MESH].insert(mesh.Handle());
+                batch[synmer::common::ASSET_MESH].insert(mesh.Handle());
             if (!skeleton.Get())
-                batch[vke_common::ASSET_SKELETON].insert(skeleton.Handle());
+                batch[synmer::common::ASSET_SKELETON].insert(skeleton.Handle());
             for (const auto &state : animations)
                 state.ConstructAssetLoadBatch(batch);
         }
 
-        vke_common::Result<void> ValidateAssets() const
+        synmer::common::Result<void> ValidateAssets() const
         {
-            using vke_common::AssetManager;
+            using synmer::common::AssetManager;
             if (!material.Get())
                 if (auto result = AssetManager::ValidateMaterial(material.Handle()); !result)
                     return std::unexpected("material: " + result.error());
@@ -207,9 +207,9 @@ namespace vke_component
         }
 
         // Requires successful ValidateAssets() before loading.
-        vke_common::Result<void> LoadAssets()
+        synmer::common::Result<void> LoadAssets()
         {
-            using vke_common::AssetManager;
+            using synmer::common::AssetManager;
             if (!material.Get())
             {
                 auto loaded = AssetManager::LoadMaterial(material.Handle());
@@ -237,7 +237,7 @@ namespace vke_component
             return validateResolvedAssets();
         }
 
-        vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded)
+        synmer::common::Result<void> ResolveAssets(const synmer::common::BatchResult &loaded)
         {
             if (!material.Get())
                 material.Resolve(*loaded.materials.at(material.Handle()));
@@ -256,7 +256,7 @@ namespace vke_component
             for (const SkeletonAnimationData &state : animations)
                 if (state.animation.Handle() != 0)
                     animationArray.push_back(state.ToJSON());
-            return {{"type", vke_common::component_info::SkeletonAnimator.jsonName},
+            return {{"type", synmer::common::component_info::SkeletonAnimator.jsonName},
                     {"material", material.Handle()},
                     {"mesh", mesh.Handle()},
                     {"skeleton", skeleton.Handle()},
@@ -265,7 +265,7 @@ namespace vke_component
         }
 
     private:
-        vke_common::Result<void> validateResolvedAssets()
+        synmer::common::Result<void> validateResolvedAssets()
         {
             const int jointCount = skeleton.Get()->skeleton.num_joints();
             if (jointCount == 0)
@@ -294,14 +294,14 @@ namespace vke_component
     public:
         struct AnimationState
         {
-            std::shared_ptr<vke_anim::Animation> animation;
+            std::shared_ptr<synmer::anim::Animation> animation;
             float weight = 0.0f;
             float playbackSpeed = 1.0f;
             float timeRatio = 0.0f;
             bool playing = true;
             bool loop = true;
             bool eventsEnabled = true;
-            vke_anim::AnimationEventTrack events;
+            synmer::anim::AnimationEventTrack events;
             std::unique_ptr<ozz::animation::SamplingJob::Context> context;
             ozz::vector<ozz::math::SoaTransform> locals;
             ozz::vector<ozz::math::SimdFloat4> jointWeights;
@@ -312,7 +312,7 @@ namespace vke_component
         struct Notification
         {
             uint32_t animationIndex;
-            vke_common::AssetHandle animation;
+            synmer::common::AssetHandle animation;
             uint64_t eventID;
             float timeRatio;
             float weight;
@@ -325,11 +325,11 @@ namespace vke_component
         std::span<const Notification> GetNotifications() const { return notifications; }
         void ClearNotifications() { notifications.clear(); }
 
-        std::shared_ptr<vke_render::Material> material;
-        std::shared_ptr<vke_anim::Skeleton> skeleton;
+        std::shared_ptr<synmer::render::Material> material;
+        std::shared_ptr<synmer::anim::Skeleton> skeleton;
         std::vector<AnimationState> animations;
-        std::unique_ptr<vke_render::RenderUnit> renderUnit;
-        std::unique_ptr<vke_render::RenderUnit> shadowRenderUnit;
+        std::unique_ptr<synmer::render::RenderUnit> renderUnit;
+        std::unique_ptr<synmer::render::RenderUnit> shadowRenderUnit;
         bool castsShadow;
 
         glm::vec3 rootMotionDeltaPosition{0.0f};
@@ -344,11 +344,11 @@ namespace vke_component
 
         SkeletonAnimator &operator=(SkeletonAnimator &&other) noexcept;
 
-        SkeletonAnimator(vke_common::Transform &transform, const SkeletonAnimatorData &componentData);
+        SkeletonAnimator(synmer::common::Transform &transform, const SkeletonAnimatorData &componentData);
 
         ~SkeletonAnimator();
 
-        void OnTransformed(const vke_common::Transform &transform);
+        void OnTransformed(const synmer::common::Transform &transform);
 
         void FillData(SkeletonAnimatorData &data) const;
 
@@ -362,30 +362,30 @@ namespace vke_component
         void PrepareIK();
         void SolveIK();
 
-        vke_common::Result<vke_ds::id32_t> AddIK(std::string_view name);
-        vke_common::Result<void> RemoveIK(vke_ds::id32_t id);
+        synmer::common::Result<synmer::ds::id32_t> AddIK(std::string_view name);
+        synmer::common::Result<void> RemoveIK(synmer::ds::id32_t id);
         void ClearIK() { ikStates.clear(); }
-        vke_common::Result<void> SetTwoBoneIK(vke_ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
-                                              float weight, float soften = 1.0f, float twist = 0.0f);
-        vke_common::Result<void> SetAimIK(vke_ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
-                                          float weight, float twist = 0.0f);
-        vke_common::Result<glm::mat4> GetJointModelTransform(size_t joint) const;
+        synmer::common::Result<void> SetTwoBoneIK(synmer::ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
+                                                  float weight, float soften = 1.0f, float twist = 0.0f);
+        synmer::common::Result<void> SetAimIK(synmer::ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
+                                              float weight, float twist = 0.0f);
+        synmer::common::Result<glm::mat4> GetJointModelTransform(size_t joint) const;
         struct IKState
         {
-            vke_anim::SkeletonIKSettings settings;
+            synmer::anim::SkeletonIKSettings settings;
             size_t binding;
             bool reached = false;
         };
 
-        const IKState *GetIK(vke_ds::id32_t id) const;
-        const std::map<vke_ds::id32_t, IKState> &GetIKStates() const { return ikStates; }
+        const IKState *GetIK(synmer::ds::id32_t id) const;
+        const std::map<synmer::ds::id32_t, IKState> &GetIKStates() const { return ikStates; }
 
         std::span<const ozz::math::Float4x4> GetSkinningMatrices() const;
 
         glm::mat4 GetSocketTransform(size_t index) const;
 
-        vke_common::Result<void> AddAnimation(
-            std::shared_ptr<vke_anim::Animation> anim,
+        synmer::common::Result<void> AddAnimation(
+            std::shared_ptr<synmer::anim::Animation> anim,
             float weight = 0.0f,
             float speed = 1.0f,
             float ratio = 0.0f,
@@ -394,38 +394,38 @@ namespace vke_component
 
         uint32_t GetAnimationCount() const;
 
-        vke_common::Result<void> SetAnimationSpeed(size_t index, float speed);
+        synmer::common::Result<void> SetAnimationSpeed(size_t index, float speed);
 
-        vke_common::Result<float> GetAnimationSpeed(size_t index) const;
+        synmer::common::Result<float> GetAnimationSpeed(size_t index) const;
 
-        vke_common::Result<void> SetAnimationTimeRatio(size_t index, float ratio);
+        synmer::common::Result<void> SetAnimationTimeRatio(size_t index, float ratio);
 
-        vke_common::Result<float> GetAnimationTimeRatio(size_t index) const;
+        synmer::common::Result<float> GetAnimationTimeRatio(size_t index) const;
 
-        vke_common::Result<void> SetAnimationLoop(size_t index, bool loop);
+        synmer::common::Result<void> SetAnimationLoop(size_t index, bool loop);
 
-        vke_common::Result<bool> GetAnimationLoop(size_t index) const;
+        synmer::common::Result<bool> GetAnimationLoop(size_t index) const;
 
-        vke_common::Result<void> SetAnimationPlaying(size_t index, bool playing);
+        synmer::common::Result<void> SetAnimationPlaying(size_t index, bool playing);
 
-        vke_common::Result<bool> GetAnimationPlaying(size_t index) const;
+        synmer::common::Result<bool> GetAnimationPlaying(size_t index) const;
 
-        vke_common::Result<void> SetBlendWeights(const float *weights, size_t count);
+        synmer::common::Result<void> SetBlendWeights(const float *weights, size_t count);
 
-        vke_common::Result<void> SetAnimationWeight(size_t index, float weight);
+        synmer::common::Result<void> SetAnimationWeight(size_t index, float weight);
 
-        vke_common::Result<float> GetAnimationWeight(size_t index) const;
+        synmer::common::Result<float> GetAnimationWeight(size_t index) const;
 
         uint32_t GetJointCount() const;
         int FindJoint(std::string_view name) const;
-        vke_common::Result<void> SetJointWeight(size_t index, size_t joint, float weight);
-        vke_common::Result<void> SetSubtreeWeight(size_t index, size_t rootJoint, float weight);
-        vke_common::Result<void> SetJointWeights(size_t index, std::span<const float> weights);
-        vke_common::Result<void> ResetJointWeights(size_t index);
-        vke_common::Result<float> GetJointWeight(size_t index, size_t joint) const;
+        synmer::common::Result<void> SetJointWeight(size_t index, size_t joint, float weight);
+        synmer::common::Result<void> SetSubtreeWeight(size_t index, size_t rootJoint, float weight);
+        synmer::common::Result<void> SetJointWeights(size_t index, std::span<const float> weights);
+        synmer::common::Result<void> ResetJointWeights(size_t index);
+        synmer::common::Result<float> GetJointWeight(size_t index, size_t joint) const;
 
     private:
-        void addAnimation(std::shared_ptr<vke_anim::Animation> anim, float weight, float speed,
+        void addAnimation(std::shared_ptr<synmer::anim::Animation> anim, float weight, float speed,
                           float ratio, bool loop, bool playing, std::span<const float> jointWeights);
 
         void bindRenderUpdateCallback();
@@ -433,12 +433,12 @@ namespace vke_component
         void releaseDescriptorSets();
 
         std::vector<Notification> notifications;
-        vke_ds::id64_t renderID;
-        vke_ds::id64_t shadowRenderID;
+        synmer::ds::id64_t renderID;
+        synmer::ds::id64_t shadowRenderID;
 
-        static glm::vec3 sampleRootMotionPosition(const vke_anim::Animation &animation, float ratio);
+        static glm::vec3 sampleRootMotionPosition(const synmer::anim::Animation &animation, float ratio);
 
-        static glm::quat sampleRootMotionRotation(const vke_anim::Animation &animation, float ratio);
+        static glm::quat sampleRootMotionRotation(const synmer::anim::Animation &animation, float ratio);
 
         struct RootMotionDelta
         {
@@ -446,7 +446,7 @@ namespace vke_component
             glm::quat rotation;
         };
 
-        static RootMotionDelta calculateRootMotionDelta(const vke_anim::Animation &animation, float previousRatio,
+        static RootMotionDelta calculateRootMotionDelta(const synmer::anim::Animation &animation, float previousRatio,
                                                         float currentRatio, double loops);
 
         void updatePose(float deltaTime);
@@ -454,10 +454,10 @@ namespace vke_component
         void upload(uint32_t currentFrame);
         void updateSkinningMatrices();
         void updateIKModels(int from = -1);
-        vke_common::Result<void> setIK(vke_ds::id32_t id, vke_anim::SkeletonIKType type,
-                                       glm::vec3 target, glm::vec3 poleDirection, float weight, float soften, float twist);
-        vke_ds::NaiveIDAllocator<vke_ds::id32_t> ikIDAllocator{1};
-        std::map<vke_ds::id32_t, IKState> ikStates;
+        synmer::common::Result<void> setIK(synmer::ds::id32_t id, synmer::anim::SkeletonIKType type,
+                                           glm::vec3 target, glm::vec3 poleDirection, float weight, float soften, float twist);
+        synmer::ds::NaiveIDAllocator<synmer::ds::id32_t> ikIDAllocator{1};
+        std::map<synmer::ds::id32_t, IKState> ikStates;
         ozz::vector<ozz::math::SoaTransform> solvedLocals;
 
         ozz::vector<ozz::math::SoaTransform> blendedLocals;
@@ -465,7 +465,7 @@ namespace vke_component
         ozz::vector<ozz::math::Float4x4> skinningMatrices;
         // Owns all frame sets; both render units borrow the current frame's handle.
         std::vector<VkDescriptorSet> descriptorSets;
-        std::vector<vke_render::HostCoherentBuffer> skeletonBuffers;
+        std::vector<synmer::render::HostCoherentBuffer> skeletonBuffers;
     };
 }
 

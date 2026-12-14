@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace vke_tools
+namespace synmer::tools
 {
     inline constexpr int MaxSVGDimension = 4096;
 
@@ -21,8 +21,8 @@ namespace vke_tools
     };
 
     bool IsSVGPath(const std::filesystem::path &path);
-    vke_common::Result<SVGImage> RasterizeSVG(std::string_view source, int width = 0, int height = 0);
-    vke_common::Result<SVGImage> LoadSVG(const std::filesystem::path &path, int width = 0, int height = 0);
+    synmer::common::Result<SVGImage> RasterizeSVG(std::string_view source, int width = 0, int height = 0);
+    synmer::common::Result<SVGImage> LoadSVG(const std::filesystem::path &path, int width = 0, int height = 0);
 }
 
 #endif

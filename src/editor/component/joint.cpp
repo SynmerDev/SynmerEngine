@@ -2,7 +2,7 @@
 #include <component/catalog.hpp>
 #include <math/glm_jolt.hpp>
 
-namespace vke_editor
+namespace synmer::editor
 {
     namespace
     {
@@ -17,10 +17,10 @@ namespace vke_editor
                 return ImGui::InputScalar(name, sizeof(T) == 8 ? ImGuiDataType_U64 : ImGuiDataType_U32, &value, nullptr, nullptr, nullptr);
             else if constexpr (std::is_same_v<T, JPH::Vec3>)
             {
-                auto v = vke_math::ToGlm(value);
+                auto v = synmer::math::ToGlm(value);
                 if (!ImGui::InputFloat3(name, &v.x, "%.3f"))
                     return false;
-                value = vke_math::ToJoltVec3(v);
+                value = synmer::math::ToJoltVec3(v);
                 return true;
             }
             else if constexpr (std::is_same_v<T, JPH::RVec3>)
@@ -34,10 +34,10 @@ namespace vke_editor
             }
             else if constexpr (std::is_same_v<T, JPH::Quat>)
             {
-                auto v = vke_math::ToGlmVec4(value);
+                auto v = synmer::math::ToGlmVec4(value);
                 if (!ImGui::InputFloat4(name, &v.x, "%.3f"))
                     return false;
-                const auto q = vke_math::ToJoltQuat(v);
+                const auto q = synmer::math::ToJoltQuat(v);
                 value = q.LengthSq() > 0 ? q.Normalized() : q;
                 return true;
             }
@@ -117,7 +117,7 @@ namespace vke_editor
                 updated.settings.*member = value;
                 report(joint.ApplyData(updated));
             };
-            if constexpr (requires { &Settings::mPoint1; } && !std::is_same_v<Settings, vke_component::PointJointSettings>)
+            if constexpr (requires { &Settings::mPoint1; } && !std::is_same_v<Settings, synmer::component::PointJointSettings>)
             {
                 field("point1", &Settings::mPoint1);
                 field("point2", &Settings::mPoint2);
@@ -192,15 +192,15 @@ namespace vke_editor
         auto drawJoint = [&]<typename Joint>()
         {
             auto *joint = sceneManager->registry.try_get<Joint>(selectedEntity);
-            constexpr auto name = vke_common::SceneComponentTraits<Joint>::info.jsonName;
+            constexpr auto name = synmer::common::SceneComponentTraits<Joint>::info.jsonName;
             if (!joint || !ImGui::TreeNodeEx(name, ImGuiTreeNodeFlags_DefaultOpen))
                 return;
             ImGui::TextUnformatted(joint->GetConstraint() ? "Constraint loaded" : "Constraint not loaded");
             ImGui::TextDisabled("Angles: radians. Lengths: meters.");
-            auto apply = [name](vke_common::Result<void> result)
+            auto apply = [name](synmer::common::Result<void> result)
             {
                 if (!result)
-                    VKE_LOG_ERROR("Cannot edit {}: {}", name, result.error());
+                    SYNMER_LOG_ERROR("Cannot edit {}: {}", name, result.error());
             };
             bool enabled = joint->GetCommonSettings().mEnabled;
             if (DrawField("Enabled", enabled))
@@ -483,7 +483,7 @@ namespace vke_editor
                 {
                     if (entity == entt::null)
                         return empty;
-                    const auto *object = registry.try_get<vke_common::GameObject>(entity);
+                    const auto *object = registry.try_get<synmer::common::GameObject>(entity);
                     return object ? object->name.c_str() : "Missing entity";
                 };
                 auto bodyPicker = [&](const char *label, entt::entity &value, const char *empty)
@@ -493,7 +493,7 @@ namespace vke_editor
                     {
                         if (ImGui::Selectable(empty, value == entt::null))
                             value = entt::null;
-                        for (auto entity : registry.view<vke_component::RigidBody, vke_common::GameObject>())
+                        for (auto entity : registry.view<synmer::component::RigidBody, synmer::common::GameObject>())
                         {
                             ImGui::PushID(static_cast<int>(entity));
                             if (ImGui::Selectable(entityName(entity, empty), entity == value))
@@ -512,22 +512,22 @@ namespace vke_editor
                     apply(joint->SetBodies(refs.body1, body2));
                 if constexpr (Joint::Data::IsTransmission())
                 {
-                    using SecondJoint = std::conditional_t<Joint::Type == vke_common::ComponentType::GearJoint,
-                                                           vke_component::HingeJoint, vke_component::SliderJoint>;
+                    using SecondJoint = std::conditional_t<Joint::Type == synmer::common::ComponentType::GearJoint,
+                                                           synmer::component::HingeJoint, synmer::component::SliderJoint>;
                     const std::string preview = refs.joint1 == entt::null ? "None" : std::string(entityName(refs.joint1, "None")) + " / " + entityName(refs.joint2, "None");
                     if (ImGui::BeginCombo("Transmission joints", preview.c_str()))
                     {
                         if (ImGui::Selectable("None", refs.joint1 == entt::null) && refs.joint1 != entt::null)
                             apply(joint->SetConstraints(entt::null, entt::null));
-                        auto first = registry.view<vke_component::HingeJoint, vke_common::GameObject>();
+                        auto first = registry.view<synmer::component::HingeJoint, synmer::common::GameObject>();
                         for (auto entity : first)
                         {
-                            if (refs.body1 == entt::null || first.get<vke_component::HingeJoint>(entity).GetReferences().body2 != refs.body1)
+                            if (refs.body1 == entt::null || first.get<synmer::component::HingeJoint>(entity).GetReferences().body2 != refs.body1)
                                 continue;
                             ImGui::PushID(static_cast<int>(entity));
                             if (ImGui::BeginMenu(entityName(entity, "None")))
                             {
-                                auto second = registry.template view<SecondJoint, vke_common::GameObject>();
+                                auto second = registry.template view<SecondJoint, synmer::common::GameObject>();
                                 for (auto other : second)
                                 {
                                     if (second.template get<SecondJoint>(other).GetReferences().body2 != refs.body2)
@@ -551,6 +551,6 @@ namespace vke_editor
             }
             ImGui::TreePop();
         };
-        vke_common::ForEachJointType(drawJoint);
+        synmer::common::ForEachJointType(drawJoint);
     }
 }

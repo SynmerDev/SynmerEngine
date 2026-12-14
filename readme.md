@@ -1,10 +1,10 @@
-# vkEngine 
+# Synmer Engine
 
-![](./docs/imgs/sponza.jpg)
+![The Sponza atrium rendered in Synmer Engine](./docs/imgs/sponza.jpg)
 
-![vkEngine editor showcase](./docs/imgs/editor.jpg)
+![Synmer Editor showing the scene hierarchy, materials, and rigid body properties](./docs/imgs/editor.jpg)
 
-vkEngine is a toy game engine currently in development. 
+Synmer Engine is an experimental 3D game engine written in C++.
 It uses [Vulkan](https://www.lunarg.com/vulkan-sdk/) as the rendering backend, integrates [JoltPhysics](https://github.com/jrouwe/JoltPhysics) for real-time physics simulation, and embeds [CoreCLR](https://github.com/dotnet/runtime) as the scripting runtime for C#. 
 
 The project is primarily intended as a platform for experimenting with graphics and game development techniques. 
@@ -20,10 +20,10 @@ The project is primarily intended as a platform for experimenting with graphics 
 ## Build
 
 ``` bash
-git clone --recursive https://github.com/Al0ha0e/vkEngine.git
-cd vkEngine
-conda create -n vkengine python=3.12
-conda activate vkengine
+git clone --recursive https://github.com/SynmerDev/SynmerEngine.git
+cd SynmerEngine
+conda create -n synmer python=3.12
+conda activate synmer
 pip install -r requirements.txt
 python init_project.py
 scons

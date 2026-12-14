@@ -10,10 +10,10 @@
 #include <scene.hpp>
 #include <math/glm_interop.hpp>
 
-namespace vke_interop
+namespace synmer::interop
 {
-    using vke_math::ToGlm;
-    using vke_math::ToInterop;
+    using synmer::math::ToGlm;
+    using synmer::math::ToInterop;
 
     static inline entt::entity GetEntity(uint32_t entity)
     {
@@ -21,12 +21,12 @@ namespace vke_interop
         return ent;
     }
 
-    static vke_common::Transform &GetTransform(uint32_t entity)
+    static synmer::common::Transform &GetTransform(uint32_t entity)
     {
-        return vke_common::SceneManager::GetInstance()->registry.get<vke_common::Transform>(GetEntity(entity));
+        return synmer::common::SceneManager::GetInstance()->registry.get<synmer::common::Transform>(GetEntity(entity));
     }
 
-    static void VKE_INTEROP_CDECL GetTransformLocalPosition(uint32_t entity, Vector3<float> *position)
+    static void SYNMER_INTEROP_CDECL GetTransformLocalPosition(uint32_t entity, Vector3<float> *position)
     {
         if (!IsEntityValid(entity))
         {
@@ -38,17 +38,17 @@ namespace vke_interop
         *position = ToInterop(GetTransform(entity).localPosition);
     }
 
-    static void VKE_INTEROP_CDECL SetTransformLocalPosition(uint32_t entity, const Vector3<float> *position)
+    static void SYNMER_INTEROP_CDECL SetTransformLocalPosition(uint32_t entity, const Vector3<float> *position)
     {
         if (!IsEntityValid(entity))
         {
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.SetLocalPosition(GetEntity(entity), ToGlm(*position), VKE_TRANSFORM_UPDATE_ALL);
+        synmer::common::SceneManager::GetInstance()->transformSystem.SetLocalPosition(GetEntity(entity), ToGlm(*position), SYNMER_TRANSFORM_UPDATE_ALL);
     }
 
-    static void VKE_INTEROP_CDECL GetTransformLocalRotation(uint32_t entity, Quaternion<float> *rotation)
+    static void SYNMER_INTEROP_CDECL GetTransformLocalRotation(uint32_t entity, Quaternion<float> *rotation)
     {
         if (!IsEntityValid(entity))
         {
@@ -60,17 +60,17 @@ namespace vke_interop
         *rotation = ToInterop(GetTransform(entity).localRotation);
     }
 
-    static void VKE_INTEROP_CDECL SetTransformLocalRotation(uint32_t entity, const Quaternion<float> *rotation)
+    static void SYNMER_INTEROP_CDECL SetTransformLocalRotation(uint32_t entity, const Quaternion<float> *rotation)
     {
         if (!IsEntityValid(entity))
         {
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.SetLocalRotation(GetEntity(entity), ToGlm(*rotation), VKE_TRANSFORM_UPDATE_ALL);
+        synmer::common::SceneManager::GetInstance()->transformSystem.SetLocalRotation(GetEntity(entity), ToGlm(*rotation), SYNMER_TRANSFORM_UPDATE_ALL);
     }
 
-    static void VKE_INTEROP_CDECL GetTransformLocalScale(uint32_t entity, Vector3<float> *scale)
+    static void SYNMER_INTEROP_CDECL GetTransformLocalScale(uint32_t entity, Vector3<float> *scale)
     {
         if (!IsEntityValid(entity))
         {
@@ -82,555 +82,555 @@ namespace vke_interop
         *scale = ToInterop(GetTransform(entity).localScale);
     }
 
-    static void VKE_INTEROP_CDECL SetTransformLocalScale(uint32_t entity, const Vector3<float> *scale)
+    static void SYNMER_INTEROP_CDECL SetTransformLocalScale(uint32_t entity, const Vector3<float> *scale)
     {
         if (!IsEntityValid(entity))
         {
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.SetLocalScale(GetEntity(entity), ToGlm(*scale), VKE_TRANSFORM_UPDATE_ALL);
+        synmer::common::SceneManager::GetInstance()->transformSystem.SetLocalScale(GetEntity(entity), ToGlm(*scale), SYNMER_TRANSFORM_UPDATE_ALL);
     }
 
-    static void VKE_INTEROP_CDECL TranslateTransformLocal(uint32_t entity, const Vector3<float> *det)
+    static void SYNMER_INTEROP_CDECL TranslateTransformLocal(uint32_t entity, const Vector3<float> *det)
     {
         if (!IsEntityValid(entity))
         {
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.TranslateLocal(GetEntity(entity), ToGlm(*det), VKE_TRANSFORM_UPDATE_ALL);
+        synmer::common::SceneManager::GetInstance()->transformSystem.TranslateLocal(GetEntity(entity), ToGlm(*det), SYNMER_TRANSFORM_UPDATE_ALL);
     }
 
-    static void VKE_INTEROP_CDECL TranslateTransformGlobal(uint32_t entity, const Vector3<float> *det)
+    static void SYNMER_INTEROP_CDECL TranslateTransformGlobal(uint32_t entity, const Vector3<float> *det)
     {
         if (!IsEntityValid(entity))
         {
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.TranslateGlobal(GetEntity(entity), ToGlm(*det), VKE_TRANSFORM_UPDATE_ALL);
+        synmer::common::SceneManager::GetInstance()->transformSystem.TranslateGlobal(GetEntity(entity), ToGlm(*det), SYNMER_TRANSFORM_UPDATE_ALL);
     }
 
-    static void VKE_INTEROP_CDECL RotateTransformLocal(uint32_t entity, float det, const Vector3<float> *axis)
+    static void SYNMER_INTEROP_CDECL RotateTransformLocal(uint32_t entity, float det, const Vector3<float> *axis)
     {
         if (!IsEntityValid(entity))
         {
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.RotateLocal(GetEntity(entity), det, ToGlm(*axis), VKE_TRANSFORM_UPDATE_ALL);
+        synmer::common::SceneManager::GetInstance()->transformSystem.RotateLocal(GetEntity(entity), det, ToGlm(*axis), SYNMER_TRANSFORM_UPDATE_ALL);
     }
 
-    static void VKE_INTEROP_CDECL RotateTransformGlobal(uint32_t entity, float det, const Vector3<float> *axis)
+    static void SYNMER_INTEROP_CDECL RotateTransformGlobal(uint32_t entity, float det, const Vector3<float> *axis)
     {
         if (!IsEntityValid(entity))
         {
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.RotateGlobal(GetEntity(entity), det, ToGlm(*axis), VKE_TRANSFORM_UPDATE_ALL);
+        synmer::common::SceneManager::GetInstance()->transformSystem.RotateGlobal(GetEntity(entity), det, ToGlm(*axis), SYNMER_TRANSFORM_UPDATE_ALL);
     }
 
-    static void VKE_INTEROP_CDECL ScaleTransform(uint32_t entity, const Vector3<float> *scale)
+    static void SYNMER_INTEROP_CDECL ScaleTransform(uint32_t entity, const Vector3<float> *scale)
     {
         if (!IsEntityValid(entity))
         {
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.Scale(GetEntity(entity), ToGlm(*scale), VKE_TRANSFORM_UPDATE_ALL);
+        synmer::common::SceneManager::GetInstance()->transformSystem.Scale(GetEntity(entity), ToGlm(*scale), SYNMER_TRANSFORM_UPDATE_ALL);
     }
 
-    static int32_t VKE_INTEROP_CDECL IsKeyDown(int32_t key)
+    static int32_t SYNMER_INTEROP_CDECL IsKeyDown(int32_t key)
     {
-        return vke_common::InputManager::IsKeyDown(key) ? 1 : 0;
+        return synmer::common::InputManager::IsKeyDown(key) ? 1 : 0;
     }
 
-    static int32_t VKE_INTEROP_CDECL IsKeyPressed(int32_t key)
+    static int32_t SYNMER_INTEROP_CDECL IsKeyPressed(int32_t key)
     {
-        return vke_common::InputManager::IsKeyPressed(key) ? 1 : 0;
+        return synmer::common::InputManager::IsKeyPressed(key) ? 1 : 0;
     }
 
-    static int32_t VKE_INTEROP_CDECL IsKeyReleased(int32_t key)
+    static int32_t SYNMER_INTEROP_CDECL IsKeyReleased(int32_t key)
     {
-        return vke_common::InputManager::IsKeyReleased(key) ? 1 : 0;
+        return synmer::common::InputManager::IsKeyReleased(key) ? 1 : 0;
     }
 
-    static int32_t VKE_INTEROP_CDECL IsMouseButtonDown(int32_t button)
+    static int32_t SYNMER_INTEROP_CDECL IsMouseButtonDown(int32_t button)
     {
-        return vke_common::InputManager::IsMouseButtonDown(button) ? 1 : 0;
+        return synmer::common::InputManager::IsMouseButtonDown(button) ? 1 : 0;
     }
 
-    static int32_t VKE_INTEROP_CDECL IsMouseButtonPressed(int32_t button)
+    static int32_t SYNMER_INTEROP_CDECL IsMouseButtonPressed(int32_t button)
     {
-        return vke_common::InputManager::IsMouseButtonPressed(button) ? 1 : 0;
+        return synmer::common::InputManager::IsMouseButtonPressed(button) ? 1 : 0;
     }
 
-    static int32_t VKE_INTEROP_CDECL IsMouseButtonReleased(int32_t button)
+    static int32_t SYNMER_INTEROP_CDECL IsMouseButtonReleased(int32_t button)
     {
-        return vke_common::InputManager::IsMouseButtonReleased(button) ? 1 : 0;
+        return synmer::common::InputManager::IsMouseButtonReleased(button) ? 1 : 0;
     }
 
-    static void VKE_INTEROP_CDECL GetMousePosition(Vector2<float> *position)
+    static void SYNMER_INTEROP_CDECL GetMousePosition(Vector2<float> *position)
     {
-        *position = ToInterop(vke_common::InputManager::GetMousePosition());
+        *position = ToInterop(synmer::common::InputManager::GetMousePosition());
     }
 
-    static void VKE_INTEROP_CDECL GetMouseDelta(Vector2<float> *delta)
+    static void SYNMER_INTEROP_CDECL GetMouseDelta(Vector2<float> *delta)
     {
-        *delta = ToInterop(vke_common::InputManager::GetMouseDelta());
+        *delta = ToInterop(synmer::common::InputManager::GetMouseDelta());
     }
 
-    static void VKE_INTEROP_CDECL GetMouseScrollDelta(Vector2<float> *delta)
+    static void SYNMER_INTEROP_CDECL GetMouseScrollDelta(Vector2<float> *delta)
     {
-        *delta = ToInterop(vke_common::InputManager::GetScrollDelta());
+        *delta = ToInterop(synmer::common::InputManager::GetScrollDelta());
     }
 
-    static void VKE_INTEROP_CDECL SetCursorMode(int32_t mode)
+    static void SYNMER_INTEROP_CDECL SetCursorMode(int32_t mode)
     {
-        vke_common::InputManager::SetCursorMode(mode);
+        synmer::common::InputManager::SetCursorMode(mode);
     }
 
-    static int32_t VKE_INTEROP_CDECL GetCursorMode()
+    static int32_t SYNMER_INTEROP_CDECL GetCursorMode()
     {
-        return vke_common::InputManager::GetCursorMode();
+        return synmer::common::InputManager::GetCursorMode();
     }
 
-    static float VKE_INTEROP_CDECL GetTime()
+    static float SYNMER_INTEROP_CDECL GetTime()
     {
-        return vke_common::TimeManager::GetTime();
+        return synmer::common::TimeManager::GetTime();
     }
 
-    static float VKE_INTEROP_CDECL GetDeltaTime()
+    static float SYNMER_INTEROP_CDECL GetDeltaTime()
     {
-        return vke_common::TimeManager::GetDeltaTime();
+        return synmer::common::TimeManager::GetDeltaTime();
     }
 
-    static float VKE_INTEROP_CDECL GetPreviousFrameTime()
+    static float SYNMER_INTEROP_CDECL GetPreviousFrameTime()
     {
-        return vke_common::TimeManager::GetPreviousFrameTime();
+        return synmer::common::TimeManager::GetPreviousFrameTime();
     }
 
-    static void VKE_INTEROP_CDECL SetEngineState(int32_t state)
+    static void SYNMER_INTEROP_CDECL SetEngineState(int32_t state)
     {
-        vke_common::EngineStateManager::SetState(static_cast<vke_common::EngineState>(state));
+        synmer::common::EngineStateManager::SetState(static_cast<synmer::common::EngineState>(state));
     }
 
-    static int32_t VKE_INTEROP_CDECL HasComponent(uint32_t entity, int32_t componentType)
+    static int32_t SYNMER_INTEROP_CDECL HasComponent(uint32_t entity, int32_t componentType)
     {
-        return vke_common::SceneManager::GetInstance()->HasComponent(
-                   GetEntity(entity), static_cast<vke_common::ComponentType>(componentType))
+        return synmer::common::SceneManager::GetInstance()->HasComponent(
+                   GetEntity(entity), static_cast<synmer::common::ComponentType>(componentType))
                    ? 1
                    : 0;
     }
 
-    static vke_component::CharacterController *GetCharacterController(uint32_t entity)
+    static synmer::component::CharacterController *GetCharacterController(uint32_t entity)
     {
-        auto *scene = vke_common::SceneManager::GetInstance();
+        auto *scene = synmer::common::SceneManager::GetInstance();
         entt::entity ent = GetEntity(entity);
-        if (!scene->registry.valid(ent) || !scene->registry.all_of<vke_component::CharacterController>(ent))
+        if (!scene->registry.valid(ent) || !scene->registry.all_of<synmer::component::CharacterController>(ent))
             return nullptr;
 
-        return &scene->registry.get<vke_component::CharacterController>(ent);
+        return &scene->registry.get<synmer::component::CharacterController>(ent);
     }
 
-    static void VKE_INTEROP_CDECL SetCharacterControllerVelocity(uint32_t entity, const Vector3<float> *velocity)
+    static void SYNMER_INTEROP_CDECL SetCharacterControllerVelocity(uint32_t entity, const Vector3<float> *velocity)
     {
-        vke_component::CharacterController *controller = GetCharacterController(entity);
+        synmer::component::CharacterController *controller = GetCharacterController(entity);
         if (controller == nullptr)
             return;
 
         controller->SetDesiredVelocity(ToGlm(*velocity));
     }
 
-    static void VKE_INTEROP_CDECL GetCharacterControllerVelocity(uint32_t entity, Vector3<float> *velocity)
+    static void SYNMER_INTEROP_CDECL GetCharacterControllerVelocity(uint32_t entity, Vector3<float> *velocity)
     {
-        vke_component::CharacterController *controller = GetCharacterController(entity);
+        synmer::component::CharacterController *controller = GetCharacterController(entity);
         *velocity = controller == nullptr ? Vector3<float>{0.0f, 0.0f, 0.0f} : ToInterop(controller->GetLinearVelocity());
     }
 
-    static int32_t VKE_INTEROP_CDECL IsCharacterControllerGrounded(uint32_t entity)
+    static int32_t SYNMER_INTEROP_CDECL IsCharacterControllerGrounded(uint32_t entity)
     {
-        vke_component::CharacterController *controller = GetCharacterController(entity);
+        synmer::component::CharacterController *controller = GetCharacterController(entity);
         return controller != nullptr && controller->IsGrounded() ? 1 : 0;
     }
-    static int32_t VKE_INTEROP_CDECL InstantiatePrefab(uint64_t prefab,
-                                                       const Vector3<float> *position, const Quaternion<float> *rotation,
-                                                       const Vector3<float> *scale, uint32_t parent)
+    static int32_t SYNMER_INTEROP_CDECL InstantiatePrefab(uint64_t prefab,
+                                                          const Vector3<float> *position, const Quaternion<float> *rotation,
+                                                          const Vector3<float> *scale, uint32_t parent)
     {
         if (!position || !rotation || !scale)
             return 0;
-        vke_common::InstantiateOptions options;
+        synmer::common::InstantiateOptions options;
         options.parent = static_cast<entt::entity>(parent);
-        options.rootTransform = vke_common::TransformData{};
+        options.rootTransform = synmer::common::TransformData{};
         options.rootTransform->localPosition = ToGlm(*position);
         options.rootTransform->localRotation = glm::normalize(ToGlm(*rotation));
         options.rootTransform->localScale = ToGlm(*scale);
-        auto result = vke_common::SceneManager::RequestInstantiate(prefab, options);
+        auto result = synmer::common::SceneManager::RequestInstantiate(prefab, options);
         if (!result)
-            VKE_LOG_ERROR("Prefab request rejected: {}", result.error());
+            SYNMER_LOG_ERROR("Prefab request rejected: {}", result.error());
         return result ? 1 : 0;
     }
 
-    static void VKE_INTEROP_CDECL DestroyEntity(uint32_t entity)
+    static void SYNMER_INTEROP_CDECL DestroyEntity(uint32_t entity)
     {
-        vke_common::SceneManager::GetInstance()->DestroyEntity(static_cast<entt::entity>(entity));
+        synmer::common::SceneManager::GetInstance()->DestroyEntity(static_cast<entt::entity>(entity));
     }
 
-    static int32_t VKE_INTEROP_CDECL IsEntityPendingDestroy(uint32_t entity)
+    static int32_t SYNMER_INTEROP_CDECL IsEntityPendingDestroy(uint32_t entity)
     {
-        return vke_common::SceneManager::GetInstance()->IsPendingDestroy(static_cast<entt::entity>(entity)) ? 1 : 0;
+        return synmer::common::SceneManager::GetInstance()->IsPendingDestroy(static_cast<entt::entity>(entity)) ? 1 : 0;
     }
 
 }
 
-namespace vke_common
+namespace synmer::common
 {
 
     void ScriptManager::registerNativeFunctions()
     {
-        vke_interop::NativeFunctions nativeFunctions{
-            &vke_interop::ReleaseNativeReference,
-            &vke_interop::GetTransformLocalPosition,
-            &vke_interop::SetTransformLocalPosition,
-            &vke_interop::GetTransformLocalRotation,
-            &vke_interop::SetTransformLocalRotation,
-            &vke_interop::GetTransformLocalScale,
-            &vke_interop::SetTransformLocalScale,
-            &vke_interop::TranslateTransformLocal,
-            &vke_interop::TranslateTransformGlobal,
-            &vke_interop::RotateTransformLocal,
-            &vke_interop::RotateTransformGlobal,
-            &vke_interop::ScaleTransform,
-            &vke_interop::IsKeyDown,
-            &vke_interop::IsKeyPressed,
-            &vke_interop::IsKeyReleased,
-            &vke_interop::IsMouseButtonDown,
-            &vke_interop::IsMouseButtonPressed,
-            &vke_interop::IsMouseButtonReleased,
-            &vke_interop::GetMousePosition,
-            &vke_interop::GetMouseDelta,
-            &vke_interop::GetMouseScrollDelta,
-            &vke_interop::SetCursorMode,
-            &vke_interop::GetCursorMode,
-            &vke_interop::GetTime,
-            &vke_interop::GetDeltaTime,
-            &vke_interop::GetPreviousFrameTime,
-            &vke_interop::SetEngineState,
-            &vke_interop::HasComponent,
-            &vke_interop::GetSkeletonAnimatorAnimationCount,
-            &vke_interop::AddSkeletonAnimatorIK,
-            &vke_interop::RemoveSkeletonAnimatorIK,
-            &vke_interop::ClearSkeletonAnimatorIK,
-            &vke_interop::GetSkeletonAnimatorIKCount,
-            &vke_interop::GetSkeletonAnimatorIK,
-            &vke_interop::SetSkeletonAnimatorTwoBoneIK,
-            &vke_interop::SetSkeletonAnimatorAimIK,
-            &vke_interop::GetSkeletonAnimatorJointModelPosition,
-            &vke_interop::GetSkeletonAnimatorJointCount,
-            &vke_interop::FindSkeletonAnimatorJoint,
-            &vke_interop::SetSkeletonAnimatorJointWeight,
-            &vke_interop::SetSkeletonAnimatorSubtreeWeight,
-            &vke_interop::SetSkeletonAnimatorJointWeights,
-            &vke_interop::ResetSkeletonAnimatorJointWeights,
-            &vke_interop::GetSkeletonAnimatorJointWeight,
-            &vke_interop::SetSkeletonAnimatorAnimationSpeed,
-            &vke_interop::GetSkeletonAnimatorAnimationSpeed,
-            &vke_interop::SetSkeletonAnimatorAnimationTimeRatio,
-            &vke_interop::GetSkeletonAnimatorAnimationTimeRatio,
-            &vke_interop::SetSkeletonAnimatorAnimationLoop,
-            &vke_interop::GetSkeletonAnimatorAnimationLoop,
-            &vke_interop::SetSkeletonAnimatorAnimationPlaying,
-            &vke_interop::GetSkeletonAnimatorAnimationPlaying,
-            &vke_interop::SetSkeletonAnimatorAnimationWeight,
-            &vke_interop::GetSkeletonAnimatorAnimationWeight,
-            &vke_interop::SetSkeletonAnimatorBlendWeights,
-            &vke_interop::GetSkeletonAnimatorRootMotionDeltaPosition,
-            &vke_interop::GetSkeletonAnimatorRootMotionDeltaRotation,
-            &vke_interop::AddAnimationEvent,
-            &vke_interop::UpdateAnimationEvent,
-            &vke_interop::RemoveAnimationEvent,
-            &vke_interop::ClearAnimationEvents,
-            &vke_interop::ReadAnimationEvents,
-            &vke_interop::SetAnimationEventsEnabled,
-            &vke_interop::GetAnimationEventsEnabled,
-            &vke_interop::DrainAnimationNotifications,
-            &vke_interop::GetDirectionalLightColor,
-            &vke_interop::SetDirectionalLightColor,
-            &vke_interop::GetDirectionalLightIntensity,
-            &vke_interop::SetDirectionalLightIntensity,
-            &vke_interop::GetPointLightColor,
-            &vke_interop::SetPointLightColor,
-            &vke_interop::GetPointLightIntensity,
-            &vke_interop::SetPointLightIntensity,
-            &vke_interop::GetPointLightRadius,
-            &vke_interop::SetPointLightRadius,
-            &vke_interop::GetSpotLightColor,
-            &vke_interop::SetSpotLightColor,
-            &vke_interop::GetSpotLightIntensity,
-            &vke_interop::SetSpotLightIntensity,
-            &vke_interop::GetSpotLightRadius,
-            &vke_interop::SetSpotLightRadius,
-            &vke_interop::GetSpotLightInnerCone,
-            &vke_interop::SetSpotLightInnerCone,
-            &vke_interop::GetSpotLightOuterCone,
-            &vke_interop::SetSpotLightOuterCone,
-            &vke_interop::SetCharacterControllerVelocity,
-            &vke_interop::GetCharacterControllerVelocity,
-            &vke_interop::IsCharacterControllerGrounded,
-            &vke_interop::GetRigidBodyBodyID,
-            &vke_interop::GetSensorBodyID,
-            &vke_interop::ActivateBody,
-            &vke_interop::DeactivateBody,
-            &vke_interop::IsBodyActive,
-            &vke_interop::SetBodyObjectLayer,
-            &vke_interop::GetBodyObjectLayer,
-            &vke_interop::SetBodyRestitution,
-            &vke_interop::GetBodyRestitution,
-            &vke_interop::SetBodyFriction,
-            &vke_interop::GetBodyFriction,
-            &vke_interop::SetBodyGravityFactor,
-            &vke_interop::GetBodyGravityFactor,
-            &vke_interop::GetBodyCenterOfMassPosition,
-            &vke_interop::MoveKinematicBody,
-            &vke_interop::SetBodyLinearAndAngularVelocity,
-            &vke_interop::GetBodyLinearAndAngularVelocity,
-            &vke_interop::SetBodyLinearVelocity,
-            &vke_interop::GetBodyLinearVelocity,
-            &vke_interop::AddBodyLinearVelocity,
-            &vke_interop::AddBodyLinearAndAngularVelocity,
-            &vke_interop::SetBodyAngularVelocity,
-            &vke_interop::GetBodyAngularVelocity,
-            &vke_interop::GetBodyPointVelocity,
-            &vke_interop::AddBodyForce,
-            &vke_interop::AddBodyForceAtPoint,
-            &vke_interop::AddBodyTorque,
-            &vke_interop::AddBodyForceAndTorque,
-            &vke_interop::AddBodyImpulse,
-            &vke_interop::AddBodyImpulseAtPoint,
-            &vke_interop::AddBodyAngularImpulse,
-            &vke_interop::ApplyBodyBuoyancyImpulse,
-            &vke_interop::SetBodyMotionType,
-            &vke_interop::GetBodyMotionType,
-            &vke_interop::SetBodyMotionQuality,
-            &vke_interop::GetBodyMotionQuality,
-            &vke_interop::GetPhysicsObjectLayerCount,
-            &vke_interop::GetPhysicsBroadPhaseLayerCount,
-            &vke_interop::GetPhysicsObjectLayerBroadPhaseLayer,
-            &vke_interop::SetPhysicsObjectLayerCollision,
-            &vke_interop::GetPhysicsObjectLayerCollision,
-            &vke_interop::SetPhysicsObjectVsBroadPhaseLayerCollision,
-            &vke_interop::GetPhysicsObjectVsBroadPhaseLayerCollision,
-            &vke_interop::GetPhysicsContactEventCount,
-            &vke_interop::GetPhysicsContactEvents,
-            &vke_interop::GetMouseRay,
-            &vke_interop::PhysicsRaycast,
-            &vke_interop::PhysicsRaycastAll,
-            &vke_interop::PhysicsCollidePoint,
-            &vke_interop::CreatePhysicsShape,
-            &vke_interop::GetSphereRadius,
-            &vke_interop::GetBoxHalfExtent,
-            &vke_interop::GetCapsuleHalfHeight,
-            &vke_interop::GetCapsuleRadius,
-            &vke_interop::GetCylinderHalfHeight,
-            &vke_interop::GetCylinderRadius,
-            &vke_interop::GetTriangleVertex1,
-            &vke_interop::GetTriangleVertex2,
-            &vke_interop::GetTriangleVertex3,
-            &vke_interop::GetPlaneNormal,
-            &vke_interop::GetPlaneConstant,
-            &vke_interop::CreateCompoundShape,
-            &vke_interop::GetCompoundChildCount,
-            &vke_interop::GetCompoundChild,
-            &vke_interop::GetBodyShape,
-            &vke_interop::SetRigidBodyShape,
-            &vke_interop::PhysicsCollideShape,
-            &vke_interop::PhysicsCastShape,
-            &vke_interop::GetJointInfo,
-            &vke_interop::SetJointEnabled,
-            &vke_interop::GetJointMotor,
-            &vke_interop::SetJointMotor,
-            &vke_interop::GetJointSettings,
-            &vke_interop::ConfigureJoint,
-            &vke_interop::GetJointConstraintPriority,
-            &vke_interop::SetJointConstraintPriority,
-            &vke_interop::GetJointNumVelocityStepsOverride,
-            &vke_interop::SetJointNumVelocityStepsOverride,
-            &vke_interop::GetJointNumPositionStepsOverride,
-            &vke_interop::SetJointNumPositionStepsOverride,
-            &vke_interop::GetJointDrawConstraintSize,
-            &vke_interop::SetJointDrawConstraintSize,
-            &vke_interop::GetJointUserData,
-            &vke_interop::SetJointUserData,
-            &vke_interop::GetJointPoint1,
-            &vke_interop::SetJointPoint1,
-            &vke_interop::GetJointPoint2,
-            &vke_interop::SetJointPoint2,
-            &vke_interop::GetJointLimits,
-            &vke_interop::SetJointLimits,
-            &vke_interop::GetJointDistance,
-            &vke_interop::SetJointDistance,
-            &vke_interop::GetJointLength,
-            &vke_interop::SetJointLength,
-            &vke_interop::GetJointLimitsSpringSettings,
-            &vke_interop::SetJointLimitsSpringSettings,
-            &vke_interop::GetJointMaxFrictionTorque,
-            &vke_interop::SetJointMaxFrictionTorque,
-            &vke_interop::GetJointMaxFrictionForce,
-            &vke_interop::SetJointMaxFrictionForce,
-            &vke_interop::GetJointMotorSettings,
-            &vke_interop::SetJointMotorSettings,
-            &vke_interop::GetJointSwingMotorSettings,
-            &vke_interop::SetJointSwingMotorSettings,
-            &vke_interop::GetJointTwistMotorSettings,
-            &vke_interop::SetJointTwistMotorSettings,
-            &vke_interop::GetJointHalfConeAngle,
-            &vke_interop::SetJointHalfConeAngle,
-            &vke_interop::GetJointNormalHalfConeAngle,
-            &vke_interop::SetJointNormalHalfConeAngle,
-            &vke_interop::GetJointPlaneHalfConeAngle,
-            &vke_interop::SetJointPlaneHalfConeAngle,
-            &vke_interop::GetJointTwistLimits,
-            &vke_interop::SetJointTwistLimits,
-            &vke_interop::GetJointTranslationLimits,
-            &vke_interop::SetJointTranslationLimits,
-            &vke_interop::GetJointRotationLimits,
-            &vke_interop::SetJointRotationLimits,
-            &vke_interop::GetJointAxisLimitsSpringSettings,
-            &vke_interop::SetJointAxisLimitsSpringSettings,
-            &vke_interop::GetJointMaxFriction,
-            &vke_interop::SetJointMaxFriction,
-            &vke_interop::GetJointAxisMotorSettings,
-            &vke_interop::SetJointAxisMotorSettings,
-            &vke_interop::GetJointMotorState,
-            &vke_interop::SetJointMotorState,
-            &vke_interop::GetJointSwingMotorState,
-            &vke_interop::SetJointSwingMotorState,
-            &vke_interop::GetJointTwistMotorState,
-            &vke_interop::SetJointTwistMotorState,
-            &vke_interop::GetJointAxisMotorState,
-            &vke_interop::SetJointAxisMotorState,
-            &vke_interop::GetJointTargetAngle,
-            &vke_interop::SetJointTargetAngle,
-            &vke_interop::GetJointTargetAngularVelocity,
-            &vke_interop::SetJointTargetAngularVelocity,
-            &vke_interop::GetJointTargetPosition,
-            &vke_interop::SetJointTargetPosition,
-            &vke_interop::GetJointTargetVelocity,
-            &vke_interop::SetJointTargetVelocity,
-            &vke_interop::GetJointTargetPositionCS,
-            &vke_interop::SetJointTargetPositionCS,
-            &vke_interop::GetJointTargetVelocityCS,
-            &vke_interop::SetJointTargetVelocityCS,
-            &vke_interop::GetJointTargetAngularVelocityCS,
-            &vke_interop::SetJointTargetAngularVelocityCS,
-            &vke_interop::GetJointTargetOrientationCS,
-            &vke_interop::SetJointTargetOrientationCS,
-            &vke_interop::SetJointBodies,
-            &vke_interop::SetJointConstraints,
-            &vke_interop::AudioSourcePlay,
-            &vke_interop::AudioSourceReplay,
-            &vke_interop::AudioSourceStop,
-            &vke_interop::AudioSourcePause,
-            &vke_interop::AudioSourceGetIsPlaying,
-            &vke_interop::AudioSourceSetLooping,
-            &vke_interop::AudioSourceGetLooping,
-            &vke_interop::AudioSourceSetVolume,
-            &vke_interop::AudioSourceGetVolume,
-            &vke_interop::AudioSourceSetPitch,
-            &vke_interop::AudioSourceGetPitch,
-            &vke_interop::AudioSourceSetTime,
-            &vke_interop::AudioSourceGetTime,
-            &vke_interop::AudioSourceSetSpatializationEnabled,
-            &vke_interop::AudioSourceGetSpatializationEnabled,
-            &vke_interop::AudioSourceSetAttenuationModel,
-            &vke_interop::AudioSourceGetAttenuationModel,
-            &vke_interop::AudioSourceSetRolloff,
-            &vke_interop::AudioSourceGetRolloff,
-            &vke_interop::AudioSourceSetMinDistance,
-            &vke_interop::AudioSourceGetMinDistance,
-            &vke_interop::AudioSourceSetMaxDistance,
-            &vke_interop::AudioSourceGetMaxDistance,
-            &vke_interop::AudioSourceSetDopplerFactor,
-            &vke_interop::AudioSourceGetDopplerFactor,
-            &vke_interop::AudioListenerSetEnabled,
-            &vke_interop::AudioListenerGetEnabled,
-            &vke_interop::DestroyEntity,
-            &vke_interop::IsEntityPendingDestroy,
-            &vke_interop::InstantiatePrefab,
-            &vke_interop::GetUIType,
-            &vke_interop::FindUIChild,
-            &vke_interop::GetUIChildCount,
-            &vke_interop::GetUIChild,
-            &vke_interop::CreateUINode,
-            &vke_interop::RemoveUINode,
-            &vke_interop::SetUIParent,
-            &vke_interop::SetUISiblingIndex,
-            &vke_interop::GetUIRectTransform,
-            &vke_interop::SetUIRectTransform,
-            &vke_interop::GetUIResolvedSize,
-            &vke_interop::GetCanvasReferenceResolution,
-            &vke_interop::SetCanvasReferenceResolution,
-            &vke_interop::GetCanvasSortOrder,
-            &vke_interop::SetCanvasSortOrder,
-            &vke_interop::GetUITextLength,
-            &vke_interop::GetUITextText,
-            &vke_interop::SetUITextText,
-            &vke_interop::GetUITextColor,
-            &vke_interop::SetUITextColor,
-            &vke_interop::GetUIImageTexture,
-            &vke_interop::SetUIImageTexture,
-            &vke_interop::GetUIImageColor,
-            &vke_interop::SetUIImageColor,
-            &vke_interop::GetUIImageUVRect,
-            &vke_interop::SetUIImageUVRect,
-            &vke_interop::GetUIImagePreserveAspect,
-            &vke_interop::SetUIImagePreserveAspect,
-            &vke_interop::GetUIInteraction,
-            &vke_interop::SetUIInteraction,
-            &vke_interop::GetUIButtonColor,
-            &vke_interop::SetUIButtonColor,
-            &vke_interop::GetUITextLayoutOptions,
-            &vke_interop::SetUITextLayoutOptions,
-            &vke_interop::MeasureUIText,
-            &vke_interop::GetUITextSize,
-            &vke_interop::GetUISelfLayout,
-            &vke_interop::SetUISelfLayout,
-            &vke_interop::GetUIGroupLayout,
-            &vke_interop::SetUIGroupLayout,
-            &vke_interop::CreateNavQueryFilter,
-            &vke_interop::GetNavAreaCost,
-            &vke_interop::SetNavAreaCost,
-            &vke_interop::GetNavIncludeFlags,
-            &vke_interop::SetNavIncludeFlags,
-            &vke_interop::GetNavExcludeFlags,
-            &vke_interop::SetNavExcludeFlags,
-            &vke_interop::GetNavPathStatus,
-            &vke_interop::GetNavPathPointCount,
-            &vke_interop::GetNavPathPoint,
-            &vke_interop::GetNavPathTraversalCount,
-            &vke_interop::GetNavPathTraversal,
-            &vke_interop::NavFindPath,
-            &vke_interop::NavAgentSetDestination,
-            &vke_interop::NavAgentStop,
-            &vke_interop::NavAgentGetMoveState,
-            &vke_interop::NavAgentGetPosition,
-            &vke_interop::NavAgentGetMaxSpeed,
-            &vke_interop::NavAgentSetMaxSpeed,
-            &vke_interop::NavAgentGetMaxAcceleration,
-            &vke_interop::NavAgentSetMaxAcceleration,
-            &vke_interop::NavAgentGetStoppingDistance,
-            &vke_interop::NavAgentSetStoppingDistance,
-            &vke_interop::NavAgentGetAvoidanceEnabled,
-            &vke_interop::NavAgentSetAvoidanceEnabled,
-            &vke_interop::NavSamplePosition,
-            &vke_interop::NavRaycast,
-            &vke_interop::NavAddObstacle,
-            &vke_interop::NavRemoveObstacle,
-            &vke_interop::NavSetLinkEnabled,
-            &vke_interop::NavGetObstacleEnabled,
-            &vke_interop::NavSetObstacleEnabled};
+        synmer::interop::NativeFunctions nativeFunctions{
+            &synmer::interop::ReleaseNativeReference,
+            &synmer::interop::GetTransformLocalPosition,
+            &synmer::interop::SetTransformLocalPosition,
+            &synmer::interop::GetTransformLocalRotation,
+            &synmer::interop::SetTransformLocalRotation,
+            &synmer::interop::GetTransformLocalScale,
+            &synmer::interop::SetTransformLocalScale,
+            &synmer::interop::TranslateTransformLocal,
+            &synmer::interop::TranslateTransformGlobal,
+            &synmer::interop::RotateTransformLocal,
+            &synmer::interop::RotateTransformGlobal,
+            &synmer::interop::ScaleTransform,
+            &synmer::interop::IsKeyDown,
+            &synmer::interop::IsKeyPressed,
+            &synmer::interop::IsKeyReleased,
+            &synmer::interop::IsMouseButtonDown,
+            &synmer::interop::IsMouseButtonPressed,
+            &synmer::interop::IsMouseButtonReleased,
+            &synmer::interop::GetMousePosition,
+            &synmer::interop::GetMouseDelta,
+            &synmer::interop::GetMouseScrollDelta,
+            &synmer::interop::SetCursorMode,
+            &synmer::interop::GetCursorMode,
+            &synmer::interop::GetTime,
+            &synmer::interop::GetDeltaTime,
+            &synmer::interop::GetPreviousFrameTime,
+            &synmer::interop::SetEngineState,
+            &synmer::interop::HasComponent,
+            &synmer::interop::GetSkeletonAnimatorAnimationCount,
+            &synmer::interop::AddSkeletonAnimatorIK,
+            &synmer::interop::RemoveSkeletonAnimatorIK,
+            &synmer::interop::ClearSkeletonAnimatorIK,
+            &synmer::interop::GetSkeletonAnimatorIKCount,
+            &synmer::interop::GetSkeletonAnimatorIK,
+            &synmer::interop::SetSkeletonAnimatorTwoBoneIK,
+            &synmer::interop::SetSkeletonAnimatorAimIK,
+            &synmer::interop::GetSkeletonAnimatorJointModelPosition,
+            &synmer::interop::GetSkeletonAnimatorJointCount,
+            &synmer::interop::FindSkeletonAnimatorJoint,
+            &synmer::interop::SetSkeletonAnimatorJointWeight,
+            &synmer::interop::SetSkeletonAnimatorSubtreeWeight,
+            &synmer::interop::SetSkeletonAnimatorJointWeights,
+            &synmer::interop::ResetSkeletonAnimatorJointWeights,
+            &synmer::interop::GetSkeletonAnimatorJointWeight,
+            &synmer::interop::SetSkeletonAnimatorAnimationSpeed,
+            &synmer::interop::GetSkeletonAnimatorAnimationSpeed,
+            &synmer::interop::SetSkeletonAnimatorAnimationTimeRatio,
+            &synmer::interop::GetSkeletonAnimatorAnimationTimeRatio,
+            &synmer::interop::SetSkeletonAnimatorAnimationLoop,
+            &synmer::interop::GetSkeletonAnimatorAnimationLoop,
+            &synmer::interop::SetSkeletonAnimatorAnimationPlaying,
+            &synmer::interop::GetSkeletonAnimatorAnimationPlaying,
+            &synmer::interop::SetSkeletonAnimatorAnimationWeight,
+            &synmer::interop::GetSkeletonAnimatorAnimationWeight,
+            &synmer::interop::SetSkeletonAnimatorBlendWeights,
+            &synmer::interop::GetSkeletonAnimatorRootMotionDeltaPosition,
+            &synmer::interop::GetSkeletonAnimatorRootMotionDeltaRotation,
+            &synmer::interop::AddAnimationEvent,
+            &synmer::interop::UpdateAnimationEvent,
+            &synmer::interop::RemoveAnimationEvent,
+            &synmer::interop::ClearAnimationEvents,
+            &synmer::interop::ReadAnimationEvents,
+            &synmer::interop::SetAnimationEventsEnabled,
+            &synmer::interop::GetAnimationEventsEnabled,
+            &synmer::interop::DrainAnimationNotifications,
+            &synmer::interop::GetDirectionalLightColor,
+            &synmer::interop::SetDirectionalLightColor,
+            &synmer::interop::GetDirectionalLightIntensity,
+            &synmer::interop::SetDirectionalLightIntensity,
+            &synmer::interop::GetPointLightColor,
+            &synmer::interop::SetPointLightColor,
+            &synmer::interop::GetPointLightIntensity,
+            &synmer::interop::SetPointLightIntensity,
+            &synmer::interop::GetPointLightRadius,
+            &synmer::interop::SetPointLightRadius,
+            &synmer::interop::GetSpotLightColor,
+            &synmer::interop::SetSpotLightColor,
+            &synmer::interop::GetSpotLightIntensity,
+            &synmer::interop::SetSpotLightIntensity,
+            &synmer::interop::GetSpotLightRadius,
+            &synmer::interop::SetSpotLightRadius,
+            &synmer::interop::GetSpotLightInnerCone,
+            &synmer::interop::SetSpotLightInnerCone,
+            &synmer::interop::GetSpotLightOuterCone,
+            &synmer::interop::SetSpotLightOuterCone,
+            &synmer::interop::SetCharacterControllerVelocity,
+            &synmer::interop::GetCharacterControllerVelocity,
+            &synmer::interop::IsCharacterControllerGrounded,
+            &synmer::interop::GetRigidBodyBodyID,
+            &synmer::interop::GetSensorBodyID,
+            &synmer::interop::ActivateBody,
+            &synmer::interop::DeactivateBody,
+            &synmer::interop::IsBodyActive,
+            &synmer::interop::SetBodyObjectLayer,
+            &synmer::interop::GetBodyObjectLayer,
+            &synmer::interop::SetBodyRestitution,
+            &synmer::interop::GetBodyRestitution,
+            &synmer::interop::SetBodyFriction,
+            &synmer::interop::GetBodyFriction,
+            &synmer::interop::SetBodyGravityFactor,
+            &synmer::interop::GetBodyGravityFactor,
+            &synmer::interop::GetBodyCenterOfMassPosition,
+            &synmer::interop::MoveKinematicBody,
+            &synmer::interop::SetBodyLinearAndAngularVelocity,
+            &synmer::interop::GetBodyLinearAndAngularVelocity,
+            &synmer::interop::SetBodyLinearVelocity,
+            &synmer::interop::GetBodyLinearVelocity,
+            &synmer::interop::AddBodyLinearVelocity,
+            &synmer::interop::AddBodyLinearAndAngularVelocity,
+            &synmer::interop::SetBodyAngularVelocity,
+            &synmer::interop::GetBodyAngularVelocity,
+            &synmer::interop::GetBodyPointVelocity,
+            &synmer::interop::AddBodyForce,
+            &synmer::interop::AddBodyForceAtPoint,
+            &synmer::interop::AddBodyTorque,
+            &synmer::interop::AddBodyForceAndTorque,
+            &synmer::interop::AddBodyImpulse,
+            &synmer::interop::AddBodyImpulseAtPoint,
+            &synmer::interop::AddBodyAngularImpulse,
+            &synmer::interop::ApplyBodyBuoyancyImpulse,
+            &synmer::interop::SetBodyMotionType,
+            &synmer::interop::GetBodyMotionType,
+            &synmer::interop::SetBodyMotionQuality,
+            &synmer::interop::GetBodyMotionQuality,
+            &synmer::interop::GetPhysicsObjectLayerCount,
+            &synmer::interop::GetPhysicsBroadPhaseLayerCount,
+            &synmer::interop::GetPhysicsObjectLayerBroadPhaseLayer,
+            &synmer::interop::SetPhysicsObjectLayerCollision,
+            &synmer::interop::GetPhysicsObjectLayerCollision,
+            &synmer::interop::SetPhysicsObjectVsBroadPhaseLayerCollision,
+            &synmer::interop::GetPhysicsObjectVsBroadPhaseLayerCollision,
+            &synmer::interop::GetPhysicsContactEventCount,
+            &synmer::interop::GetPhysicsContactEvents,
+            &synmer::interop::GetMouseRay,
+            &synmer::interop::PhysicsRaycast,
+            &synmer::interop::PhysicsRaycastAll,
+            &synmer::interop::PhysicsCollidePoint,
+            &synmer::interop::CreatePhysicsShape,
+            &synmer::interop::GetSphereRadius,
+            &synmer::interop::GetBoxHalfExtent,
+            &synmer::interop::GetCapsuleHalfHeight,
+            &synmer::interop::GetCapsuleRadius,
+            &synmer::interop::GetCylinderHalfHeight,
+            &synmer::interop::GetCylinderRadius,
+            &synmer::interop::GetTriangleVertex1,
+            &synmer::interop::GetTriangleVertex2,
+            &synmer::interop::GetTriangleVertex3,
+            &synmer::interop::GetPlaneNormal,
+            &synmer::interop::GetPlaneConstant,
+            &synmer::interop::CreateCompoundShape,
+            &synmer::interop::GetCompoundChildCount,
+            &synmer::interop::GetCompoundChild,
+            &synmer::interop::GetBodyShape,
+            &synmer::interop::SetRigidBodyShape,
+            &synmer::interop::PhysicsCollideShape,
+            &synmer::interop::PhysicsCastShape,
+            &synmer::interop::GetJointInfo,
+            &synmer::interop::SetJointEnabled,
+            &synmer::interop::GetJointMotor,
+            &synmer::interop::SetJointMotor,
+            &synmer::interop::GetJointSettings,
+            &synmer::interop::ConfigureJoint,
+            &synmer::interop::GetJointConstraintPriority,
+            &synmer::interop::SetJointConstraintPriority,
+            &synmer::interop::GetJointNumVelocityStepsOverride,
+            &synmer::interop::SetJointNumVelocityStepsOverride,
+            &synmer::interop::GetJointNumPositionStepsOverride,
+            &synmer::interop::SetJointNumPositionStepsOverride,
+            &synmer::interop::GetJointDrawConstraintSize,
+            &synmer::interop::SetJointDrawConstraintSize,
+            &synmer::interop::GetJointUserData,
+            &synmer::interop::SetJointUserData,
+            &synmer::interop::GetJointPoint1,
+            &synmer::interop::SetJointPoint1,
+            &synmer::interop::GetJointPoint2,
+            &synmer::interop::SetJointPoint2,
+            &synmer::interop::GetJointLimits,
+            &synmer::interop::SetJointLimits,
+            &synmer::interop::GetJointDistance,
+            &synmer::interop::SetJointDistance,
+            &synmer::interop::GetJointLength,
+            &synmer::interop::SetJointLength,
+            &synmer::interop::GetJointLimitsSpringSettings,
+            &synmer::interop::SetJointLimitsSpringSettings,
+            &synmer::interop::GetJointMaxFrictionTorque,
+            &synmer::interop::SetJointMaxFrictionTorque,
+            &synmer::interop::GetJointMaxFrictionForce,
+            &synmer::interop::SetJointMaxFrictionForce,
+            &synmer::interop::GetJointMotorSettings,
+            &synmer::interop::SetJointMotorSettings,
+            &synmer::interop::GetJointSwingMotorSettings,
+            &synmer::interop::SetJointSwingMotorSettings,
+            &synmer::interop::GetJointTwistMotorSettings,
+            &synmer::interop::SetJointTwistMotorSettings,
+            &synmer::interop::GetJointHalfConeAngle,
+            &synmer::interop::SetJointHalfConeAngle,
+            &synmer::interop::GetJointNormalHalfConeAngle,
+            &synmer::interop::SetJointNormalHalfConeAngle,
+            &synmer::interop::GetJointPlaneHalfConeAngle,
+            &synmer::interop::SetJointPlaneHalfConeAngle,
+            &synmer::interop::GetJointTwistLimits,
+            &synmer::interop::SetJointTwistLimits,
+            &synmer::interop::GetJointTranslationLimits,
+            &synmer::interop::SetJointTranslationLimits,
+            &synmer::interop::GetJointRotationLimits,
+            &synmer::interop::SetJointRotationLimits,
+            &synmer::interop::GetJointAxisLimitsSpringSettings,
+            &synmer::interop::SetJointAxisLimitsSpringSettings,
+            &synmer::interop::GetJointMaxFriction,
+            &synmer::interop::SetJointMaxFriction,
+            &synmer::interop::GetJointAxisMotorSettings,
+            &synmer::interop::SetJointAxisMotorSettings,
+            &synmer::interop::GetJointMotorState,
+            &synmer::interop::SetJointMotorState,
+            &synmer::interop::GetJointSwingMotorState,
+            &synmer::interop::SetJointSwingMotorState,
+            &synmer::interop::GetJointTwistMotorState,
+            &synmer::interop::SetJointTwistMotorState,
+            &synmer::interop::GetJointAxisMotorState,
+            &synmer::interop::SetJointAxisMotorState,
+            &synmer::interop::GetJointTargetAngle,
+            &synmer::interop::SetJointTargetAngle,
+            &synmer::interop::GetJointTargetAngularVelocity,
+            &synmer::interop::SetJointTargetAngularVelocity,
+            &synmer::interop::GetJointTargetPosition,
+            &synmer::interop::SetJointTargetPosition,
+            &synmer::interop::GetJointTargetVelocity,
+            &synmer::interop::SetJointTargetVelocity,
+            &synmer::interop::GetJointTargetPositionCS,
+            &synmer::interop::SetJointTargetPositionCS,
+            &synmer::interop::GetJointTargetVelocityCS,
+            &synmer::interop::SetJointTargetVelocityCS,
+            &synmer::interop::GetJointTargetAngularVelocityCS,
+            &synmer::interop::SetJointTargetAngularVelocityCS,
+            &synmer::interop::GetJointTargetOrientationCS,
+            &synmer::interop::SetJointTargetOrientationCS,
+            &synmer::interop::SetJointBodies,
+            &synmer::interop::SetJointConstraints,
+            &synmer::interop::AudioSourcePlay,
+            &synmer::interop::AudioSourceReplay,
+            &synmer::interop::AudioSourceStop,
+            &synmer::interop::AudioSourcePause,
+            &synmer::interop::AudioSourceGetIsPlaying,
+            &synmer::interop::AudioSourceSetLooping,
+            &synmer::interop::AudioSourceGetLooping,
+            &synmer::interop::AudioSourceSetVolume,
+            &synmer::interop::AudioSourceGetVolume,
+            &synmer::interop::AudioSourceSetPitch,
+            &synmer::interop::AudioSourceGetPitch,
+            &synmer::interop::AudioSourceSetTime,
+            &synmer::interop::AudioSourceGetTime,
+            &synmer::interop::AudioSourceSetSpatializationEnabled,
+            &synmer::interop::AudioSourceGetSpatializationEnabled,
+            &synmer::interop::AudioSourceSetAttenuationModel,
+            &synmer::interop::AudioSourceGetAttenuationModel,
+            &synmer::interop::AudioSourceSetRolloff,
+            &synmer::interop::AudioSourceGetRolloff,
+            &synmer::interop::AudioSourceSetMinDistance,
+            &synmer::interop::AudioSourceGetMinDistance,
+            &synmer::interop::AudioSourceSetMaxDistance,
+            &synmer::interop::AudioSourceGetMaxDistance,
+            &synmer::interop::AudioSourceSetDopplerFactor,
+            &synmer::interop::AudioSourceGetDopplerFactor,
+            &synmer::interop::AudioListenerSetEnabled,
+            &synmer::interop::AudioListenerGetEnabled,
+            &synmer::interop::DestroyEntity,
+            &synmer::interop::IsEntityPendingDestroy,
+            &synmer::interop::InstantiatePrefab,
+            &synmer::interop::GetUIType,
+            &synmer::interop::FindUIChild,
+            &synmer::interop::GetUIChildCount,
+            &synmer::interop::GetUIChild,
+            &synmer::interop::CreateUINode,
+            &synmer::interop::RemoveUINode,
+            &synmer::interop::SetUIParent,
+            &synmer::interop::SetUISiblingIndex,
+            &synmer::interop::GetUIRectTransform,
+            &synmer::interop::SetUIRectTransform,
+            &synmer::interop::GetUIResolvedSize,
+            &synmer::interop::GetCanvasReferenceResolution,
+            &synmer::interop::SetCanvasReferenceResolution,
+            &synmer::interop::GetCanvasSortOrder,
+            &synmer::interop::SetCanvasSortOrder,
+            &synmer::interop::GetUITextLength,
+            &synmer::interop::GetUITextText,
+            &synmer::interop::SetUITextText,
+            &synmer::interop::GetUITextColor,
+            &synmer::interop::SetUITextColor,
+            &synmer::interop::GetUIImageTexture,
+            &synmer::interop::SetUIImageTexture,
+            &synmer::interop::GetUIImageColor,
+            &synmer::interop::SetUIImageColor,
+            &synmer::interop::GetUIImageUVRect,
+            &synmer::interop::SetUIImageUVRect,
+            &synmer::interop::GetUIImagePreserveAspect,
+            &synmer::interop::SetUIImagePreserveAspect,
+            &synmer::interop::GetUIInteraction,
+            &synmer::interop::SetUIInteraction,
+            &synmer::interop::GetUIButtonColor,
+            &synmer::interop::SetUIButtonColor,
+            &synmer::interop::GetUITextLayoutOptions,
+            &synmer::interop::SetUITextLayoutOptions,
+            &synmer::interop::MeasureUIText,
+            &synmer::interop::GetUITextSize,
+            &synmer::interop::GetUISelfLayout,
+            &synmer::interop::SetUISelfLayout,
+            &synmer::interop::GetUIGroupLayout,
+            &synmer::interop::SetUIGroupLayout,
+            &synmer::interop::CreateNavQueryFilter,
+            &synmer::interop::GetNavAreaCost,
+            &synmer::interop::SetNavAreaCost,
+            &synmer::interop::GetNavIncludeFlags,
+            &synmer::interop::SetNavIncludeFlags,
+            &synmer::interop::GetNavExcludeFlags,
+            &synmer::interop::SetNavExcludeFlags,
+            &synmer::interop::GetNavPathStatus,
+            &synmer::interop::GetNavPathPointCount,
+            &synmer::interop::GetNavPathPoint,
+            &synmer::interop::GetNavPathTraversalCount,
+            &synmer::interop::GetNavPathTraversal,
+            &synmer::interop::NavFindPath,
+            &synmer::interop::NavAgentSetDestination,
+            &synmer::interop::NavAgentStop,
+            &synmer::interop::NavAgentGetMoveState,
+            &synmer::interop::NavAgentGetPosition,
+            &synmer::interop::NavAgentGetMaxSpeed,
+            &synmer::interop::NavAgentSetMaxSpeed,
+            &synmer::interop::NavAgentGetMaxAcceleration,
+            &synmer::interop::NavAgentSetMaxAcceleration,
+            &synmer::interop::NavAgentGetStoppingDistance,
+            &synmer::interop::NavAgentSetStoppingDistance,
+            &synmer::interop::NavAgentGetAvoidanceEnabled,
+            &synmer::interop::NavAgentSetAvoidanceEnabled,
+            &synmer::interop::NavSamplePosition,
+            &synmer::interop::NavRaycast,
+            &synmer::interop::NavAddObstacle,
+            &synmer::interop::NavRemoveObstacle,
+            &synmer::interop::NavSetLinkEnabled,
+            &synmer::interop::NavGetObstacleEnabled,
+            &synmer::interop::NavSetObstacleEnabled};
         csharpExports.registerNativeFunctions(&nativeFunctions);
     }
 }

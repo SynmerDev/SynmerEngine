@@ -2,11 +2,11 @@
 #define RENDER_COMMON_H
 
 #include <common.hpp>
-#define VKE_VK_CHECK(op, ...)                                                                                \
-    {                                                                                                        \
-        const VkResult vkeResult = (op);                                                                     \
-        if (vkeResult != VK_SUCCESS)                                                                         \
-            VKE_FATAL("{} (VkResult {})", spdlog::fmt_lib::format(__VA_ARGS__), static_cast<int>(vkeResult)) \
+#define SYNMER_VK_CHECK(op, ...)                                                                                   \
+    {                                                                                                              \
+        const VkResult synmerResult = (op);                                                                        \
+        if (synmerResult != VK_SUCCESS)                                                                            \
+            SYNMER_FATAL("{} (VkResult {})", spdlog::fmt_lib::format(__VA_ARGS__), static_cast<int>(synmerResult)) \
     }
 
 #ifndef GLFW_INCLUDE_VULKAN
@@ -18,7 +18,7 @@
 #include <glm/mat4x4.hpp>
 #include <glm/common.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     struct AABB
     {

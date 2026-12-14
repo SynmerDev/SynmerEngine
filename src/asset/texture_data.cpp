@@ -5,7 +5,7 @@
 #include <bit>
 #include <cctype>
 
-namespace vke_common
+namespace synmer::common
 {
     bool IsTexturePath(const std::filesystem::path &path)
     {

@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace vke_render
+namespace synmer::render
 {
     class LightManager
     {
@@ -32,7 +32,7 @@ namespace vke_render
                                     std::vector<VkDescriptorBufferInfo> &bufferInfos);
 
         void ConstructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
 
         void Update(uint32_t currentFrame, bool cameraUpdated);
@@ -57,9 +57,9 @@ namespace vke_render
         {
             const int typecode = (int)T::type;
             uint32_t &cnt = lightCnts[typecode];
-            VKE_FATAL_IF(cnt >= MAX_LIGHT_CNTS[typecode], "NO MORE LIGHT OF TYPE {}", typecode)
+            SYNMER_FATAL_IF(cnt >= MAX_LIGHT_CNTS[typecode], "NO MORE LIGHT OF TYPE {}", typecode)
 
-            const vke_ds::id32_t id = cnt++;
+            const synmer::ds::id32_t id = cnt++;
             ownerMaps[typecode].push_back(entity);
             std::construct_at(reinterpret_cast<T *>(cpuLightBuffers[typecode]->data) + id, std::forward<Args>(args)...);
 
@@ -84,9 +84,9 @@ namespace vke_render
         {
             const int typecode = (int)T::type;
             uint32_t &cnt = lightCnts[typecode];
-            VKE_FATAL_IF(cnt >= MAX_LIGHT_CNTS[typecode], "NO MORE LIGHT OF TYPE {}", typecode)
+            SYNMER_FATAL_IF(cnt >= MAX_LIGHT_CNTS[typecode], "NO MORE LIGHT OF TYPE {}", typecode)
 
-            const vke_ds::id32_t id = cnt++;
+            const synmer::ds::id32_t id = cnt++;
             ownerMaps[typecode].push_back(entity);
             reinterpret_cast<T *>(cpuLightBuffers[typecode]->data)[id] = light;
 
@@ -117,7 +117,7 @@ namespace vke_render
         T &GetLightWithoutCheckByEntity(entt::entity entity)
         {
             const int typecode = (int)T::type;
-            vke_ds::id32_t id = entityToLight[typecode].find(entity)->second;
+            synmer::ds::id32_t id = entityToLight[typecode].find(entity)->second;
             return reinterpret_cast<T *>(cpuLightBuffers[typecode]->data)[id];
         }
 
@@ -125,19 +125,19 @@ namespace vke_render
         const T &GetLightWithoutCheckByEntity(entt::entity entity) const
         {
             const int typecode = (int)T::type;
-            vke_ds::id32_t id = entityToLight[typecode].find(entity)->second;
+            synmer::ds::id32_t id = entityToLight[typecode].find(entity)->second;
             return reinterpret_cast<const T *>(cpuLightBuffers[typecode]->data)[id];
         }
 
         template <AllowedLightType T>
-        T &GetLightWithoutCheckByID(vke_ds::id32_t id)
+        T &GetLightWithoutCheckByID(synmer::ds::id32_t id)
         {
             const int typecode = (int)T::type;
             return reinterpret_cast<T *>(cpuLightBuffers[typecode]->data)[id];
         }
 
         template <AllowedLightType T>
-        const T &GetLightWithoutCheckByID(vke_ds::id32_t id) const
+        const T &GetLightWithoutCheckByID(synmer::ds::id32_t id) const
         {
             const int typecode = (int)T::type;
             return reinterpret_cast<T *>(cpuLightBuffers[typecode]->data)[id];
@@ -151,7 +151,7 @@ namespace vke_render
             auto it = lightMap.find(entity);
             if (it == lightMap.end())
                 return;
-            vke_ds::id32_t id = it->second;
+            synmer::ds::id32_t id = it->second;
 
             if constexpr (std::same_as<T, SpotLight>)
             {
@@ -165,7 +165,7 @@ namespace vke_render
             }
 
             uint32_t &cnt = lightCnts[typecode];
-            VKE_FATAL_IF(id >= cnt, "LIGHT NOT EXIST")
+            SYNMER_FATAL_IF(id >= cnt, "LIGHT NOT EXIST")
 
             const uint32_t last = cnt - 1;
             if (id != last)
@@ -204,7 +204,7 @@ namespace vke_render
     private:
         std::unique_ptr<HostCoherentBuffer> cpuLightBuffers[(int)LightType::LIGHT_TYPE_CNT];
         uint32_t lightCnts[(int)LightType::LIGHT_TYPE_CNT];
-        std::unordered_map<entt::entity, vke_ds::id32_t> entityToLight[(int)LightType::LIGHT_TYPE_CNT];
+        std::unordered_map<entt::entity, synmer::ds::id32_t> entityToLight[(int)LightType::LIGHT_TYPE_CNT];
         std::vector<entt::entity> ownerMaps[(int)LightType::LIGHT_TYPE_CNT];
         bool dirtyFlags[(int)LightType::LIGHT_TYPE_CNT];
         uint32_t lightUpdateCnts[(int)LightType::LIGHT_TYPE_CNT];

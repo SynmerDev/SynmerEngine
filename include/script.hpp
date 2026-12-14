@@ -18,7 +18,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace vke_common
+namespace synmer::common
 {
 
     struct CSharpScriptLoadData
@@ -80,10 +80,10 @@ namespace vke_common
     struct CSharpExports
     {
         int (*init)();
-        void (*registerNativeFunctions)(vke_interop::NativeFunctions *);
+        void (*registerNativeFunctions)(synmer::interop::NativeFunctions *);
         CSharpSceneManagerFunctions sceneManagerFunctions;
-        vke_interop::CSharpPhysicsFunctions physicsFunctions;
-        vke_interop::CSharpUIFunctions uiFunctions;
+        synmer::interop::CSharpPhysicsFunctions physicsFunctions;
+        synmer::interop::CSharpUIFunctions uiFunctions;
 
         CSharpExports()
             : init(nullptr),
@@ -177,12 +177,12 @@ namespace vke_common
             return instance->csharpExports.sceneManagerFunctions.hasScripts(entity) != 0;
         }
 
-        static const vke_interop::CSharpPhysicsFunctions &GetPhysicsFunctions()
+        static const synmer::interop::CSharpPhysicsFunctions &GetPhysicsFunctions()
         {
             return instance->csharpExports.physicsFunctions;
         }
 
-        static const vke_interop::CSharpUIFunctions &GetUIFunctions()
+        static const synmer::interop::CSharpUIFunctions &GetUIFunctions()
         {
             return instance->csharpExports.uiFunctions;
         }
@@ -190,7 +190,7 @@ namespace vke_common
         static Result<std::vector<std::string>> GetScriptList(entt::entity entity);
         static Result<TypeInfoData> GetScriptData(entt::entity entity, const std::string &className);
         static Result<void> SetScriptData(entt::entity entity, const std::string &className, const TypeInfoData &data);
-        static Result<std::vector<vke_component::ScriptStateData>> GetEntityScriptsData(entt::entity entity);
+        static Result<std::vector<synmer::component::ScriptStateData>> GetEntityScriptsData(entt::entity entity);
 
         TypeInfoPtr FindTypeInfo(std::string_view name) const
         {

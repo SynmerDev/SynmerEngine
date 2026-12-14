@@ -8,7 +8,7 @@
 #include <render/hdr_color.hpp>
 #include <render/render_config.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     class TAAPass : public RenderPassBase
     {
@@ -18,7 +18,7 @@ namespace vke_render
         ~TAAPass() override;
 
         void Init(int subpassID, FrameGraph &frameGraph,
-                  std::map<std::string, vke_ds::id32_t> &blackboard,
+                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                   ResourceNodeIDMap &currentResourceNodeID) override;
         void Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer,
                     uint32_t currentFrame, uint32_t imageIndex) override;
@@ -36,7 +36,7 @@ namespace vke_render
         VmaAllocation historyAllocation = VK_NULL_HANDLE;
         VkImageView historyView = VK_NULL_HANDLE;
         VkSampler pointSampler;
-        vke_ds::id32_t historyResourceID;
+        synmer::ds::id32_t historyResourceID;
         uint32_t inputImageIndex, outputImageIndex;
         uint32_t sampleIndex = 0;
         bool historyValid = false;
@@ -52,7 +52,7 @@ namespace vke_render
         void createPipeline();
         void storeHistory(FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame);
         void constructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void onTransientResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame);
     };

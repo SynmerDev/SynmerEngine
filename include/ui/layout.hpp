@@ -4,7 +4,7 @@
 #include <render/math_json.hpp>
 #include <json_validation.hpp>
 
-namespace vke_ui
+namespace synmer::ui
 {
     enum class LayoutDirection : int32_t
     {
@@ -31,7 +31,7 @@ namespace vke_ui
         SizeMode height = SizeMode::Rect;
         bool ignoreLayout = false;
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             if (width < SizeMode::Rect || width > SizeMode::Content ||
                 height < SizeMode::Rect || height > SizeMode::Content)
@@ -39,9 +39,9 @@ namespace vke_ui
             return {};
         }
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            if (auto valid = vke_common::json_validation::Object(json)
+            if (auto valid = synmer::common::json_validation::Object(json)
                                  .Strings({"width", "height"})
                                  .Booleans({"ignoreLayout"})
                                  .Result();
@@ -76,7 +76,7 @@ namespace vke_ui
         LayoutAlignment mainAlignment = LayoutAlignment::Start;
         LayoutAlignment crossAlignment = LayoutAlignment::Start;
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             if (direction < LayoutDirection::None || direction > LayoutDirection::Vertical ||
                 mainAlignment < LayoutAlignment::Start || mainAlignment > LayoutAlignment::End ||
@@ -90,9 +90,9 @@ namespace vke_ui
             return {};
         }
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            if (auto valid = vke_common::json_validation::Object(json)
+            if (auto valid = synmer::common::json_validation::Object(json)
                                  .Strings({"direction", "mainAlignment", "crossAlignment"})
                                  .Vectors({"padding"}, 4)
                                  .Numbers({"spacing"})

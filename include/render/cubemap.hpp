@@ -10,20 +10,20 @@
 #include <cmath>
 #include <vector>
 
-namespace vke_render
+namespace synmer::render
 {
 
     class CubeMap
     {
     public:
-        vke_common::AssetHandle handle;
+        synmer::common::AssetHandle handle;
         VkImage image;
         VmaAllocation imageAllocation;
         VkImageView imageView;
         VkSampler sampler;
         uint32_t mipLevelCnt;
 
-        CubeMap(const vke_common::AssetHandle hdl, void *const pixels[6], int faceWidth, int faceHeight,
+        CubeMap(const synmer::common::AssetHandle hdl, void *const pixels[6], int faceWidth, int faceHeight,
                 VkFormat format = VK_FORMAT_R8G8B8A8_SRGB,
                 VkImageUsageFlags usage = VK_IMAGE_USAGE_SAMPLED_BIT,
                 VkImageLayout layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
@@ -65,7 +65,7 @@ namespace vke_render
             sampler = VulkanResourceManager::GetSampler(minFilter, magFilter, addressMode, anisotropyEnable);
         }
 
-        CubeMap(const vke_common::AssetHandle hdl, const std::array<void *, 6> &pixels, int faceWidth, int faceHeight,
+        CubeMap(const synmer::common::AssetHandle hdl, const std::array<void *, 6> &pixels, int faceWidth, int faceHeight,
                 VkFormat format = VK_FORMAT_R8G8B8A8_SRGB,
                 VkImageUsageFlags usage = VK_IMAGE_USAGE_SAMPLED_BIT,
                 VkImageLayout layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
@@ -106,7 +106,7 @@ namespace vke_render
 
         VkImageView GetMipImageView(uint32_t mipLevel)
         {
-            VKE_FATAL_IF(mipLevel >= mipImageViews.size(), "Cube map mip image view index out of range!")
+            SYNMER_FATAL_IF(mipLevel >= mipImageViews.size(), "Cube map mip image view index out of range!")
             return mipImageViews[mipLevel];
         }
 
@@ -125,7 +125,7 @@ namespace vke_render
                              VkImageTiling tiling, VkImageUsageFlags usage,
                              VkMemoryPropertyFlags properties)
         {
-            VKE_FATAL_IF(width != height, "Cube map faces must be square!")
+            SYNMER_FATAL_IF(width != height, "Cube map faces must be square!")
 
             VkImageCreateInfo imageInfo{};
             imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
@@ -146,8 +146,8 @@ namespace vke_render
             VmaAllocationCreateInfo allocationCreateInfo{};
             allocationCreateInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
             allocationCreateInfo.preferredFlags = properties;
-            VKE_VK_CHECK(vmaCreateImage(RenderEnvironment::GetInstance()->vmaAllocator, &imageInfo, &allocationCreateInfo,
-                                        &image, &imageAllocation, nullptr),
+            SYNMER_VK_CHECK(vmaCreateImage(RenderEnvironment::GetInstance()->vmaAllocator, &imageInfo, &allocationCreateInfo,
+                                           &image, &imageAllocation, nullptr),
                          "Failed to create cube map image!")
         }
 
@@ -165,7 +165,7 @@ namespace vke_render
             viewInfo.subresourceRange.layerCount = 6;
 
             VkImageView ret;
-            VKE_VK_CHECK(vkCreateImageView(globalLogicalDevice, &viewInfo, nullptr, &ret), "Failed to create cube map image view!")
+            SYNMER_VK_CHECK(vkCreateImageView(globalLogicalDevice, &viewInfo, nullptr, &ret), "Failed to create cube map image view!")
             return ret;
         }
 

@@ -1,7 +1,7 @@
 #include <render/light_manager.hpp>
 #include <asset/asset_manager.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     LightManager::LightManager(RenderContext *ctx, FrameGraph &frameGraph, const CameraInfo *cameraInfo, const DirectionalShadowConfig &config)
     {
@@ -21,8 +21,8 @@ namespace vke_render
             dirtyFlags[i] = false;
         }
 
-        auto lightCullingShaderResult = vke_common::AssetManager::LoadComputeShader(vke_common::BUILTIN_COMPUTE_SHADER_LIGHTCULL_ID);
-        VKE_FATAL_IF(!lightCullingShaderResult, "{}", lightCullingShaderResult.error())
+        auto lightCullingShaderResult = synmer::common::AssetManager::LoadComputeShader(synmer::common::BUILTIN_COMPUTE_SHADER_LIGHTCULL_ID);
+        SYNMER_FATAL_IF(!lightCullingShaderResult, "{}", lightCullingShaderResult.error())
         auto lightCullingShader = std::move(*lightCullingShaderResult);
         lightCullingTask = std::make_unique<ComputePipeline>(lightCullingShader);
 
@@ -83,7 +83,7 @@ namespace vke_render
     }
 
     void LightManager::ConstructFrameGraph(FrameGraph &frameGraph,
-                                           std::map<std::string, vke_ds::id32_t> &blackboard,
+                                           std::map<std::string, synmer::ds::id32_t> &blackboard,
                                            ResourceNodeIDMap &currentResourceNodeID)
     {
         VkBuffer pointLightBuffers[MAX_FRAMES_IN_FLIGHT];
@@ -94,21 +94,21 @@ namespace vke_render
             spotLightBuffers[i] = clusterBuffers[1][i]->buffer;
         }
 
-        vke_ds::id32_t pointLightBufferResourceID = frameGraph.AddPermanentBufferResource("pointLightBuffer", true,
-                                                                                          pointLightBuffers, 0, clusterBuffers[0][0]->bufferSize,
-                                                                                          VK_PIPELINE_STAGE_NONE);
-        vke_ds::id32_t spotLightBufferResourceID = frameGraph.AddPermanentBufferResource("spotLightBuffer", true,
-                                                                                         spotLightBuffers, 0, clusterBuffers[1][0]->bufferSize,
-                                                                                         VK_PIPELINE_STAGE_NONE);
+        synmer::ds::id32_t pointLightBufferResourceID = frameGraph.AddPermanentBufferResource("pointLightBuffer", true,
+                                                                                              pointLightBuffers, 0, clusterBuffers[0][0]->bufferSize,
+                                                                                              VK_PIPELINE_STAGE_NONE);
+        synmer::ds::id32_t spotLightBufferResourceID = frameGraph.AddPermanentBufferResource("spotLightBuffer", true,
+                                                                                             spotLightBuffers, 0, clusterBuffers[1][0]->bufferSize,
+                                                                                             VK_PIPELINE_STAGE_NONE);
         blackboard["pointLightClusterBuffer"] = pointLightBufferResourceID;
         blackboard["spotLightClusterBuffer"] = spotLightBufferResourceID;
 
-        vke_ds::id32_t outPointLightBufferResourceNodeID = frameGraph.AllocResourceNode("outPointLight", pointLightBufferResourceID);
-        vke_ds::id32_t outSpotLightBufferResourceNodeID = frameGraph.AllocResourceNode("outSpotLight", spotLightBufferResourceID);
+        synmer::ds::id32_t outPointLightBufferResourceNodeID = frameGraph.AllocResourceNode("outPointLight", pointLightBufferResourceID);
+        synmer::ds::id32_t outSpotLightBufferResourceNodeID = frameGraph.AllocResourceNode("outSpotLight", spotLightBufferResourceID);
 
-        vke_ds::id32_t lightCullingTaskNodeID = frameGraph.AllocTaskNode("light culling", COMPUTE_TASK,
-                                                                         std::bind(&LightManager::cullLights, this,
-                                                                                   std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
+        synmer::ds::id32_t lightCullingTaskNodeID = frameGraph.AllocTaskNode("light culling", COMPUTE_TASK,
+                                                                             std::bind(&LightManager::cullLights, this,
+                                                                                       std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
 
         frameGraph.AddTaskNodeResourceRef(lightCullingTaskNodeID, 0, outPointLightBufferResourceNodeID,
                                           VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,

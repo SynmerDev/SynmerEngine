@@ -14,7 +14,7 @@
 #include <functional>
 #include <iostream>
 
-namespace vke_render
+namespace synmer::render
 {
     enum QueueType
     {
@@ -79,13 +79,13 @@ namespace vke_render
         void WaitIdle()
         {
             std::lock_guard lock(mutex);
-            VKE_VK_CHECK(vkQueueWaitIdle(queue), "Cannot wait for queue")
+            SYNMER_VK_CHECK(vkQueueWaitIdle(queue), "Cannot wait for queue")
         }
 
         virtual void Submit(uint32_t submitCount, const VkSubmitInfo2 *pSubmits, VkFence fence) override
         {
             std::lock_guard lock(mutex);
-            VKE_VK_CHECK(vkQueueSubmit2(queue, submitCount, pSubmits, fence), "vkQueueSubmit2 FAIL")
+            SYNMER_VK_CHECK(vkQueueSubmit2(queue, submitCount, pSubmits, fence), "vkQueueSubmit2 FAIL")
         }
     };
 

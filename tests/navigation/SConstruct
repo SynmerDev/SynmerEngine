@@ -11,6 +11,7 @@ env = Environment(
         "third_party",
         "D:/VulkanSDK/Include",
         "third_party/recast/Detour/Include",
+        "third_party/recast/DetourCrowd/Include",
         "third_party/recast/DetourTileCache/Include",
     ],
     CPPDEFINES=["JSON_NOEXCEPTION", "SPDLOG_NO_EXCEPTIONS", "NDEBUG"],
@@ -20,7 +21,7 @@ objects = env.Object(
 )
 env.Program(
     "out/test_navi_bake",
-    objects + [File("out/vkengine.lib")],
+    objects + [File("out/synmerengine.lib")],
     LIBS=["Gdi32", "shell32", "user32", "vulkan-1"]
     + sorted(path.stem for path in Path("libs").glob("*.lib"))
     + ["nethost"],

@@ -6,7 +6,7 @@
 #include <render/subpass.hpp>
 #include <render/hdr_color.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     class SkyboxRenderer : public RenderPassBase
     {
@@ -16,7 +16,7 @@ namespace vke_render
 
         void Init(int subpassID,
                   FrameGraph &frameGraph,
-                  std::map<std::string, vke_ds::id32_t> &blackboard,
+                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                   ResourceNodeIDMap &currentResourceNodeID) override
         {
             RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
@@ -38,7 +38,7 @@ namespace vke_render
         uint32_t hdrColorImageIndex;
 
         void constructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void initResources();
         void createDescriptorSet();

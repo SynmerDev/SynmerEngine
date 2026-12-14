@@ -12,13 +12,13 @@
 #include <ozz/animation/runtime/track.h>
 #include <ozz/animation/runtime/skeleton.h>
 
-namespace vke_anim
+namespace synmer::anim
 {
 
     class Skeleton
     {
     public:
-        vke_common::AssetHandle handle;
+        synmer::common::AssetHandle handle;
         ozz::animation::Skeleton skeleton;
         std::vector<SkeletonSocket> sockets;
         std::vector<SkeletonIKBinding> ik;
@@ -32,7 +32,7 @@ namespace vke_anim
         }
 
         Skeleton() = default;
-        Skeleton(vke_common::AssetHandle hdl) : handle(hdl) {}
+        Skeleton(synmer::common::AssetHandle hdl) : handle(hdl) {}
 
         // -1: missing; -2: ambiguous. Indices belong to this skeleton.
         int FindJoint(std::string_view name) const
@@ -53,7 +53,7 @@ namespace vke_anim
     class Animation
     {
     public:
-        vke_common::AssetHandle handle;
+        synmer::common::AssetHandle handle;
         ozz::animation::Animation animation;
         bool hasRootMotion;
         bool isAdditive = false;
@@ -65,14 +65,14 @@ namespace vke_anim
         glm::quat rootMotionCycleRotation{1.0f, 0.0f, 0.0f, 0.0f};
 
         Animation() : handle(0), hasRootMotion(false) {}
-        Animation(vke_common::AssetHandle hdl) : handle(hdl), hasRootMotion(false) {}
+        Animation(synmer::common::AssetHandle hdl) : handle(hdl), hasRootMotion(false) {}
 
         float Duration() const
         {
             return animation.duration();
         }
 
-        vke_common::Result<void> ValidateSkeleton(const ozz::animation::Skeleton &skeleton) const
+        synmer::common::Result<void> ValidateSkeleton(const ozz::animation::Skeleton &skeleton) const
         {
             if (animation.num_tracks() != skeleton.num_joints())
                 return std::unexpected("animation: track count must match skeleton joint count");

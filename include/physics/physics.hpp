@@ -28,12 +28,12 @@
 #include <unordered_map>
 #include <entt/entity/registry.hpp>
 
-namespace vke_component
+namespace synmer::component
 {
     struct JointReferences;
 }
 
-namespace vke_physics
+namespace synmer::physics
 {
     struct RaycastHit
     {
@@ -231,7 +231,7 @@ namespace vke_physics
         // See: ContactListener
         virtual JPH::ValidateResult OnContactValidate(const JPH::Body &inBody1, const JPH::Body &inBody2, JPH::RVec3Arg inBaseOffset, const JPH::CollideShapeResult &inCollisionResult) override
         {
-            // VKE_LOG_INFO("Contact validate callback")
+            // SYNMER_LOG_INFO("Contact validate callback")
             return JPH::ValidateResult::AcceptAllContactsForThisBodyPair;
         }
 
@@ -247,12 +247,12 @@ namespace vke_physics
     public:
         virtual void OnBodyActivated(const JPH::BodyID &inBodyID, uint64_t inBodyUserData) override
         {
-            // VKE_LOG_INFO("A body got activated")
+            // SYNMER_LOG_INFO("A body got activated")
         }
 
         virtual void OnBodyDeactivated(const JPH::BodyID &inBodyID, uint64_t inBodyUserData) override
         {
-            // VKE_LOG_INFO("A body went to sleep")
+            // SYNMER_LOG_INFO("A body went to sleep")
         }
     };
 
@@ -290,26 +290,26 @@ namespace vke_physics
         // No update may be in progress. Release CharacterVirtual owners first.
         static void Reset();
 
-        static void RegisterJoint(entt::entity entity, vke_common::ComponentType type, const vke_component::JointReferences &data);
-        static void UnregisterJoint(entt::entity entity, vke_common::ComponentType type, const vke_component::JointReferences &data);
-        static void SuspendJoint(entt::entity entity, vke_common::ComponentType type);
-        static void RefreshJoint(entt::entity entity, vke_common::ComponentType type);
+        static void RegisterJoint(entt::entity entity, synmer::common::ComponentType type, const synmer::component::JointReferences &data);
+        static void UnregisterJoint(entt::entity entity, synmer::common::ComponentType type, const synmer::component::JointReferences &data);
+        static void SuspendJoint(entt::entity entity, synmer::common::ComponentType type);
+        static void RefreshJoint(entt::entity entity, synmer::common::ComponentType type);
         static void SuspendBodyJoints(entt::entity entity);
         static void RefreshBodyJoints(entt::entity entity);
-        static vke_common::Result<void> ValidateJointReferences(const entt::registry &registry,
-                                                                entt::entity entity, vke_common::ComponentType type, const vke_component::JointReferences &data);
+        static synmer::common::Result<void> ValidateJointReferences(const entt::registry &registry,
+                                                                    entt::entity entity, synmer::common::ComponentType type, const synmer::component::JointReferences &data);
 
-        static vke_ds::id32_t RegisterUpdateListener(void *rigidbody, vke_common::EventHub<void>::callback_t &callback)
+        static synmer::ds::id32_t RegisterUpdateListener(void *rigidbody, synmer::common::EventHub<void>::callback_t &callback)
         {
             return instance->updates.AddEventListener(rigidbody, callback);
         }
 
-        static vke_ds::id32_t RegisterUpdateListener(void *rigidbody, vke_common::EventHub<void>::callback_t &&callback)
+        static synmer::ds::id32_t RegisterUpdateListener(void *rigidbody, synmer::common::EventHub<void>::callback_t &&callback)
         {
             return instance->updates.AddEventListener(rigidbody, std::move(callback));
         }
 
-        static void RemoveUpdateListener(vke_ds::id32_t id)
+        static void RemoveUpdateListener(synmer::ds::id32_t id)
         {
             instance->updates.RemoveEventListener(id);
         }
@@ -324,7 +324,7 @@ namespace vke_physics
             return instance->physicsSystem;
         }
 
-        static vke_common::Result<void> SetMotionType(JPH::BodyID bodyID, JPH::EMotionType motionType, JPH::EActivation activation);
+        static synmer::common::Result<void> SetMotionType(JPH::BodyID bodyID, JPH::EMotionType motionType, JPH::EActivation activation);
 
         static JPH::TempAllocator &GetTempAllocator()
         {
@@ -414,7 +414,7 @@ namespace vke_physics
         BodyActivationListener bodyActivationListener;
         ContactListener contactListener;
         JPH::PhysicsSystem physicsSystem;
-        vke_common::EventHub<void> updates;
+        synmer::common::EventHub<void> updates;
         std::mutex contactEventsTailMutex;
         std::vector<ContactEvent> contactEvents;
         uint64_t contactEventsReadIndex = 0;

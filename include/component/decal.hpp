@@ -8,39 +8,39 @@
 #include <render/render.hpp>
 #include <utility>
 
-namespace vke_component
+namespace synmer::component
 {
     struct DecalData
     {
-        vke_common::AssetRef<vke_render::Material> material;
+        synmer::common::AssetRef<synmer::render::Material> material;
 
         DecalData() = default;
         explicit DecalData(const nlohmann::json &json)
-            : material(json["material"].get<vke_common::AssetHandle>()) {}
+            : material(json["material"].get<synmer::common::AssetHandle>()) {}
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            return vke_common::json_validation::Object(json).Require({"material"}).Unsigneds({"material"}).Result();
+            return synmer::common::json_validation::Object(json).Require({"material"}).Unsigneds({"material"}).Result();
         }
 
-        vke_common::Result<void> ValidateAssets() const
+        synmer::common::Result<void> ValidateAssets() const
         {
             if (!material.IsResolved())
-                return vke_common::AssetManager::ValidateMaterial(material.Handle());
+                return synmer::common::AssetManager::ValidateMaterial(material.Handle());
             return {};
         }
 
-        void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
+        void ConstructAssetLoadBatch(synmer::common::LoadBatch &batch) const
         {
             if (!material.IsResolved())
-                batch[vke_common::ASSET_MATERIAL].insert(material.Handle());
+                batch[synmer::common::ASSET_MATERIAL].insert(material.Handle());
         }
 
-        vke_common::Result<void> LoadAssets()
+        synmer::common::Result<void> LoadAssets()
         {
             if (!material.IsResolved())
             {
-                auto loaded = vke_common::AssetManager::LoadMaterial(material.Handle());
+                auto loaded = synmer::common::AssetManager::LoadMaterial(material.Handle());
                 if (!loaded)
                     return std::unexpected(loaded.error());
                 material.Resolve(std::move(*loaded));
@@ -48,7 +48,7 @@ namespace vke_component
             return validateResolvedAssets();
         }
 
-        vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded)
+        synmer::common::Result<void> ResolveAssets(const synmer::common::BatchResult &loaded)
         {
             if (!material.IsResolved())
                 material.Resolve(*loaded.materials.at(material.Handle()));
@@ -57,14 +57,14 @@ namespace vke_component
 
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::Decal.jsonName}, {"material", material.Handle()}};
+            return {{"type", synmer::common::component_info::Decal.jsonName}, {"material", material.Handle()}};
         }
 
     private:
-        vke_common::Result<void> validateResolvedAssets() const
+        synmer::common::Result<void> validateResolvedAssets() const
         {
             if (material.Get())
-                return vke_render::DecalPass::ValidateMaterial(*material.Get());
+                return synmer::render::DecalPass::ValidateMaterial(*material.Get());
             return {};
         }
     };
@@ -72,12 +72,12 @@ namespace vke_component
     class Decal
     {
     public:
-        Decal(const vke_common::Transform &transform, const DecalData &data)
-            : unit(std::make_unique<vke_render::DecalUnit>())
+        Decal(const synmer::common::Transform &transform, const DecalData &data)
+            : unit(std::make_unique<synmer::render::DecalUnit>())
         {
             unit->material = data.material.Get();
             OnTransformed(transform);
-            renderID = vke_render::Renderer::GetDecalPass()->AddUnit(unit.get());
+            renderID = synmer::render::Renderer::GetDecalPass()->AddUnit(unit.get());
         }
 
         Decal(const Decal &) = delete;
@@ -95,7 +95,7 @@ namespace vke_component
             return *this;
         }
 
-        void OnTransformed(const vke_common::Transform &transform)
+        void OnTransformed(const synmer::common::Transform &transform)
         {
             unit->model = transform.model;
             unit->visible = glm::determinant(glm::mat3(transform.model)) != 0.0f;
@@ -103,25 +103,25 @@ namespace vke_component
                 unit->worldToDecal = glm::inverse(transform.model);
         }
 
-        const std::shared_ptr<vke_render::Material> &GetMaterial() const { return unit->material; }
+        const std::shared_ptr<synmer::render::Material> &GetMaterial() const { return unit->material; }
 
-        vke_common::Result<void> SetMaterial(std::shared_ptr<vke_render::Material> material)
+        synmer::common::Result<void> SetMaterial(std::shared_ptr<synmer::render::Material> material)
         {
             if (material)
             {
-                if (auto valid = vke_render::DecalPass::ValidateMaterial(*material); !valid)
+                if (auto valid = synmer::render::DecalPass::ValidateMaterial(*material); !valid)
                     return valid;
-                vke_render::Renderer::GetDecalPass()->RegisterMaterial(material);
+                synmer::render::Renderer::GetDecalPass()->RegisterMaterial(material);
             }
             unit->material = std::move(material);
             return {};
         }
 
         void FillData(DecalData &data) const { data.material.SetAsset(unit->material); }
-        void Unload() { vke_render::Renderer::GetDecalPass()->RemoveUnit(renderID); }
+        void Unload() { synmer::render::Renderer::GetDecalPass()->RemoveUnit(renderID); }
 
     private:
-        std::unique_ptr<vke_render::DecalUnit> unit;
-        vke_ds::id64_t renderID;
+        std::unique_ptr<synmer::render::DecalUnit> unit;
+        synmer::ds::id64_t renderID;
     };
 }

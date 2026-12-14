@@ -1,4 +1,4 @@
-using vkEngine.EngineCore;
+using Synmer.EngineCore;
 namespace TestProj;
 
 public sealed class TestNaviAgentScript(uint entity) : EntityScript(entity)

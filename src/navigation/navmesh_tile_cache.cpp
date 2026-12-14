@@ -2,7 +2,7 @@
 #include <DetourNavMeshBuilder.h>
 #include <cstring>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
     int NavMeshLayerCompressor::maxCompressedSize(int size)
     {
@@ -58,7 +58,7 @@ namespace vke_navmesh
                 linkBuildData.Apply(*params, found->second);
     }
 
-    vke_common::Result<void> NavMeshTileCache::Init(const NavMeshBuildSettings &settings, float height, float radius, float climb, int maxTiles)
+    synmer::common::Result<void> NavMeshTileCache::Init(const NavMeshBuildSettings &settings, float height, float radius, float climb, int maxTiles)
     {
         dtTileCacheParams params{};
         params.cs = settings.cellSize;

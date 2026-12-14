@@ -3,7 +3,7 @@
 
 #include <render/render_common.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     class TimeManager
     {

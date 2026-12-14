@@ -4,7 +4,7 @@
 #include <render/shader.hpp>
 #include <glm/vec3.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     class GraphicsPipeline
     {

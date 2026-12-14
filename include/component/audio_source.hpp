@@ -16,11 +16,11 @@
 #include <audio/audio_manager.hpp>
 #include <logger.hpp>
 
-namespace vke_component
+namespace synmer::component
 {
     struct AudioSourceData
     {
-        vke_common::AssetRef<vke_audio::AudioClip> clip;
+        synmer::common::AssetRef<synmer::audio::AudioClip> clip;
         bool playOnStart = true;
         bool looping = false;
         float volume = 1.0f;
@@ -32,13 +32,13 @@ namespace vke_component
         float maxDistance = 100.0f;
         float dopplerFactor = 1.0f;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             return Object(json).Unsigneds({"clip"}).Unsigneds({"attenuationModel"}, INT32_MAX).Booleans({"playOnStart", "looping", "spatializationEnabled"}).Numbers({"volume", "pitch", "rolloff", "minDistance", "maxDistance", "dopplerFactor"}).Result();
         }
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             if (attenuationModel < 0 || attenuationModel > 3)
                 return std::unexpected("invalid audio attenuation model");
@@ -54,7 +54,7 @@ namespace vke_component
 
         AudioSourceData(const nlohmann::json &json)
         {
-            clip.SetHandle(json.value("clip", vke_common::AssetHandle{0}));
+            clip.SetHandle(json.value("clip", synmer::common::AssetHandle{0}));
 
             playOnStart = json.value("playOnStart", true);
             looping = json.value("looping", false);
@@ -68,15 +68,15 @@ namespace vke_component
             dopplerFactor = json.value("dopplerFactor", 1.0f);
         }
 
-        void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
+        void ConstructAssetLoadBatch(synmer::common::LoadBatch &batch) const
         {
             if (clip.Handle() != 0 && !clip.Get())
-                batch[vke_common::ASSET_AUDIO_CLIP].insert(clip.Handle());
+                batch[synmer::common::ASSET_AUDIO_CLIP].insert(clip.Handle());
         }
 
-        vke_common::Result<void> ValidateAssets() const
+        synmer::common::Result<void> ValidateAssets() const
         {
-            using vke_common::AssetManager;
+            using synmer::common::AssetManager;
             if (clip.Handle() != 0 && !clip.Get())
                 if (auto result = AssetManager::ValidateAudioClip(clip.Handle()); !result)
                     return std::unexpected("clip: " + result.error());
@@ -84,9 +84,9 @@ namespace vke_component
         }
 
         // Requires successful ValidateAssets() before loading.
-        vke_common::Result<void> LoadAssets()
+        synmer::common::Result<void> LoadAssets()
         {
-            using vke_common::AssetManager;
+            using synmer::common::AssetManager;
             if (clip.Handle() != 0 && !clip.Get())
             {
                 auto loaded = AssetManager::LoadAudioClip(clip.Handle());
@@ -97,7 +97,7 @@ namespace vke_component
             return {};
         }
 
-        vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded)
+        synmer::common::Result<void> ResolveAssets(const synmer::common::BatchResult &loaded)
         {
             if (clip.Handle() != 0 && !clip.Get())
                 clip.Resolve(*loaded.audioClips.at(clip.Handle()));
@@ -107,7 +107,7 @@ namespace vke_component
         nlohmann::json ToJSON() const
         {
             return {
-                {"type", vke_common::component_info::AudioSource.jsonName},
+                {"type", synmer::common::component_info::AudioSource.jsonName},
                 {"clip", clip.Handle()},
                 {"playOnStart", playOnStart},
                 {"looping", looping},
@@ -144,7 +144,7 @@ namespace vke_component
         };
 
     public:
-        std::shared_ptr<vke_audio::AudioClip> clip;
+        std::shared_ptr<synmer::audio::AudioClip> clip;
         bool playOnStart = true;
         bool looping = false;
         float volume = 1.0f;
@@ -198,7 +198,7 @@ namespace vke_component
               dopplerFactor(componentData.dopplerFactor)
         {
             if (auto loaded = SetClip(componentData.clip.Get()); !loaded)
-                VKE_FATAL("Cannot construct AudioSource: {}", loaded.error())
+                SYNMER_FATAL("Cannot construct AudioSource: {}", loaded.error())
         }
 
         ~AudioSource() = default;
@@ -230,7 +230,7 @@ namespace vke_component
             buffer.reset();
         }
 
-        vke_common::Result<void> SetClip(std::shared_ptr<vke_audio::AudioClip> newClip)
+        synmer::common::Result<void> SetClip(std::shared_ptr<synmer::audio::AudioClip> newClip)
         {
             if (!newClip)
             {
@@ -240,7 +240,7 @@ namespace vke_component
             }
 
             const std::string context = "audio clip " + std::to_string(newClip->handle) + ": ";
-            auto *engine = vke_audio::AudioManager::GetEngine();
+            auto *engine = synmer::audio::AudioManager::GetEngine();
             if (!engine)
                 return std::unexpected(context + "audio engine is unavailable");
 

@@ -4,8 +4,8 @@
 
 ## 资产与播放实例
 
-- `vke_anim::Skeleton` 保存 ozz 骨架，包括关节层级、名称和静止姿态（rest pose），以及已绑定骨骼索引的挂点。关节和挂点索引属于该骨架。
-- `vke_anim::Animation` 保存 ozz 动画、`isAdditive`、`hasRootMotion`、可选根运动轨道和资产事件轨道。资产由 `AssetManager` 缓存并共享。
+- `synmer::anim::Skeleton` 保存 ozz 骨架，包括关节层级、名称和静止姿态（rest pose），以及已绑定骨骼索引的挂点。关节和挂点索引属于该骨架。
+- `synmer::anim::Animation` 保存 ozz 动画、`isAdditive`、`hasRootMotion`、可选根运动轨道和资产事件轨道。资产由 `AssetManager` 缓存并共享。
 - `SkeletonAnimatorData` 是场景和预制体的数据表示，引用材质、网格、骨架及动画资产；资源解析完成后验证它们的兼容性。
 - `SkeletonAnimator::AnimationState` 是一个片段的独立播放实例，保存时间、速度、权重、循环及播放开关、事件轨道、关节权重，并独占采样上下文和局部姿态缓冲。同一动画资产可以用于多个播放状态，实例参数互不影响。
 
@@ -249,7 +249,7 @@ Skeleton 资产 JSON 的 `ik` 数组保存命名约束，`.ozz` 文件保存骨�
 
 Animator 的 IK 列表是运行时状态，初始为空，不参与组件 JSON、FillData 或场景保存。通过 `AddIK(name)` 引用 Skeleton 资产上的命名约束，按添加顺序求解；同名约束只能添加一次。新增约束的 weight 为 0，需要设置参数后才参与求解。
 
-`AddIK` 返回当前 Animator 内稳定的 32 位运行时 ID（C++ 为 `Result<vke_ds::id32_t>`，C# 为 `uint`）。ID 从 1 开始单调递增，0 表示无效 ID；删除或清空不会重置分配器。其他约束的增删不影响已有 ID，删除后重新添加同名约束会获得新的 ID。调用方保存 AddIK 的返回值，用于后续读写和删除；ID 只适用于创建它的 Animator。
+`AddIK` 返回当前 Animator 内稳定的 32 位运行时 ID（C++ 为 `Result<synmer::ds::id32_t>`，C# 为 `uint`）。ID 从 1 开始单调递增，0 表示无效 ID；删除或清空不会重置分配器。其他约束的增删不影响已有 ID，删除后重新添加同名约束会获得新的 ID。调用方保存 AddIK 的返回值，用于后续读写和删除；ID 只适用于创建它的 Animator。
 
 C++ `RemoveIK(id)` 返回 `Result<void>`，`ClearIK()` 清空约束，`GetIK(id)` 返回只读状态指针（不存在时为 nullptr），`GetIKStates()` 返回以 ID 为键的只读 map 引用。状态指针在对应约束被删除、清空或 Animator 被销毁时失效。C# 提供 `RemoveIK`、`ClearIK`、`IKCount` 和 `GetIK(id)`，GetIK 返回目标、pole、权重、soften、twist、类型及最近一次求解的 reached 快照。新增时定义不存在或同名约束已存在，以及删除或更新时 ID 无效，均不修改已有状态；C++ 返回 Result 错误，C# 抛出 ArgumentException。C# 的 GetIK 在 ID 无效时抛出 ArgumentException。
 

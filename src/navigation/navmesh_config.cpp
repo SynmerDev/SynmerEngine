@@ -3,9 +3,9 @@
 #include <render/math_json.hpp>
 #include <cmath>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
-    vke_common::Result<void> NavAgentConfig::Validate() const
+    synmer::common::Result<void> NavAgentConfig::Validate() const
     {
         if (!std::isfinite(radius) || !std::isfinite(height) ||
             !std::isfinite(maxSlopeAngle) || !std::isfinite(maxClimb))
@@ -19,9 +19,9 @@ namespace vke_navmesh
         return {};
     }
 
-    vke_common::Result<void> NavAgentConfig::ValidateJSON(const nlohmann::json &json)
+    synmer::common::Result<void> NavAgentConfig::ValidateJSON(const nlohmann::json &json)
     {
-        using namespace vke_common::json_validation;
+        using namespace synmer::common::json_validation;
         auto result = Object(json).Require({"radius", "height", "maxSlopeAngle", "maxClimb"}).Numbers({"radius", "height", "maxSlopeAngle", "maxClimb"}).Result();
         if (!result)
             return result;
@@ -40,7 +40,7 @@ namespace vke_navmesh
         : radius(json["radius"].get<float>()), height(json["height"].get<float>()),
           maxSlopeAngle(json["maxSlopeAngle"].get<float>()), maxClimb(json["maxClimb"].get<float>()) {}
 
-    vke_common::Result<void> NavMeshBuildSettings::Validate() const
+    synmer::common::Result<void> NavMeshBuildSettings::Validate() const
     {
         for (int axis = 0; axis < 3; ++axis)
             if (!std::isfinite(boundsMin[axis]) || !std::isfinite(boundsMax[axis]))
@@ -64,9 +64,9 @@ namespace vke_navmesh
         return {};
     }
 
-    vke_common::Result<void> NavMeshBuildSettings::ValidateJSON(const nlohmann::json &json)
+    synmer::common::Result<void> NavMeshBuildSettings::ValidateJSON(const nlohmann::json &json)
     {
-        using namespace vke_common::json_validation;
+        using namespace synmer::common::json_validation;
         auto result = Object(json)
                           .Require({"boundsMin", "boundsMax", "cellSize", "cellHeight", "tileSize",
                                     "maxEdgeLength", "maxSimplificationError", "minRegionArea",

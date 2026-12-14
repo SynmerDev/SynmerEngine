@@ -12,9 +12,9 @@
 #undef far
 #endif
 
-namespace vke_editor
+namespace synmer::editor
 {
-    static void UpdateCameraProjection(vke_component::Camera &camera)
+    static void UpdateCameraProjection(synmer::component::Camera &camera)
     {
         camera.cameraInfo.projection = glm::perspective(
             camera.cameraInfo.fov,
@@ -24,8 +24,8 @@ namespace vke_editor
         camera.cameraInfo.projection[1][1] *= -1.0f;
         camera.cameraInfo.invProjection = glm::inverse(camera.cameraInfo.projection);
 
-        if (vke_render::Renderer::GetInstance()->currentCamera == camera.id)
-            vke_render::Renderer::UpdateCameraInfo(camera.cameraInfo);
+        if (synmer::render::Renderer::GetInstance()->currentCamera == camera.id)
+            synmer::render::Renderer::UpdateCameraInfo(camera.cameraInfo);
     }
 
     static void DrawReadOnlyFloat(const char *label, float value)
@@ -38,13 +38,13 @@ namespace vke_editor
     void Editor::drawCameraComponent()
     {
         if (selectedEntity == entt::null ||
-            !sceneManager->registry.all_of<vke_component::Camera>(selectedEntity))
+            !sceneManager->registry.all_of<synmer::component::Camera>(selectedEntity))
             return;
 
         if (!ImGui::TreeNodeEx("Camera", ImGuiTreeNodeFlags_DefaultOpen))
             return;
 
-        vke_component::Camera &camera = sceneManager->registry.get<vke_component::Camera>(selectedEntity);
+        synmer::component::Camera &camera = sceneManager->registry.get<synmer::component::Camera>(selectedEntity);
         float fov = glm::degrees(camera.cameraInfo.fov);
         float nearPlane = camera.cameraInfo.near;
         float farPlane = camera.cameraInfo.far;

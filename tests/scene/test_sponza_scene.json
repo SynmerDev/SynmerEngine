@@ -1,12 +1,12 @@
 {
-  "maxid": 5,
+  "maxid": 8,
   "objects": [
     {
       "children": [],
       "components": [
         {
           "far": 1000.0,
-          "fov": 70.0,
+          "fov": 65.0,
           "height": 1080.0,
           "id": 1,
           "near": 0.01,
@@ -21,15 +21,6 @@
             "MoveSpeed": 4.0,
             "RotateSpeed": 2.0
           }
-        },
-        {
-          "type": "spotLight",
-          "dir": [0, 0, -1],
-          "radius": 10.0,
-          "color": [1.0, 0.0, 1.0],
-          "intensity": 1.0,
-          "innerCone": 25,
-          "outerCone": 45
         }
       ],
       "id": 1,
@@ -37,8 +28,8 @@
       "parent": 0,
       "static": false,
       "transform": {
-        "pos": [0, 2, 0],
-        "rot": [0.0, 0.0, 0.0, 1.0],
+        "pos": [9.2, 2.45, -0.33],
+        "rot": [0.03700711, 0.706137716, -0.03700711, 0.706137716],
         "scl": [1.0, 1.0, 1.0]
       }
     },
@@ -174,56 +165,97 @@
       "transform": {
         "pos": [0.0, 0.0, 0.0],
         "scl": [1.0, 1.0, 1.0],
-        "rot": [-0.6324555, 0.3162278, 0.0, 0.7071068]
+        "rot": [-0.580826146, 0.320455805, 0.0, 0.748297444]
       },
       "components": [
         {
           "type": "directionalLight",
-          "color": [1.0, 0.96, 0.9],
-          "intensity": 3.0
+          "color": [1.0, 0.88, 0.68],
+          "intensity": 1.85
         }
       ],
       "children": []
     },
     {
       "id": 4,
+      "name": "atrium_fill_1",
       "static": true,
-      "name": "fps_text",
       "parent": 0,
       "transform": {
-        "pos": [60.0, 60.0, 12.0],
-        "scl": [1.0, 1.0, 1.0],
-        "rot": [0.0, 0.0, 0.0, 1.0]
+        "pos": [8.0, 3.7, -0.33],
+        "rot": [0.0, 0.0, 0.0, 1.0],
+        "scl": [1.0, 1.0, 1.0]
       },
       "components": [
         {
-          "type": "canvas",
-          "mode": "screenSpace",
-          "referenceResolution": [1920, 1080],
-          "sortOrder": 12,
-          "children": [
-            {
-              "type": "uiText",
-              "text": "FPS: 0.0",
-              "color": [0.95, 0.95, 0.95, 1.0],
-              "material": 0,
-              "name": "Text",
-              "rectTransform": {
-                "offsetMin": [60.0, 60.0],
-                "offsetMax": [860.0, 160.0],
-                "pivot": [0, 0],
-                "scale": [1.0, 1.0],
-                "rotation": 0.0
-              }
-            }
-          ]
-        },
+          "type": "pointLight",
+          "color": [1.0, 0.78, 0.51],
+          "intensity": 2.0,
+          "radius": 7.0,
+          "castShadow": false
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 5,
+      "name": "atrium_fill_2",
+      "static": true,
+      "parent": 0,
+      "transform": {
+        "pos": [1.0, 3.7, -0.33],
+        "rot": [0.0, 0.0, 0.0, 1.0],
+        "scl": [1.0, 1.0, 1.0]
+      },
+      "components": [
         {
-          "type": "script",
-          "className": "TestProj.FpsTextScript",
-          "data": {
-            "UpdateInterval": 0.25
-          }
+          "type": "pointLight",
+          "color": [1.0, 0.78, 0.51],
+          "intensity": 2.0,
+          "radius": 7.0,
+          "castShadow": false
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 6,
+      "name": "atrium_fill_3",
+      "static": true,
+      "parent": 0,
+      "transform": {
+        "pos": [-6.0, 3.7, -0.33],
+        "rot": [0.0, 0.0, 0.0, 1.0],
+        "scl": [1.0, 1.0, 1.0]
+      },
+      "components": [
+        {
+          "type": "pointLight",
+          "color": [1.0, 0.78, 0.51],
+          "intensity": 2.0,
+          "radius": 7.0,
+          "castShadow": false
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 7,
+      "name": "atrium_fill_4",
+      "static": true,
+      "parent": 0,
+      "transform": {
+        "pos": [-11.0, 3.7, -0.33],
+        "rot": [0.0, 0.0, 0.0, 1.0],
+        "scl": [1.0, 1.0, 1.0]
+      },
+      "components": [
+        {
+          "type": "pointLight",
+          "color": [1.0, 0.78, 0.51],
+          "intensity": 2.0,
+          "radius": 7.0,
+          "castShadow": false
         }
       ],
       "children": []

@@ -5,7 +5,7 @@
 #include <render/environment.hpp>
 #include <render/frame_graph.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     const uint32_t GBUFFER_SURFACE_CNT = 3;
     const uint32_t GBUFFER_MOTION = GBUFFER_SURFACE_CNT;
@@ -26,7 +26,7 @@ namespace vke_render
     public:
         static GBuffer *GetInstance()
         {
-            VKE_FATAL_IF(!instance, "GBuffer pass must be initialized before its consumers")
+            SYNMER_FATAL_IF(!instance, "GBuffer pass must be initialized before its consumers")
             return instance;
         }
 
@@ -55,12 +55,12 @@ namespace vke_render
             }
         }
 
-        vke_ds::id32_t GetResourceID(uint32_t index) const
+        synmer::ds::id32_t GetResourceID(uint32_t index) const
         {
             return resourceIDs[index];
         }
 
-        vke_ds::id32_t GetResourceNodeID(uint32_t index) const
+        synmer::ds::id32_t GetResourceNodeID(uint32_t index) const
         {
             return resourceNodeIDs[index];
         }
@@ -106,8 +106,8 @@ namespace vke_render
         uint32_t height;
         VkImageView imageViews[GBUFFER_CNT][MAX_FRAMES_IN_FLIGHT];
         VkSampler sampler;
-        vke_ds::id32_t resourceIDs[GBUFFER_CNT];
-        vke_ds::id32_t resourceNodeIDs[GBUFFER_CNT];
+        synmer::ds::id32_t resourceIDs[GBUFFER_CNT];
+        synmer::ds::id32_t resourceNodeIDs[GBUFFER_CNT];
 
     private:
         void dispose()

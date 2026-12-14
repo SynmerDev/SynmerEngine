@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <array>
 
-namespace vke_component
+namespace synmer::component
 {
     namespace
     {
@@ -46,13 +46,13 @@ namespace vke_component
         dtLocalBoundary walls;
     };
 
-    NavMeshAgent::NavMeshAgent(entt::entity entity, const vke_common::Transform &transform, const NavMeshAgentData &data)
+    NavMeshAgent::NavMeshAgent(entt::entity entity, const synmer::common::Transform &transform, const NavMeshAgentData &data)
         : maxSpeed(data.maxSpeed), maxAcceleration(data.maxAcceleration),
           stoppingDistance(data.stoppingDistance), avoidanceEnabled(data.avoidanceEnabled),
           agentConfig(data.agentConfig.Get()), navMeshId(data.navMeshId),
           position(transform.GetGlobalPosition()), previous(position)
     {
-        vke_navmesh::NavMeshManager::GetInstance()->RegisterAgent(navMeshId, entity);
+        synmer::navmesh::NavMeshManager::GetInstance()->RegisterAgent(navMeshId, entity);
     }
 
     NavMeshAgent::~NavMeshAgent() = default;
@@ -61,20 +61,20 @@ namespace vke_component
 
     void NavMeshAgent::Unload(entt::entity entity)
     {
-        vke_navmesh::NavMeshManager::GetInstance()->UnregisterAgent(navMeshId, entity);
+        synmer::navmesh::NavMeshManager::GetInstance()->UnregisterAgent(navMeshId, entity);
     }
 
-    const vke_navmesh::NavMeshState *NavMeshAgent::getMesh() const
+    const synmer::navmesh::NavMeshState *NavMeshAgent::getMesh() const
     {
-        return vke_navmesh::NavMeshManager::GetInstance()->GetAgentMesh(navMeshId, agentConfig->handle);
+        return synmer::navmesh::NavMeshManager::GetInstance()->GetAgentMesh(navMeshId, agentConfig->handle);
     }
 
-    vke_common::Result<bool> NavMeshAgent::SetDestination(const glm::vec3 &goal, const glm::vec3 &halfExtents, const dtQueryFilter &queryFilter)
+    synmer::common::Result<bool> NavMeshAgent::SetDestination(const glm::vec3 &goal, const glm::vec3 &halfExtents, const dtQueryFilter &queryFilter)
     {
         const auto *mesh = getMesh();
         if (!mesh)
             return std::unexpected("Navigation mesh is unavailable");
-        if (!vke_navmesh::NavMeshState::ValidQueryBounds(goal, halfExtents))
+        if (!synmer::navmesh::NavMeshState::ValidQueryBounds(goal, halfExtents))
             return std::unexpected("Invalid navigation query bounds");
         glm::vec3 projected;
         auto sampled = mesh->SamplePosition(goal, halfExtents, projected, queryFilter);
@@ -106,10 +106,10 @@ namespace vke_component
         return true;
     }
 
-    vke_common::Result<bool> NavMeshAgent::plan(const vke_navmesh::NavMeshState &mesh)
+    synmer::common::Result<bool> NavMeshAgent::plan(const synmer::navmesh::NavMeshState &mesh)
     {
         glm::vec3 from, to;
-        std::array<dtPolyRef, vke_navmesh::MaxNavPathPolys> path;
+        std::array<dtPolyRef, synmer::navmesh::MaxNavPathPolys> path;
         auto result = mesh.FindCorridor(position, destination, extent, filter, path, from, to);
         if (!result)
             return std::unexpected(result.error());
@@ -119,7 +119,7 @@ namespace vke_component
         if (!route)
         {
             auto fresh = std::make_unique<Route>();
-            if (!fresh->corridor.init(vke_navmesh::MaxNavPathPolys))
+            if (!fresh->corridor.init(synmer::navmesh::MaxNavPathPolys))
                 return std::unexpected("cannot initialize navigation path corridor");
             route = std::move(fresh);
         }
@@ -129,7 +129,7 @@ namespace vke_component
         return true;
     }
 
-    void NavMeshAgent::prepare(const vke_navmesh::NavMeshState &mesh, float dt)
+    void NavMeshAgent::prepare(const synmer::navmesh::NavMeshState &mesh, float dt)
     {
         desired = {};
         if (state == NavAgentMoveState::Idle || state == NavAgentMoveState::Arrived)
@@ -171,7 +171,7 @@ namespace vke_component
         {
             crossing = 0;
             auto planned = plan(mesh);
-            VKE_FATAL_IF(!planned, "NavMeshAgent on mesh {} failed to plan a route: {}", navMeshId, planned.error())
+            SYNMER_FATAL_IF(!planned, "NavMeshAgent on mesh {} failed to plan a route: {}", navMeshId, planned.error())
             if (!*planned)
             {
                 state = NavAgentMoveState::Unreachable;

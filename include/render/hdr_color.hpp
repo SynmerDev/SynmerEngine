@@ -4,7 +4,7 @@
 #include <render/vulkan_resource_manager.hpp>
 #include <render/frame_graph.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     class HDRColorManager
     {
@@ -51,7 +51,7 @@ namespace vke_render
         HDRColorManager &operator=(const HDRColorManager &) = delete;
 
         void ConstructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID)
         {
             latestImageIndex = 0;
@@ -78,12 +78,12 @@ namespace vke_render
         static constexpr uint32_t IMAGE_COUNT = 2;
         uint32_t GetLatestImageIndex() const { return latestImageIndex; }
         uint32_t GetAlternateImageIndex() const { return 1u - latestImageIndex; }
-        vke_ds::id32_t GetResourceID(uint32_t imageIndex) const { return resourceIDs[imageIndex]; }
-        vke_ds::id32_t GetResourceNodeID(uint32_t imageIndex) const { return resourceNodeIDs[imageIndex]; }
+        synmer::ds::id32_t GetResourceID(uint32_t imageIndex) const { return resourceIDs[imageIndex]; }
+        synmer::ds::id32_t GetResourceNodeID(uint32_t imageIndex) const { return resourceNodeIDs[imageIndex]; }
         VkImageView GetImageView(uint32_t imageIndex, uint32_t currentFrame) const { return imageViews[imageIndex][currentFrame]; }
         VkImageView GetLatestImageView(uint32_t currentFrame) const { return GetImageView(latestImageIndex, currentFrame); }
 
-        void UpdateResourceNode(uint32_t imageIndex, vke_ds::id32_t resourceNodeID)
+        void UpdateResourceNode(uint32_t imageIndex, synmer::ds::id32_t resourceNodeID)
         {
             resourceNodeIDs[imageIndex] = resourceNodeID;
             latestImageIndex = imageIndex;
@@ -93,8 +93,8 @@ namespace vke_render
         RenderContext *context;
         VkImageCreateInfo imageCreateInfo;
         VkImageView imageViews[IMAGE_COUNT][MAX_FRAMES_IN_FLIGHT];
-        vke_ds::id32_t resourceIDs[IMAGE_COUNT];
-        vke_ds::id32_t resourceNodeIDs[IMAGE_COUNT];
+        synmer::ds::id32_t resourceIDs[IMAGE_COUNT];
+        synmer::ds::id32_t resourceNodeIDs[IMAGE_COUNT];
         uint32_t latestImageIndex;
 
         void createImageViews(FrameGraph &frameGraph, uint32_t currentFrame)

@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <entt/entity/fwd.hpp>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
     class NavMeshManager
     {
@@ -26,19 +26,19 @@ namespace vke_navmesh
             instance = nullptr;
         }
 
-        vke_common::Result<void> Register(const NavMeshTilesData &data);
-        void Unregister(uint32_t id, vke_common::AssetHandle resource);
+        synmer::common::Result<void> Register(const NavMeshTilesData &data);
+        void Unregister(uint32_t id, synmer::common::AssetHandle resource);
         void RegisterAgent(uint32_t id, entt::entity entity);
         void UnregisterAgent(uint32_t id, entt::entity entity);
         void UpdateAgents(entt::registry &registry, float dt);
         void Clear() { meshes.clear(); }
-        vke_common::Result<ObstacleHandle> AddObstacle(uint32_t id, const NavObstacle &obstacle);
-        vke_common::Result<void> RemoveObstacle(uint32_t id, ObstacleHandle handle);
-        vke_common::Result<void> SetLinkEnabled(uint32_t id, uint32_t linkId, bool enabled);
-        const NavMeshState *GetAgentMesh(uint32_t id, vke_common::AssetHandle agent) const;
-        vke_common::Result<bool> SamplePosition(uint32_t id, const glm::vec3 &position, const glm::vec3 &extent, glm::vec3 &projected, const dtQueryFilter &filter = {});
-        vke_common::Result<NavPath> FindPath(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, const dtQueryFilter &filter = {});
-        vke_common::Result<bool> Raycast(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, NavRaycast &hit, const dtQueryFilter &filter = {});
+        synmer::common::Result<ObstacleHandle> AddObstacle(uint32_t id, const NavObstacle &obstacle);
+        synmer::common::Result<void> RemoveObstacle(uint32_t id, ObstacleHandle handle);
+        synmer::common::Result<void> SetLinkEnabled(uint32_t id, uint32_t linkId, bool enabled);
+        const NavMeshState *GetAgentMesh(uint32_t id, synmer::common::AssetHandle agent) const;
+        synmer::common::Result<bool> SamplePosition(uint32_t id, const glm::vec3 &position, const glm::vec3 &extent, glm::vec3 &projected, const dtQueryFilter &filter = {});
+        synmer::common::Result<NavPath> FindPath(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, const dtQueryFilter &filter = {});
+        synmer::common::Result<bool> Raycast(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, NavRaycast &hit, const dtQueryFilter &filter = {});
 
     private:
         static NavMeshManager *instance;
@@ -50,6 +50,6 @@ namespace vke_navmesh
         std::unordered_map<uint32_t, NavMeshState> meshes;
         uint64_t nextGeneration = 1;
         ObstacleHandle nextObstacle = 1;
-        vke_common::Result<const NavMeshState *> getMeshForQuery(uint32_t id, const glm::vec3 &position, const glm::vec3 &extent) const;
+        synmer::common::Result<const NavMeshState *> getMeshForQuery(uint32_t id, const glm::vec3 &position, const glm::vec3 &extent) const;
     };
 }

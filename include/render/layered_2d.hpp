@@ -14,7 +14,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace vke_render
+namespace synmer::render
 {
     struct Layered2DRenderPushConstants
     {
@@ -69,11 +69,11 @@ namespace vke_render
     class Layered2DRenderUnit
     {
     public:
-        Layered2DRenderUnit(vke_ds::id32_t id, const glm::mat4 &modelMatrix, QuadIDVertexBufferPool *quadIDPool)
+        Layered2DRenderUnit(synmer::ds::id32_t id, const glm::mat4 &modelMatrix, QuadIDVertexBufferPool *quadIDPool)
             : id(id), modelMatrix(modelMatrix), quadIDPool(quadIDPool) {}
         ~Layered2DRenderUnit();
 
-        const vke_ds::id32_t id;
+        const synmer::ds::id32_t id;
         glm::mat4 modelMatrix;
         std::vector<QuadID> quadIDs;
 
@@ -115,28 +115,28 @@ namespace vke_render
             materialStates.clear();
             fontStates.clear();
             quadIDPool.Reset();
-            unitAllocator = vke_ds::NaiveIDAllocator<vke_ds::id32_t>();
+            unitAllocator = synmer::ds::NaiveIDAllocator<synmer::ds::id32_t>();
             resetImageTextures();
         }
 
         void Init(int subpassID, FrameGraph &frameGraph,
-                  std::map<std::string, vke_ds::id32_t> &blackboard,
+                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                   ResourceNodeIDMap &currentResourceNodeID) override;
         void Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer,
                     uint32_t currentFrame, uint32_t imageIndex) override;
         void OnWindowResize(FrameGraph &frameGraph, RenderContext *ctx) override;
 
-        vke_ds::id32_t AllocateUnit(const std::shared_ptr<Material> &material,
-                                    const glm::mat4 &modelMatrix, const std::vector<QuadID> &quadIDs,
-                                    const std::shared_ptr<vke_common::Font> &font);
-        void UpdateUnitFont(vke_ds::id32_t unitID, const std::shared_ptr<vke_common::Font> &font);
-        void DestroyUnit(vke_ds::id32_t unitID);
-        bool UpdateUnitQuadIDs(vke_ds::id32_t unitID, const std::vector<QuadID> &quadIDs);
+        synmer::ds::id32_t AllocateUnit(const std::shared_ptr<Material> &material,
+                                        const glm::mat4 &modelMatrix, const std::vector<QuadID> &quadIDs,
+                                        const std::shared_ptr<synmer::common::Font> &font);
+        void UpdateUnitFont(synmer::ds::id32_t unitID, const std::shared_ptr<synmer::common::Font> &font);
+        void DestroyUnit(synmer::ds::id32_t unitID);
+        bool UpdateUnitQuadIDs(synmer::ds::id32_t unitID, const std::vector<QuadID> &quadIDs);
 
-        Layered2DRenderUnit *GetUnit(vke_ds::id32_t unitID);
+        Layered2DRenderUnit *GetUnit(synmer::ds::id32_t unitID);
         std::shared_ptr<Material> GetDefaultMaterial() const { return defaultMaterial; }
         std::shared_ptr<Material> GetImageMaterial() const { return imageMaterial; }
-        vke_common::Result<uint32_t> RegisterImageTexture(const std::shared_ptr<Texture2D> &texture);
+        synmer::common::Result<uint32_t> RegisterImageTexture(const std::shared_ptr<Texture2D> &texture);
         void UnregisterImageTexture(uint32_t index);
 
     private:
@@ -146,7 +146,7 @@ namespace vke_render
             {
                 for (auto set : descriptorSets) VulkanResourceManager::FreeDescriptorSet(set);
             }
-            std::shared_ptr<vke_common::Font> font;
+            std::shared_ptr<synmer::common::Font> font;
             VkDescriptorSet descriptorSets[MAX_FRAMES_IN_FLIGHT]{};
             std::unique_ptr<HostCoherentBuffer> stagingBuffers[MAX_FRAMES_IN_FLIGHT];
             std::unique_ptr<Texture2D> textures[MAX_FRAMES_IN_FLIGHT];
@@ -176,19 +176,19 @@ namespace vke_render
         std::unordered_map<Texture2D *, uint32_t> imageTextureIndices;
         std::shared_ptr<ShaderModuleSet> textShader;
         std::shared_ptr<Material> defaultMaterial;
-        std::unordered_map<vke_common::Font *, std::unique_ptr<FontState>> fontStates;
+        std::unordered_map<synmer::common::Font *, std::unique_ptr<FontState>> fontStates;
         QuadIDVertexBufferPool quadIDPool;
-        vke_ds::NaiveIDAllocator<vke_ds::id32_t> unitAllocator;
+        synmer::ds::NaiveIDAllocator<synmer::ds::id32_t> unitAllocator;
         std::map<Material *, std::unique_ptr<Layered2DMaterialState>> materialStates;
-        std::map<vke_ds::id32_t, UnitState> units;
+        std::map<synmer::ds::id32_t, UnitState> units;
 
         void constructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void createDescriptorSets();
         const Layered2DMaterialState &getOrCreateMaterialState(const std::shared_ptr<Material> &material);
         void createGraphicsPipeline(Layered2DMaterialState &state);
-        FontState &getOrCreateFontState(const std::shared_ptr<vke_common::Font> &font);
+        FontState &getOrCreateFontState(const std::shared_ptr<synmer::common::Font> &font);
         void syncDynamicAtlas(FontState &state, VkCommandBuffer commandBuffer, uint32_t currentFrame);
         void syncImageTextures(uint32_t currentFrame);
         void resetImageTextures();

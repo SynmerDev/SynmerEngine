@@ -1,5 +1,5 @@
 using System;
-using vkEngine.EngineCore;
+using Synmer.EngineCore;
 
 namespace TestProj;
 

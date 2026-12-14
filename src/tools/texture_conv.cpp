@@ -7,8 +7,8 @@ int wmain(int argc, wchar_t **wideArgs)
 {
     std::vector<std::string> argv;
     for (int i = 0; i < argc; ++i)
-        argv.push_back(vke_common::PathToUTF8(std::filesystem::path(wideArgs[i])));
-    using namespace vke_tools;
+        argv.push_back(synmer::common::PathToUTF8(std::filesystem::path(wideArgs[i])));
+    using namespace synmer::tools;
     if (argc < 3)
     {
         std::cerr << "Usage: texture_conv <input> <output.texture> [--purpose color|normal|data]\n"
@@ -55,11 +55,11 @@ int wmain(int argc, wchar_t **wideArgs)
         }
         else { std::cerr << "Unknown or incomplete option: " << option << '\n'; return 1; }
     }
-    auto source = LoadTextureSource(vke_common::PathFromUTF8(argv[1]), rasterWidth, rasterHeight);
+    auto source = LoadTextureSource(synmer::common::PathFromUTF8(argv[1]), rasterWidth, rasterHeight);
     if (!source) { std::cerr << source.error() << '\n'; return 1; }
-    const auto path = vke_common::PathFromUTF8(argv[2]);
+    const auto path = synmer::common::PathFromUTF8(argv[2]);
     auto metadata = WriteTexture(std::move(*source), path, options);
     if (!metadata) { std::cerr << metadata.error() << '\n'; return 1; }
-    std::cout << vke_common::PathToUTF8(path) << '\n';
+    std::cout << synmer::common::PathToUTF8(path) << '\n';
     return 0;
 }

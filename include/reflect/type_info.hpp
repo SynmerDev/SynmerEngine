@@ -1,5 +1,5 @@
-#ifndef VKE_REFLECT_TYPE_INFO_H
-#define VKE_REFLECT_TYPE_INFO_H
+#ifndef SYNMER_REFLECT_TYPE_INFO_H
+#define SYNMER_REFLECT_TYPE_INFO_H
 
 #include <common.hpp>
 
@@ -15,7 +15,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     enum class TypeKind : uint8_t
     {

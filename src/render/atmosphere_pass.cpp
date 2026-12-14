@@ -1,7 +1,7 @@
 #include <render/atmosphere_pass.hpp>
 #include <asset/asset_manager.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     AtmospherePass::AtmospherePass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets,
                                    SkyboxManager *skyboxManager, HDRColorManager *hdrColorManager)
@@ -14,12 +14,12 @@ namespace vke_render
 
     void AtmospherePass::Init(int subpassID,
                               FrameGraph &frameGraph,
-                              std::map<std::string, vke_ds::id32_t> &blackboard,
+                              std::map<std::string, synmer::ds::id32_t> &blackboard,
                               ResourceNodeIDMap &currentResourceNodeID)
     {
         RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
-        auto shaderResult = vke_common::AssetManager::LoadVertFragShaderUnique(vke_common::BUILTIN_VFSHADER_ATMOSPHERE_ID);
-        VKE_FATAL_IF(!shaderResult, "{}", shaderResult.error())
+        auto shaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_ATMOSPHERE_ID);
+        SYNMER_FATAL_IF(!shaderResult, "{}", shaderResult.error())
         shader = std::move(*shaderResult);
         constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
         createDescriptorSet();
@@ -27,12 +27,12 @@ namespace vke_render
     }
 
     void AtmospherePass::constructFrameGraph(FrameGraph &frameGraph,
-                                             std::map<std::string, vke_ds::id32_t> &blackboard,
+                                             std::map<std::string, synmer::ds::id32_t> &blackboard,
                                              ResourceNodeIDMap &currentResourceNodeID)
     {
         inputHDRColorImageIndex = hdrColorManager->GetLatestImageIndex();
         outputHDRColorImageIndex = hdrColorManager->GetAlternateImageIndex();
-        const vke_ds::id32_t outputNodeID = frameGraph.AllocResourceNode(
+        const synmer::ds::id32_t outputNodeID = frameGraph.AllocResourceNode(
             "atmosphereOutHDRColor", hdrColorManager->GetResourceID(outputHDRColorImageIndex));
 
         taskNodeID = frameGraph.AllocTaskNode(

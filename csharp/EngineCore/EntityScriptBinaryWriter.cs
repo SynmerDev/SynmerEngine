@@ -3,7 +3,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Text;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     /// <summary>Writes the same aligned little-endian format as EntityScriptBinaryReader.</summary>
     public sealed class EntityScriptBinaryWriter

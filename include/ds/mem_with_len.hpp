@@ -5,7 +5,7 @@
 #include <binary_io.hpp>
 #include <logger.hpp>
 
-namespace vke_ds
+namespace synmer::ds
 {
 
     template <size_t Alignment>
@@ -52,11 +52,11 @@ namespace vke_ds
 
         void WriteToBinaryStream(std::ostream &binary) const
         {
-            VKE_LOG_INFO("WriteToBinaryStream {}", size);
+            SYNMER_LOG_INFO("WriteToBinaryStream {}", size);
             if (size > 0 && data)
             {
-                vke_common::WriteBytes(binary, &size, sizeof(size_t));
-                vke_common::WriteBytes(binary, data, size);
+                synmer::common::WriteBytes(binary, &size, sizeof(size_t));
+                synmer::common::WriteBytes(binary, data, size);
             }
         }
 

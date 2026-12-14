@@ -3,7 +3,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/trigonometric.hpp>
 
-namespace vke_editor
+namespace synmer::editor
 {
     static bool DrawColorIntensity(glm::vec4 &colorWithIntensity)
     {
@@ -19,7 +19,7 @@ namespace vke_editor
         return changed;
     }
 
-    template <vke_render::AllowedLightType T>
+    template <synmer::render::AllowedLightType T>
     static bool DrawCommonLightProperties(T &light)
     {
         return DrawColorIntensity(light.colorWithIntensity);
@@ -35,7 +35,7 @@ namespace vke_editor
         return true;
     }
 
-    static bool DrawSpotCone(vke_render::SpotLight &light)
+    static bool DrawSpotCone(synmer::render::SpotLight &light)
     {
         bool changed = false;
         float innerCone = glm::degrees(glm::acos(glm::clamp(light.cone.x, -1.0f, 1.0f)));
@@ -59,23 +59,23 @@ namespace vke_editor
         if (selectedEntity == entt::null)
             return;
 
-        auto *lightManager = vke_render::Renderer::GetInstance()->lightManager.get();
+        auto *lightManager = synmer::render::Renderer::GetInstance()->lightManager.get();
         if (lightManager == nullptr)
             return;
 
-        if (lightManager->HasLight<vke_render::DirectionalLight>(selectedEntity) &&
+        if (lightManager->HasLight<synmer::render::DirectionalLight>(selectedEntity) &&
             ImGui::TreeNodeEx("Directional Light", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            auto &light = lightManager->GetLightWithoutCheckByEntity<vke_render::DirectionalLight>(selectedEntity);
+            auto &light = lightManager->GetLightWithoutCheckByEntity<synmer::render::DirectionalLight>(selectedEntity);
             if (DrawCommonLightProperties(light))
-                lightManager->MarkDirty<vke_render::DirectionalLight>();
+                lightManager->MarkDirty<synmer::render::DirectionalLight>();
             ImGui::TreePop();
         }
 
-        if (lightManager->HasLight<vke_render::PointLight>(selectedEntity) &&
+        if (lightManager->HasLight<synmer::render::PointLight>(selectedEntity) &&
             ImGui::TreeNodeEx("Point Light", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            auto &light = lightManager->GetLightWithoutCheckByEntity<vke_render::PointLight>(selectedEntity);
+            auto &light = lightManager->GetLightWithoutCheckByEntity<synmer::render::PointLight>(selectedEntity);
             bool changed = DrawCommonLightProperties(light);
             changed |= DrawRadius(light.positionWithRadius.w);
             bool castShadow = light.CastShadow();
@@ -90,17 +90,17 @@ namespace vke_editor
 
             if (changed)
             {
-                lightManager->MarkDirty<vke_render::PointLight>();
+                lightManager->MarkDirty<synmer::render::PointLight>();
                 if (light.CastShadow())
                     lightManager->UpdatePointShadow(selectedEntity);
             }
             ImGui::TreePop();
         }
 
-        if (lightManager->HasLight<vke_render::SpotLight>(selectedEntity) &&
+        if (lightManager->HasLight<synmer::render::SpotLight>(selectedEntity) &&
             ImGui::TreeNodeEx("Spot Light", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            auto &light = lightManager->GetLightWithoutCheckByEntity<vke_render::SpotLight>(selectedEntity);
+            auto &light = lightManager->GetLightWithoutCheckByEntity<synmer::render::SpotLight>(selectedEntity);
             bool changed = DrawCommonLightProperties(light);
             changed |= DrawRadius(light.positionWithRadius.w);
             changed |= DrawSpotCone(light);
@@ -117,7 +117,7 @@ namespace vke_editor
 
             if (changed)
             {
-                lightManager->MarkDirty<vke_render::SpotLight>();
+                lightManager->MarkDirty<synmer::render::SpotLight>();
                 if (light.CastShadow())
                     lightManager->UpdateSpotShadow(selectedEntity);
             }

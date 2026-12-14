@@ -5,12 +5,12 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
-namespace vkEngine.Tools.EntityScriptMetadataExporter;
+namespace Synmer.Tools.EntityScriptMetadataExporter;
 
 internal static class Program
 {
-    private const string EntityScriptFullName = "vkEngine.EngineCore.EntityScript";
-    private const string ExportAttributeFullName = "vkEngine.EngineCore.ExportAttribute";
+    private const string EntityScriptFullName = "Synmer.EngineCore.EntityScript";
+    private const string ExportAttributeFullName = "Synmer.EngineCore.ExportAttribute";
 
     private static readonly JsonSerializerOptions jsonOptions = new()
     {
@@ -276,10 +276,10 @@ internal static class Program
         scalarType = typeof(float);
         componentCount = type.FullName switch
         {
-            "vkEngine.EngineCore.NVec2" => 2,
-            "vkEngine.EngineCore.NVec3" => 3,
-            "vkEngine.EngineCore.NVec4" => 4,
-            "vkEngine.EngineCore.NQuat" => 4,
+            "Synmer.EngineCore.NVec2" => 2,
+            "Synmer.EngineCore.NVec3" => 3,
+            "Synmer.EngineCore.NVec4" => 4,
+            "Synmer.EngineCore.NQuat" => 4,
             _ => 0
         };
         return componentCount != 0;

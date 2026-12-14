@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace vke_common
+namespace synmer::common
 {
     using LogID = uint64_t;
 
@@ -132,11 +132,11 @@ namespace vke_common
         void appendEntry(const spdlog::details::log_msg &message);
     };
 
-#define VKE_LOG_TRACE(...) vke_common::Logger::Trace(__VA_ARGS__);
-#define VKE_LOG_DEBUG(...) vke_common::Logger::Debug(__VA_ARGS__);
-#define VKE_LOG_INFO(...) vke_common::Logger::Info(__VA_ARGS__);
-#define VKE_LOG_WARN(...) vke_common::Logger::Warn(__VA_ARGS__);
-#define VKE_LOG_ERROR(...) vke_common::Logger::Error(__VA_ARGS__);
+#define SYNMER_LOG_TRACE(...) synmer::common::Logger::Trace(__VA_ARGS__);
+#define SYNMER_LOG_DEBUG(...) synmer::common::Logger::Debug(__VA_ARGS__);
+#define SYNMER_LOG_INFO(...) synmer::common::Logger::Info(__VA_ARGS__);
+#define SYNMER_LOG_WARN(...) synmer::common::Logger::Warn(__VA_ARGS__);
+#define SYNMER_LOG_ERROR(...) synmer::common::Logger::Error(__VA_ARGS__);
 }
 
 #endif

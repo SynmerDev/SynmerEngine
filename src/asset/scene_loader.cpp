@@ -1,7 +1,7 @@
 #include <scene.hpp>
 #include <algorithm>
 
-namespace vke_common
+namespace synmer::common
 {
     Result<SceneData> AssetManager::LoadSceneFile(const std::filesystem::path &path)
     {
@@ -116,7 +116,7 @@ namespace vke_common
         // Parsed data has already passed ingestion checks.
         // Build separately so errors leave the caller's data and stage unchanged.
         SceneData result = data.Clone();
-        std::vector<std::pair<vke_ds::id32_t, entt::entity>> references;
+        std::vector<std::pair<synmer::ds::id32_t, entt::entity>> references;
         for (const auto &[id, entity] : result.idToEntity)
             if (result.registry.all_of<PrefabReference>(entity))
                 references.emplace_back(id, entity);
@@ -130,7 +130,7 @@ namespace vke_common
             reference.scene.Resolve(*loaded);
             const SceneData &source = *reference.scene.Get();
             std::unordered_map<entt::entity, entt::entity> mapping{{source.prefabRoot, targetRoot}};
-            std::vector<vke_ds::id32_t> ids;
+            std::vector<synmer::ds::id32_t> ids;
             for (const auto &[sourceID, entity] : source.idToEntity)
                 ids.push_back(sourceID);
             std::sort(ids.begin(), ids.end());
@@ -288,9 +288,9 @@ namespace vke_common
             return result;
         if (auto result = instance->resolveSceneAssets(data); !result)
             return result;
-        for (auto entity : data.registry.view<vke_component::SocketAttachmentData>())
+        for (auto entity : data.registry.view<synmer::component::SocketAttachmentData>())
         {
-            const auto &attachment = data.registry.get<vke_component::SocketAttachmentData>(entity);
+            const auto &attachment = data.registry.get<synmer::component::SocketAttachmentData>(entity);
             const auto parent = data.parents.find(entity);
             if (auto result = attachment.Validate(data.registry, parent == data.parents.end() ? entt::entity{entt::null} : parent->second); !result)
                 return result;

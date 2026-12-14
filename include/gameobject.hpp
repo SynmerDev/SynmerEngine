@@ -3,7 +3,7 @@
 
 #include <string>
 
-namespace vke_common
+namespace synmer::common
 {
     class GameObject
     {

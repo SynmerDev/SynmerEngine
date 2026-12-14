@@ -5,7 +5,7 @@
 #include <optional>
 #include <vector>
 
-namespace vke_ui
+namespace synmer::ui
 {
     struct TextLine
     {

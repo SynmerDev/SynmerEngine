@@ -4,7 +4,7 @@
 #include <common.hpp>
 #include <cstdint>
 
-namespace vke_common
+namespace synmer::common
 {
     enum class EngineState : int32_t
     {

@@ -1,7 +1,7 @@
 #include <render/taa.hpp>
 #include <asset/asset_manager.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     TAAPass::TAAPass(RenderContext *ctx, VkDescriptorSet *sets, HDRColorManager *hdr,
                      const TAAConfig &config)
@@ -19,12 +19,12 @@ namespace vke_render
     }
 
     void TAAPass::Init(int subpassID, FrameGraph &frameGraph,
-                       std::map<std::string, vke_ds::id32_t> &blackboard,
+                       std::map<std::string, synmer::ds::id32_t> &blackboard,
                        ResourceNodeIDMap &currentResourceNodeID)
     {
         RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
-        auto shaderResult = vke_common::AssetManager::LoadVertFragShaderUnique(vke_common::BUILTIN_VFSHADER_TAA_ID);
-        VKE_FATAL_IF(!shaderResult, "{}", shaderResult.error())
+        auto shaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_TAA_ID);
+        SYNMER_FATAL_IF(!shaderResult, "{}", shaderResult.error())
         shader = std::move(*shaderResult);
         for (uint32_t frame = 0; frame < MAX_FRAMES_IN_FLIGHT; ++frame)
             descriptorSets[frame] = shader->CreateDescriptorSet(1);
@@ -89,7 +89,7 @@ namespace vke_render
     }
 
     void TAAPass::constructFrameGraph(FrameGraph &frameGraph,
-                                      std::map<std::string, vke_ds::id32_t> &blackboard,
+                                      std::map<std::string, synmer::ds::id32_t> &blackboard,
                                       ResourceNodeIDMap &currentResourceNodeID)
     {
         inputImageIndex = hdrColorManager->GetLatestImageIndex();

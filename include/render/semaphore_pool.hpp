@@ -4,7 +4,7 @@
 #include <render/environment.hpp>
 #include <algorithm>
 
-namespace vke_render
+namespace synmer::render
 {
     class SemaphorePool
     {
@@ -81,8 +81,8 @@ namespace vke_render
                 uint32_t prevSize = semaphores.size();
                 semaphores.resize(cnt + allocatedCnt);
                 for (int i = prevSize; i < semaphores.size(); i++)
-                    VKE_VK_CHECK(vkCreateSemaphore(globalLogicalDevice, &semaphoreCreateInfo, nullptr, &semaphores[i].semaphore),
-                                 "Cannot create timeline semaphore")
+                    SYNMER_VK_CHECK(vkCreateSemaphore(globalLogicalDevice, &semaphoreCreateInfo, nullptr, &semaphores[i].semaphore),
+                                    "Cannot create timeline semaphore")
             }
         }
 

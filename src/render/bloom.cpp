@@ -1,14 +1,14 @@
 #include <render/bloom.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     void BloomPass::constructFrameGraph(FrameGraph &frameGraph,
-                                        std::map<std::string, vke_ds::id32_t> &blackboard,
+                                        std::map<std::string, synmer::ds::id32_t> &blackboard,
                                         ResourceNodeIDMap &currentResourceNodeID)
     {
         inputHDRColorImageIndex = hdrColorManager->GetLatestImageIndex();
         outputHDRColorImageIndex = hdrColorManager->GetAlternateImageIndex();
-        vke_ds::id32_t bloomOutColorResourceNodeID = frameGraph.AllocResourceNode(
+        synmer::ds::id32_t bloomOutColorResourceNodeID = frameGraph.AllocResourceNode(
             "bloomOutHDRColor", hdrColorManager->GetResourceID(outputHDRColorImageIndex));
 
         bloomTaskNodeID = frameGraph.AllocTaskNode("bloom", RENDER_TASK,

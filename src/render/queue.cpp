@@ -1,7 +1,7 @@
 #include <render/queue.hpp>
 #include <logger.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
 
     void CPUCommandQueue::Submit(uint32_t submitCount, const VkSubmitInfo2 *pSubmits, VkFence fence)
@@ -29,14 +29,14 @@ namespace vke_render
                     signalInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SIGNAL_INFO;
                     signalInfo.semaphore = signalSemInfo.semaphore;
                     signalInfo.value = signalSemInfo.value;
-                    VKE_LOG_DEBUG("submitCnt {} CPU SIGNAL {} {}", (*submitCnt), (void *)(signalSemInfo.semaphore), signalSemInfo.value)
-                    VKE_VK_CHECK(vkSignalSemaphore(device, &signalInfo),
-                                 "Cannot signal CPU queue timeline semaphore")
+                    SYNMER_LOG_DEBUG("submitCnt {} CPU SIGNAL {} {}", (*submitCnt), (void *)(signalSemInfo.semaphore), signalSemInfo.value)
+                    SYNMER_VK_CHECK(vkSignalSemaphore(device, &signalInfo),
+                                    "Cannot signal CPU queue timeline semaphore")
                 }
 
                 if (fence != nullptr && --(*submitCnt) == 0)
                 {
-                    VKE_LOG_DEBUG("SET CPU FENCE OK {}", (void *)fence)
+                    SYNMER_LOG_DEBUG("SET CPU FENCE OK {}", (void *)fence)
                     ((std::atomic<bool> *)fence)->store(true);
                     ((std::atomic<bool> *)fence)->notify_one();
                 }
@@ -100,13 +100,13 @@ namespace vke_render
             const VkResult result = vkWaitSemaphores(device, &semWaitInfo, CPU_QUEUE_WAIT_TIMEOUT);
             if (result != VK_TIMEOUT)
             {
-                VKE_VK_CHECK(result, "Cannot wait for CPU queue timeline semaphores")
+                SYNMER_VK_CHECK(result, "Cannot wait for CPU queue timeline semaphores")
                 lock.lock();
                 for (auto &[semaphore, infoQueue] : waitInfoMap)
                 {
                     uint64_t currentVal;
-                    VKE_VK_CHECK(vkGetSemaphoreCounterValue(device, semaphore, &currentVal),
-                                 "Cannot query CPU queue timeline semaphore")
+                    SYNMER_VK_CHECK(vkGetSemaphoreCounterValue(device, semaphore, &currentVal),
+                                    "Cannot query CPU queue timeline semaphore")
                     auto ub = infoQueue.upper_bound(currentVal);
                     for (auto it = infoQueue.begin(); it != ub; ++it)
                         if (--(*(it->counter)) == 0)

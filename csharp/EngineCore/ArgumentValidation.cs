@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     internal static class ArgumentValidation
     {

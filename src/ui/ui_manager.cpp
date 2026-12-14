@@ -3,7 +3,7 @@
 #include <scene.hpp>
 #include <script.hpp>
 
-namespace vke_ui
+namespace synmer::ui
 {
     UIManager *UIManager::instance = nullptr;
 
@@ -24,8 +24,8 @@ namespace vke_ui
     UIComponent *UIManager::resolve(Target target)
     {
         if (!target.handle || !registry.valid(target.entity) ||
-            vke_common::SceneManager::GetInstance()->IsPendingDestroy(target.entity)) return nullptr;
-        auto *canvas = registry.try_get<vke_component::Canvas>(target.entity);
+            synmer::common::SceneManager::GetInstance()->IsPendingDestroy(target.entity)) return nullptr;
+        auto *canvas = registry.try_get<synmer::component::Canvas>(target.entity);
         return canvas ? canvas->Get(target.handle) : nullptr;
     }
 
@@ -43,7 +43,7 @@ namespace vke_ui
         for (auto it = canvases.rbegin(); it != canvases.rend(); ++it)
         {
             const auto [entity, canvas] = *it;
-            if (vke_common::SceneManager::GetInstance()->IsPendingDestroy(entity)) continue;
+            if (synmer::common::SceneManager::GetInstance()->IsPendingDestroy(entity)) continue;
             const auto &children = canvas->GetChildren();
             for (auto child = children.rbegin(); child != children.rend(); ++child)
                 if (auto *node = hitSubtree(**child, point)) return {entity, node->handle};
@@ -65,7 +65,7 @@ namespace vke_ui
         case PointerEvent::Cancel: node->setPointerState(node->IsHovered(), false); break;
         default: break;
         }
-        vke_common::ScriptManager::GetUIFunctions().dispatchPointerEvent(
+        synmer::common::ScriptManager::GetUIFunctions().dispatchPointerEvent(
             entt::to_integral(target.entity), target.handle, static_cast<int32_t>(event), point.x, point.y);
         // Handlers may destroy/reparent nodes or change layout. Retain only handles across callbacks.
         Update(viewportSize);
@@ -124,7 +124,7 @@ namespace vke_ui
 
     UIPointerInput UIManager::BuildUIPointerInput(GLFWwindow *window, const glm::vec2 &viewportSize)
     {
-        using vke_common::InputManager;
+        using synmer::common::InputManager;
         UIPointerInput input;
         int width, height;
         glfwGetWindowSize(window, &width, &height);

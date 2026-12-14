@@ -5,15 +5,15 @@
 #include <editor/physics_shape_editor.hpp>
 #include <script.hpp>
 
-namespace vke_editor
+namespace synmer::editor
 {
     // Edit-mode mutation on the main thread. Failure preserves the existing body.
-    inline vke_common::Result<void> RebuildRigidBodyMotionType(
-        vke_component::RigidBody &body, JPH::EMotionType motionType)
+    inline synmer::common::Result<void> RebuildRigidBodyMotionType(
+        synmer::component::RigidBody &body, JPH::EMotionType motionType)
     {
         auto settings = body.GetSettings();
         if (motionType != JPH::EMotionType::Static &&
-            !vke_physics::IsMovingBodyShape(*settings.GetShape()))
+            !synmer::physics::IsMovingBodyShape(*settings.GetShape()))
             return std::unexpected("Select a shape that supports moving bodies before changing motion type");
 
         if (!settings.mAllowDynamicOrKinematic)
@@ -27,7 +27,7 @@ namespace vke_editor
         }
         settings.mMotionType = motionType;
         settings.mAllowDynamicOrKinematic = false;
-        auto &bodyInterface = vke_physics::PhysicsManager::GetBodyInterface();
+        auto &bodyInterface = synmer::physics::PhysicsManager::GetBodyInterface();
         auto *replacement = bodyInterface.CreateBody(settings);
         if (replacement == nullptr)
             return std::unexpected("Could not allocate the replacement rigid body");
@@ -38,8 +38,8 @@ namespace vke_editor
         bodyInterface.AddBody(body.bodyID, JPH::EActivation::Activate);
         body.SetGravityFactor(settings.mGravityFactor);
         body.SetMotionQuality(settings.mMotionQuality);
-        vke_physics::PhysicsManager::RefreshBodyJoints(static_cast<entt::entity>(settings.mUserData));
-        vke_common::ScriptManager::GetPhysicsFunctions().rebindRigidBody(
+        synmer::physics::PhysicsManager::RefreshBodyJoints(static_cast<entt::entity>(settings.mUserData));
+        synmer::common::ScriptManager::GetPhysicsFunctions().rebindRigidBody(
             oldBodyID.GetIndexAndSequenceNumber(), body.bodyID.GetIndexAndSequenceNumber());
         return {};
     }

@@ -4,7 +4,7 @@
 #include <glm/mat4x4.hpp>
 #include <ozz/base/maths/simd_math.h>
 
-namespace vke_math
+namespace synmer::math
 {
     inline glm::vec3 ToGlm(const ozz::math::Float3 &v)
     {

@@ -7,7 +7,7 @@
 #include <glm/vec3.hpp>
 #include <render/math_json.hpp>
 
-namespace vke_component
+namespace synmer::component
 {
     struct NavMeshRegionData
     {
@@ -17,13 +17,13 @@ namespace vke_component
         glm::vec3 center{0.0f};
         glm::vec3 halfExtent{16.0f};
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             return Object(json).Require({"center", "halfExtent"}).Unsigneds({"navMeshId"}, UINT32_MAX).Booleans({"collectSubtreeOnly", "updatable"}).Vectors({"center", "halfExtent"}, 3).Result();
         }
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             for (int i = 0; i < 3; ++i)
                 if (!std::isfinite(center[i]) || !std::isfinite(halfExtent[i]) || halfExtent[i] < 0)
@@ -41,7 +41,7 @@ namespace vke_component
 
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::NavMeshRegion.jsonName},
+            return {{"type", synmer::common::component_info::NavMeshRegion.jsonName},
                     {"navMeshId", navMeshId},
                     {"collectSubtreeOnly", collectSubtreeOnly},
                     {"updatable", updatable},

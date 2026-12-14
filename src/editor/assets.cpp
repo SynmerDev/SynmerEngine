@@ -5,13 +5,13 @@
 #include <algorithm>
 #include <cstring>
 
-namespace vke_editor
+namespace synmer::editor
 {
-    std::shared_ptr<vke_physics::PhyscisShape> Editor::drawPhysicsShapeAssetPicker(
-        const std::shared_ptr<vke_physics::PhyscisShape> &current)
+    std::shared_ptr<synmer::physics::PhyscisShape> Editor::drawPhysicsShapeAssetPicker(
+        const std::shared_ptr<synmer::physics::PhyscisShape> &current)
     {
-        using namespace vke_common;
-        std::shared_ptr<vke_physics::PhyscisShape> selected;
+        using namespace synmer::common;
+        std::shared_ptr<synmer::physics::PhyscisShape> selected;
         const auto handle = current ? current->handle : 0;
         auto found = AssetManager::GetPhysicsShapeAssetReadOnly(handle);
         std::string name = std::to_string(handle) + "  " + (found && *found ? (*found)->name : "<missing>");
@@ -24,16 +24,16 @@ namespace vke_editor
                 {
                     auto loaded = AssetManager::LoadPhysicsShape(asset.id);
                     if (loaded) selected = std::move(*loaded);
-                    else VKE_LOG_ERROR("Cannot load physics shape: {}", loaded.error())
+                    else SYNMER_LOG_ERROR("Cannot load physics shape: {}", loaded.error())
                 } });
             if (!listed)
-                VKE_LOG_ERROR("Cannot list physics shapes: {}", listed.error())
+                SYNMER_LOG_ERROR("Cannot list physics shapes: {}", listed.error())
             ImGui::EndCombo();
         }
         static JPH::ShapeRefC draft;
         if (ImGui::Button("Create shape asset"))
         {
-            draft = CreateEditorShape(vke_physics::PHYSICS_SHAPE_BOX);
+            draft = CreateEditorShape(synmer::physics::PHYSICS_SHAPE_BOX);
             ImGui::OpenPopup("Create shape asset");
         }
         if (ImGui::BeginPopup("Create shape asset"))
@@ -44,10 +44,10 @@ namespace vke_editor
             {
                 PhysicsShapeAsset asset;
                 asset.name = "Shape";
-                vke_physics::PhyscisShape(draft).FillData(asset.shape);
-                auto valid = vke_physics::PhyscisShapeData::ValidateJSON(asset.shape.ToJSON());
+                synmer::physics::PhyscisShape(draft).FillData(asset.shape);
+                auto valid = synmer::physics::PhyscisShapeData::ValidateJSON(asset.shape.ToJSON());
                 if (!valid)
-                    VKE_LOG_ERROR("Invalid physics shape: {}", valid.error())
+                    SYNMER_LOG_ERROR("Invalid physics shape: {}", valid.error())
                 else
                 {
                     auto *db = AssetManager::GetAssetDB();
@@ -55,7 +55,7 @@ namespace vke_editor
                     if (auto saved = db->SyncAll(); !saved)
                     {
                         db->RemovePhysicsShapeAsset(id);
-                        VKE_LOG_ERROR("Cannot save physics shape: {}", saved.error())
+                        SYNMER_LOG_ERROR("Cannot save physics shape: {}", saved.error())
                     }
                     else
                     {
@@ -64,7 +64,7 @@ namespace vke_editor
                         if (loaded)
                             selected = std::move(*loaded);
                         else
-                            VKE_LOG_ERROR("Cannot load physics shape: {}", loaded.error())
+                            SYNMER_LOG_ERROR("Cannot load physics shape: {}", loaded.error())
                         ImGui::CloseCurrentPopup();
                     }
                 }
@@ -86,71 +86,71 @@ namespace vke_editor
         }
     }
 
-    static const char *AssetTypeName(vke_common::AssetType type)
+    static const char *AssetTypeName(synmer::common::AssetType type)
     {
-        return vke_common::AssetTypeToName[static_cast<int>(type)].c_str();
+        return synmer::common::AssetTypeToName[static_cast<int>(type)].c_str();
     }
 
-    static const char *RenderModeName(vke_render::MaterialRenderMode mode)
+    static const char *RenderModeName(synmer::render::MaterialRenderMode mode)
     {
         switch (mode)
         {
-        case vke_render::MaterialRenderMode::CUTOFF_MODE:
+        case synmer::render::MaterialRenderMode::CUTOFF_MODE:
             return "Cutoff";
-        case vke_render::MaterialRenderMode::BLEND_MODE:
+        case synmer::render::MaterialRenderMode::BLEND_MODE:
             return "Blend";
         default:
             return "Opaque";
         }
     }
 
-    static const char *BlendModeName(vke_render::MaterialBlendMode mode)
+    static const char *BlendModeName(synmer::render::MaterialBlendMode mode)
     {
         switch (mode)
         {
-        case vke_render::MaterialBlendMode::PREMULTIPLIED_ALPHA:
+        case synmer::render::MaterialBlendMode::PREMULTIPLIED_ALPHA:
             return "Premultiplied Alpha";
-        case vke_render::MaterialBlendMode::ADDITIVE:
+        case synmer::render::MaterialBlendMode::ADDITIVE:
             return "Additive";
         default:
             return "Alpha";
         }
     }
 
-    static std::string TextureDisplayName(vke_common::AssetHandle handle)
+    static std::string TextureDisplayName(synmer::common::AssetHandle handle)
     {
-        const vke_common::TextureAsset *texture = ShowAssetReadResult(vke_common::AssetManager::GetTextureAssetReadOnly(handle));
+        const synmer::common::TextureAsset *texture = ShowAssetReadResult(synmer::common::AssetManager::GetTextureAssetReadOnly(handle));
         if (texture == nullptr)
             return std::to_string(handle) + "  <missing>";
         return std::to_string(handle) + "  " + texture->name;
     }
 
-    static bool GetAssetInfo(vke_common::AssetType type, vke_common::AssetHandle handle, AssetTreeEntry &entry)
+    static bool GetAssetInfo(synmer::common::AssetType type, synmer::common::AssetHandle handle, AssetTreeEntry &entry)
     {
         switch (type)
         {
-#define VKE_GET_ASSET_INFO(numericId, typeId, tp, label, cache, suffix, table, loader, field)       \
-    case vke_common::typeId:                                                                        \
-        if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::Get##tp##ReadOnly(handle))) \
-        {                                                                                           \
-            entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};               \
-            return true;                                                                            \
-        }                                                                                           \
+#define SYNMER_GET_ASSET_INFO(numericId, typeId, tp, label, cache, suffix, table, loader, field)        \
+    case synmer::common::typeId:                                                                        \
+        if (auto *asset = ShowAssetReadResult(synmer::common::AssetManager::Get##tp##ReadOnly(handle))) \
+        {                                                                                               \
+            entry = {type, handle, asset->name, synmer::common::PathToUTF8(asset->path)};               \
+            return true;                                                                                \
+        }                                                                                               \
         break;
-            VKE_ASSET_TYPES(VKE_GET_ASSET_INFO)
-#undef VKE_GET_ASSET_INFO
+            SYNMER_ASSET_TYPES(SYNMER_GET_ASSET_INFO)
+#undef SYNMER_GET_ASSET_INFO
         default:
             break;
         }
         return false;
     }
 
-    std::shared_ptr<vke_render::Texture2D> Editor::loadTexturePreview(vke_common::AssetHandle textureAsset)
+    std::shared_ptr<synmer::render::Texture2D> Editor::loadTexturePreview(synmer::common::AssetHandle textureAsset)
     {
         auto error = texturePreviewErrors.find(textureAsset);
         if (error == texturePreviewErrors.end())
         {
-            auto loaded = vke_common::AssetManager::LoadTexture2D(textureAsset);
+            auto loaded = synmer::common::AssetManager::LoadTexture2D(textureAsset);
             if (loaded)
                 return std::move(*loaded);
             error = texturePreviewErrors.emplace(textureAsset, loaded.error()).first;
@@ -162,7 +162,7 @@ namespace vke_editor
         return nullptr;
     }
 
-    VkDescriptorSet Editor::getTexturePreviewDescriptorSet(const vke_render::Texture2D &texture)
+    VkDescriptorSet Editor::getTexturePreviewDescriptorSet(const synmer::render::Texture2D &texture)
     {
         const auto descriptorIt = texturePreviewDescriptorSets.find(texture.handle);
         if (descriptorIt != texturePreviewDescriptorSets.end())
@@ -176,7 +176,7 @@ namespace vke_editor
         return descriptorSet;
     }
 
-    void Editor::drawTexturePreview(vke_common::AssetHandle textureAsset, float maxSize)
+    void Editor::drawTexturePreview(synmer::common::AssetHandle textureAsset, float maxSize)
     {
         auto texture = loadTexturePreview(textureAsset);
         if (!texture)
@@ -199,7 +199,7 @@ namespace vke_editor
     void Editor::showAssets()
     {
         ImGui::Begin("Assets");
-        vke_common::AssetManager *assetManager = vke_common::AssetManager::GetInstance();
+        synmer::common::AssetManager *assetManager = synmer::common::AssetManager::GetInstance();
         const bool byType = assetBrowserMode == AssetBrowserMode::ByType;
         if (ImGui::Button(byType ? "Directory View" : "Type View"))
             assetBrowserMode = byType ? AssetBrowserMode::ByDirectory : AssetBrowserMode::ByType;
@@ -215,51 +215,51 @@ namespace vke_editor
         ImGui::End();
     }
 
-    void Editor::showAssetsByType(vke_common::AssetManager *assetManager)
+    void Editor::showAssetsByType(synmer::common::AssetManager *assetManager)
     {
-        const auto showAssetGroup = [this](const char *label, vke_common::AssetType type, auto &&iterate)
+        const auto showAssetGroup = [this](const char *label, synmer::common::AssetType type, auto &&iterate)
         {
             if (!ImGui::TreeNode(label))
                 return;
 
             auto result = iterate([&](auto &asset)
                                   {
-                AssetTreeEntry entry{type, asset.id, asset.name, vke_common::PathToUTF8(asset.path)};
+                AssetTreeEntry entry{type, asset.id, asset.name, synmer::common::PathToUTF8(asset.path)};
                 drawAssetEntry(entry); });
 
             ShowAssetIterationResult(result);
             ImGui::TreePop();
         };
 
-        showAssetGroup("Textures", vke_common::ASSET_TEXTURE, [](auto &&op)
-                       { return vke_common::AssetManager::IterateTextureAsset(op); });
-        showAssetGroup("Materials", vke_common::ASSET_MATERIAL, [](auto &&op)
-                       { return vke_common::AssetManager::IterateMaterialAsset(op); });
-        showAssetGroup("VF Shaders", vke_common::ASSET_VF_SHADER, [](auto &&op)
-                       { return vke_common::AssetManager::IterateVFShaderAsset(op); });
-        showAssetGroup("Compute Shaders", vke_common::ASSET_COMPUTE_SHADER, [](auto &&op)
-                       { return vke_common::AssetManager::IterateComputeShaderAsset(op); });
-        showAssetGroup("Meshes", vke_common::ASSET_MESH, [](auto &&op)
-                       { return vke_common::AssetManager::IterateMeshAsset(op); });
-        showAssetGroup("Skeletons", vke_common::ASSET_SKELETON, [](auto &&op)
-                       { return vke_common::AssetManager::IterateSkeletonAsset(op); });
-        showAssetGroup("Scenes", vke_common::ASSET_SCENE, [](auto &&op)
-                       { return vke_common::AssetManager::IterateSceneAsset(op); });
-        showAssetGroup("Fonts", vke_common::ASSET_FONT, [](auto &&op)
-                       { return vke_common::AssetManager::IterateFontAsset(op); });
-        showAssetGroup("Animations", vke_common::ASSET_ANIMATION, [](auto &&op)
-                       { return vke_common::AssetManager::IterateAnimationAsset(op); });
-        showAssetGroup("Audio Clips", vke_common::ASSET_AUDIO_CLIP, [](auto &&op)
-                       { return vke_common::AssetManager::IterateAudioClipAsset(op); });
-        showAssetGroup("Nav Agent Configs", vke_common::ASSET_NAV_AGENT, [](auto &&op)
-                       { return vke_common::AssetManager::IterateNavAgentConfigAsset(op); });
-        showAssetGroup("Physics Shapes", vke_common::ASSET_PHYSICS_SHAPE, [](auto &&op)
-                       { return vke_common::AssetManager::IteratePhysicsShapeAsset(op); });
-        showAssetGroup("Nav Meshes", vke_common::ASSET_NAV_MESH_TILES, [](auto &&op)
-                       { return vke_common::AssetManager::IterateNavMeshTilesAsset(op); });
+        showAssetGroup("Textures", synmer::common::ASSET_TEXTURE, [](auto &&op)
+                       { return synmer::common::AssetManager::IterateTextureAsset(op); });
+        showAssetGroup("Materials", synmer::common::ASSET_MATERIAL, [](auto &&op)
+                       { return synmer::common::AssetManager::IterateMaterialAsset(op); });
+        showAssetGroup("VF Shaders", synmer::common::ASSET_VF_SHADER, [](auto &&op)
+                       { return synmer::common::AssetManager::IterateVFShaderAsset(op); });
+        showAssetGroup("Compute Shaders", synmer::common::ASSET_COMPUTE_SHADER, [](auto &&op)
+                       { return synmer::common::AssetManager::IterateComputeShaderAsset(op); });
+        showAssetGroup("Meshes", synmer::common::ASSET_MESH, [](auto &&op)
+                       { return synmer::common::AssetManager::IterateMeshAsset(op); });
+        showAssetGroup("Skeletons", synmer::common::ASSET_SKELETON, [](auto &&op)
+                       { return synmer::common::AssetManager::IterateSkeletonAsset(op); });
+        showAssetGroup("Scenes", synmer::common::ASSET_SCENE, [](auto &&op)
+                       { return synmer::common::AssetManager::IterateSceneAsset(op); });
+        showAssetGroup("Fonts", synmer::common::ASSET_FONT, [](auto &&op)
+                       { return synmer::common::AssetManager::IterateFontAsset(op); });
+        showAssetGroup("Animations", synmer::common::ASSET_ANIMATION, [](auto &&op)
+                       { return synmer::common::AssetManager::IterateAnimationAsset(op); });
+        showAssetGroup("Audio Clips", synmer::common::ASSET_AUDIO_CLIP, [](auto &&op)
+                       { return synmer::common::AssetManager::IterateAudioClipAsset(op); });
+        showAssetGroup("Nav Agent Configs", synmer::common::ASSET_NAV_AGENT, [](auto &&op)
+                       { return synmer::common::AssetManager::IterateNavAgentConfigAsset(op); });
+        showAssetGroup("Physics Shapes", synmer::common::ASSET_PHYSICS_SHAPE, [](auto &&op)
+                       { return synmer::common::AssetManager::IteratePhysicsShapeAsset(op); });
+        showAssetGroup("Nav Meshes", synmer::common::ASSET_NAV_MESH_TILES, [](auto &&op)
+                       { return synmer::common::AssetManager::IterateNavMeshTilesAsset(op); });
     }
 
-    void Editor::showAssetsByDirectory(vke_common::AssetManager *assetManager)
+    void Editor::showAssetsByDirectory(synmer::common::AssetManager *assetManager)
     {
         if (assetDirectoryTree.name.empty())
             if (auto result = rebuildAssetDirectoryTree(assetManager); !result)
@@ -311,7 +311,7 @@ namespace vke_editor
         ImGui::PopID();
     }
 
-    void Editor::selectAsset(vke_common::AssetType assetType, vke_common::AssetHandle asset)
+    void Editor::selectAsset(synmer::common::AssetType assetType, synmer::common::AssetHandle asset)
     {
         AssetTreeEntry entry;
         if (!GetAssetInfo(assetType, asset, entry))
@@ -324,7 +324,7 @@ namespace vke_editor
 
     void Editor::clearSelectedAsset()
     {
-        selectedAssetType = vke_common::ASSET_CNT_FLAG;
+        selectedAssetType = synmer::common::ASSET_CNT_FLAG;
         selectedAsset = 0;
     }
 
@@ -337,16 +337,16 @@ namespace vke_editor
         }
         texturePreviewDescriptorSets.clear();
         texturePreviewErrors.clear();
-        if (selectedAssetType == vke_common::ASSET_TEXTURE)
+        if (selectedAssetType == synmer::common::ASSET_TEXTURE)
         {
-            selectedAssetType = vke_common::ASSET_CNT_FLAG;
+            selectedAssetType = synmer::common::ASSET_CNT_FLAG;
             selectedAsset = 0;
         }
     }
 
     void Editor::showSelectedTextureInspector()
     {
-        const vke_common::TextureAsset *asset = ShowAssetReadResult(vke_common::AssetManager::GetTextureAssetReadOnly(selectedAsset));
+        const synmer::common::TextureAsset *asset = ShowAssetReadResult(synmer::common::AssetManager::GetTextureAssetReadOnly(selectedAsset));
         if (asset == nullptr)
         {
             clearSelectedAsset();
@@ -366,7 +366,7 @@ namespace vke_editor
 
         ImGui::Text("Texture: %s", asset->name.c_str());
         ImGui::Text("ID: %llu", static_cast<unsigned long long>(asset->id));
-        ImGui::Text("Path: %s", vke_common::PathToUTF8(asset->path).c_str());
+        ImGui::Text("Path: %s", synmer::common::PathToUTF8(asset->path).c_str());
         ImGui::Text("Size: %u x %u", texture->width, texture->height);
         ImGui::Separator();
 
@@ -380,7 +380,7 @@ namespace vke_editor
 
     void Editor::showSelectedMaterialInspector()
     {
-        vke_common::MaterialAsset *asset = ShowAssetReadResult(vke_common::AssetManager::GetMaterialAsset(selectedAsset));
+        synmer::common::MaterialAsset *asset = ShowAssetReadResult(synmer::common::AssetManager::GetMaterialAsset(selectedAsset));
         if (asset == nullptr)
         {
             clearSelectedAsset();
@@ -390,7 +390,7 @@ namespace vke_editor
 
         ImGui::Text("Material: %s", asset->name.c_str());
         ImGui::Text("ID: %llu", static_cast<unsigned long long>(asset->id));
-        ImGui::Text("Path: %s", vke_common::PathToUTF8(asset->path).c_str());
+        ImGui::Text("Path: %s", synmer::common::PathToUTF8(asset->path).c_str());
         ImGui::Text("Shader: %llu", static_cast<unsigned long long>(asset->shader));
         ImGui::Text("Render Mode: %s", RenderModeName(asset->renderMode));
         ImGui::Text("Blend Mode: %s", BlendModeName(asset->blendMode));
@@ -401,7 +401,7 @@ namespace vke_editor
                 ImGui::TextDisabled("No textures");
             for (size_t i = 0; i < asset->textures.size(); ++i)
             {
-                const vke_common::AssetHandle textureHandle = asset->textures[i];
+                const synmer::common::AssetHandle textureHandle = asset->textures[i];
                 ImGui::PushID(static_cast<int>(i));
                 ImGui::Text("%zu: %s", i, TextureDisplayName(textureHandle).c_str());
                 drawTexturePreview(textureHandle, 128.0f);
@@ -418,7 +418,7 @@ namespace vke_editor
             {
                 for (size_t i = 0; i < asset->textureBindingInfos->size(); ++i)
                 {
-                    const vke_render::TextureBindingInfo &info = (*asset->textureBindingInfos)[i];
+                    const synmer::render::TextureBindingInfo &info = (*asset->textureBindingInfos)[i];
                     ImGui::Text(
                         "%zu: binding=%u offset=%u count=%u",
                         i,
@@ -438,7 +438,7 @@ namespace vke_editor
             {
                 for (size_t i = 0; i < asset->pushConstantInfos->size(); ++i)
                 {
-                    const vke_render::PushConstantInfo &info = (*asset->pushConstantInfos)[i];
+                    const synmer::render::PushConstantInfo &info = (*asset->pushConstantInfos)[i];
                     ImGui::PushID(static_cast<int>(i));
                     const std::string label = "Constant " + std::to_string(i);
                     if (ImGui::TreeNode(label.c_str()))
@@ -502,24 +502,24 @@ namespace vke_editor
 
         switch (entry.type)
         {
-        case vke_common::ASSET_VF_SHADER:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetVFShaderAssetReadOnly(entry.id)))
-                ImGui::Text("Fragment Path: %s", vke_common::PathToUTF8(asset->fragPath).c_str());
+        case synmer::common::ASSET_VF_SHADER:
+            if (auto *asset = ShowAssetReadResult(synmer::common::AssetManager::GetVFShaderAssetReadOnly(entry.id)))
+                ImGui::Text("Fragment Path: %s", synmer::common::PathToUTF8(asset->fragPath).c_str());
             break;
-        case vke_common::ASSET_FONT:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetFontAssetReadOnly(entry.id)))
+        case synmer::common::ASSET_FONT:
+            if (auto *asset = ShowAssetReadResult(synmer::common::AssetManager::GetFontAssetReadOnly(entry.id)))
             {
                 ImGui::Text("Pixel Size: %u", asset->pixelSize);
                 ImGui::Text("First Codepoint: %u", asset->firstCodepoint);
                 ImGui::Text("Character Count: %u", asset->characterCount);
             }
             break;
-        case vke_common::ASSET_NAV_AGENT:
+        case synmer::common::ASSET_NAV_AGENT:
         {
-            auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetNavAgentConfigAsset(entry.id));
+            auto *asset = ShowAssetReadResult(synmer::common::AssetManager::GetNavAgentConfigAsset(entry.id));
             if (asset == nullptr)
                 break;
-            vke_navmesh::NavAgentConfig config = asset->config;
+            synmer::navmesh::NavAgentConfig config = asset->config;
             bool changed = false;
             bool editFinished = false;
             changed |= ImGui::DragFloat("Radius", &config.radius, 0.05f, 0.01f, 10.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
@@ -535,23 +535,23 @@ namespace vke_editor
                 if (auto valid = config.Validate(); valid)
                     asset->SetConfig(config);
                 else
-                    VKE_LOG_ERROR("Invalid nav agent config: {}", valid.error());
+                    SYNMER_LOG_ERROR("Invalid nav agent config: {}", valid.error());
             }
             if (editFinished)
             {
-                vke_common::AssetDBBase *database = vke_common::AssetManager::GetAssetDB();
+                synmer::common::AssetDBBase *database = synmer::common::AssetManager::GetAssetDB();
                 database->MarkDirtyNavAgentConfigAsset(entry.id);
                 if (auto saved = database->SyncAll(); !saved)
-                    VKE_LOG_ERROR("Cannot save nav agent config: {}", saved.error());
+                    SYNMER_LOG_ERROR("Cannot save nav agent config: {}", saved.error());
             }
             break;
         }
-        case vke_common::ASSET_NAV_MESH_TILES:
+        case synmer::common::ASSET_NAV_MESH_TILES:
         {
-            const auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetNavMeshTilesAssetReadOnly(entry.id));
+            const auto *asset = ShowAssetReadResult(synmer::common::AssetManager::GetNavMeshTilesAssetReadOnly(entry.id));
             if (asset == nullptr)
                 break;
-            const vke_navmesh::NavMeshBuildSettings &settings = asset->settings;
+            const synmer::navmesh::NavMeshBuildSettings &settings = asset->settings;
             ImGui::Text("NavMesh ID: %u", asset->navMeshId);
             ImGui::Text("Agent Config: %llu", static_cast<unsigned long long>(asset->agentConfig));
             ImGui::Text("Bounds Min: %.2f %.2f %.2f", settings.boundsMin.x, settings.boundsMin.y, settings.boundsMin.z);
@@ -565,7 +565,7 @@ namespace vke_editor
                 auto error = navMeshErrors.find(entry.id);
                 if (error == navMeshErrors.end())
                 {
-                    if (auto navMesh = vke_common::AssetManager::LoadNavMeshTiles(entry.id); navMesh)
+                    if (auto navMesh = synmer::common::AssetManager::LoadNavMeshTiles(entry.id); navMesh)
                         ImGui::Text("Tiles: %zu", (*navMesh)->tiles.size());
                     else
                         error = navMeshErrors.emplace(entry.id, navMesh.error()).first;

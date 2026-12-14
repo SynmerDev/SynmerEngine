@@ -1,6 +1,6 @@
 #include <render/ssao.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     SSAOPass::~SSAOPass()
     {
@@ -8,14 +8,14 @@ namespace vke_render
     }
 
     void SSAOPass::constructFrameGraph(FrameGraph &frameGraph,
-                                       std::map<std::string, vke_ds::id32_t> &blackboard,
+                                       std::map<std::string, synmer::ds::id32_t> &blackboard,
                                        ResourceNodeIDMap &currentResourceNodeID)
     {
         ssaoRawResourceID = frameGraph.AddTransientImageResource("ssaoRaw", imageCreateInfo, VK_IMAGE_ASPECT_COLOR_BIT);
         ssaoResourceID = frameGraph.AddTransientImageResource("ssao", imageCreateInfo, VK_IMAGE_ASPECT_COLOR_BIT);
         blackboard["ssao"] = ssaoResourceID;
-        vke_ds::id32_t ssaoRawOutResourceNodeID = frameGraph.AllocResourceNode("ssaoRawOut", ssaoRawResourceID);
-        vke_ds::id32_t ssaoBlurOutResourceNodeID = frameGraph.AllocResourceNode("ssaoBlurOut", ssaoResourceID);
+        synmer::ds::id32_t ssaoRawOutResourceNodeID = frameGraph.AllocResourceNode("ssaoRawOut", ssaoRawResourceID);
+        synmer::ds::id32_t ssaoBlurOutResourceNodeID = frameGraph.AllocResourceNode("ssaoBlurOut", ssaoResourceID);
 
         ssaoTaskNodeID = frameGraph.AllocTaskNode("ssao", RENDER_TASK,
                                                   std::bind(&SSAOPass::Render, this,

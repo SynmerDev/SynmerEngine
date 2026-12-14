@@ -1,6 +1,6 @@
 #include <render/descriptor.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     void InitDescriptorSetLayoutBinding(VkDescriptorSetLayoutBinding &dst,
                                         uint32_t binding,

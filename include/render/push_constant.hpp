@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-namespace vke_render
+namespace synmer::render
 {
     constexpr uint32_t GBUFFER_PREVIOUS_MODEL_INDEX_OFFSET = 64;
     constexpr uint32_t GBUFFER_MATERIAL_CONSTANT_OFFSET = 80;

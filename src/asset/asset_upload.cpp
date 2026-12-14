@@ -2,7 +2,7 @@
 #include <render/buffer.hpp>
 #include <span>
 
-namespace vke_common
+namespace synmer::common
 {
     namespace
     {
@@ -13,7 +13,7 @@ namespace vke_common
             VkSemaphoreCreateInfo info{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
             info.pNext = &type;
             VkSemaphore semaphore;
-            VKE_VK_CHECK(vkCreateSemaphore(vke_render::globalLogicalDevice, &info, nullptr, &semaphore), "Cannot create asset upload timeline")
+            SYNMER_VK_CHECK(vkCreateSemaphore(synmer::render::globalLogicalDevice, &info, nullptr, &semaphore), "Cannot create asset upload timeline")
             return semaphore;
         }
 
@@ -23,11 +23,11 @@ namespace vke_common
             info.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
             info.queueFamilyIndex = family;
             VkCommandPool pool;
-            VKE_VK_CHECK(vkCreateCommandPool(vke_render::globalLogicalDevice, &info, nullptr, &pool), "Cannot create asset command pool")
+            SYNMER_VK_CHECK(vkCreateCommandPool(synmer::render::globalLogicalDevice, &info, nullptr, &pool), "Cannot create asset command pool")
             return pool;
         }
 
-        void submitUpload(vke_render::CommandQueue &queue, std::span<const VkCommandBuffer> commands,
+        void submitUpload(synmer::render::CommandQueue &queue, std::span<const VkCommandBuffer> commands,
                           uint64_t value, VkSemaphore signalSemaphore, VkSemaphore waitSemaphore = VK_NULL_HANDLE)
         {
             VkSemaphoreSubmitInfo signal{VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO};
@@ -59,14 +59,14 @@ namespace vke_common
     AssetUploadTimeline::AssetUploadTimeline()
     {
         graphicsComplete = createTimeline();
-        if (vke_render::RenderEnvironment::HasQueue(vke_render::TRANSFER_QUEUE))
+        if (synmer::render::RenderEnvironment::HasQueue(synmer::render::TRANSFER_QUEUE))
             transferComplete = createTimeline();
     }
 
     AssetUploadTimeline::~AssetUploadTimeline()
     {
-        vkDestroySemaphore(vke_render::globalLogicalDevice, transferComplete, nullptr);
-        vkDestroySemaphore(vke_render::globalLogicalDevice, graphicsComplete, nullptr);
+        vkDestroySemaphore(synmer::render::globalLogicalDevice, transferComplete, nullptr);
+        vkDestroySemaphore(synmer::render::globalLogicalDevice, graphicsComplete, nullptr);
     }
 
     void AssetUploadTimeline::Wait(uint64_t value) const
@@ -75,13 +75,13 @@ namespace vke_common
         info.semaphoreCount = 1;
         info.pSemaphores = &graphicsComplete;
         info.pValues = &value;
-        VKE_VK_CHECK(vkWaitSemaphores(vke_render::globalLogicalDevice, &info, UINT64_MAX), "Cannot wait for asset upload")
+        SYNMER_VK_CHECK(vkWaitSemaphores(synmer::render::globalLogicalDevice, &info, UINT64_MAX), "Cannot wait for asset upload")
     }
 
     uint64_t AssetUploadTimeline::GetCompletedValue() const
     {
         uint64_t value;
-        VKE_VK_CHECK(vkGetSemaphoreCounterValue(vke_render::globalLogicalDevice, graphicsComplete, &value), "Cannot query asset upload timeline")
+        SYNMER_VK_CHECK(vkGetSemaphoreCounterValue(synmer::render::globalLogicalDevice, graphicsComplete, &value), "Cannot query asset upload timeline")
         return value;
     }
 
@@ -89,10 +89,10 @@ namespace vke_common
     {
         std::lock_guard lock(submitMutex);
         const uint64_t value = ++submitted;
-        auto *graphicsQueue = vke_render::RenderEnvironment::GetGraphicsQueue();
+        auto *graphicsQueue = synmer::render::RenderEnvironment::GetGraphicsQueue();
         if (transferComplete)
         {
-            auto *transferQueue = vke_render::RenderEnvironment::GetQueue(vke_render::TRANSFER_QUEUE);
+            auto *transferQueue = synmer::render::RenderEnvironment::GetQueue(synmer::render::TRANSFER_QUEUE);
             submitUpload(*transferQueue, {&transfer, 1}, value, transferComplete);
             submitUpload(*graphicsQueue, {&graphics, 1}, value, graphicsComplete, transferComplete);
         }
@@ -108,8 +108,8 @@ namespace vke_common
 
     void AssetUploadContext::createCommandPools()
     {
-        graphicsFamily = vke_render::RenderEnvironment::GetQueueFamilyIndex(vke_render::GRAPHICS_QUEUE);
-        transferFamily = vke_render::RenderEnvironment::GetQueueFamilyIndex(vke_render::TRANSFER_QUEUE);
+        graphicsFamily = synmer::render::RenderEnvironment::GetQueueFamilyIndex(synmer::render::GRAPHICS_QUEUE);
+        transferFamily = synmer::render::RenderEnvironment::GetQueueFamilyIndex(synmer::render::TRANSFER_QUEUE);
         transferPool = createUploadPool(transferFamily);
         graphicsPool = transferFamily == graphicsFamily ? transferPool : createUploadPool(graphicsFamily);
         for (auto &slot : slots)
@@ -118,9 +118,9 @@ namespace vke_common
             info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
             info.commandBufferCount = 1;
             info.commandPool = transferPool;
-            VKE_VK_CHECK(vkAllocateCommandBuffers(vke_render::globalLogicalDevice, &info, &slot.transfer), "Cannot allocate asset transfer commands")
+            SYNMER_VK_CHECK(vkAllocateCommandBuffers(synmer::render::globalLogicalDevice, &info, &slot.transfer), "Cannot allocate asset transfer commands")
             info.commandPool = graphicsPool;
-            VKE_VK_CHECK(vkAllocateCommandBuffers(vke_render::globalLogicalDevice, &info, &slot.graphics), "Cannot allocate asset graphics commands")
+            SYNMER_VK_CHECK(vkAllocateCommandBuffers(synmer::render::globalLogicalDevice, &info, &slot.graphics), "Cannot allocate asset graphics commands")
         }
     }
 
@@ -128,8 +128,8 @@ namespace vke_common
     {
         Drain();
         if (graphicsPool != transferPool)
-            vkDestroyCommandPool(vke_render::globalLogicalDevice, graphicsPool, nullptr);
-        vkDestroyCommandPool(vke_render::globalLogicalDevice, transferPool, nullptr);
+            vkDestroyCommandPool(synmer::render::globalLogicalDevice, graphicsPool, nullptr);
+        vkDestroyCommandPool(synmer::render::globalLogicalDevice, transferPool, nullptr);
     }
 
     void AssetUploadContext::Drain()
@@ -166,10 +166,10 @@ namespace vke_common
         }
         for (auto command : {slot.transfer, slot.graphics})
         {
-            VKE_VK_CHECK(vkResetCommandBuffer(command, 0), "Cannot reset asset commands")
+            SYNMER_VK_CHECK(vkResetCommandBuffer(command, 0), "Cannot reset asset commands")
             VkCommandBufferBeginInfo info{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
             info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-            VKE_VK_CHECK(vkBeginCommandBuffer(command, &info), "Cannot begin asset commands")
+            SYNMER_VK_CHECK(vkBeginCommandBuffer(command, &info), "Cannot begin asset commands")
         }
         VkMemoryBarrier barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER};
         barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
@@ -182,10 +182,10 @@ namespace vke_common
     {
         if (stagedBytes == 0)
             beginCommands();
-        auto buffer = std::make_unique<vke_render::HostCoherentBuffer>(size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+        auto buffer = std::make_unique<synmer::render::HostCoherentBuffer>(size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
         buffer->ToBuffer(0, data, size);
-        VKE_VK_CHECK(vmaFlushAllocation(vke_render::RenderEnvironment::GetInstance()->vmaAllocator,
-                                        buffer->vmaAllocation, 0, size),
+        SYNMER_VK_CHECK(vmaFlushAllocation(synmer::render::RenderEnvironment::GetInstance()->vmaAllocator,
+                                           buffer->vmaAllocation, 0, size),
                      "Cannot flush asset staging buffer")
         const auto handle = buffer->buffer;
         slots[slotIndex].staging.push_back(std::move(buffer));
@@ -205,9 +205,9 @@ namespace vke_common
     {
         const auto source = stage(data, size);
         auto &slot = slots[slotIndex];
-        vke_render::VulkanResourceManager::MakeLayoutTransition(slot.transfer, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
-                                                                VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, image,
-                                                                VK_IMAGE_ASPECT_COLOR_BIT, mipLevels, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+        synmer::render::VulkanResourceManager::MakeLayoutTransition(slot.transfer, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
+                                                                    VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, image,
+                                                                    VK_IMAGE_ASPECT_COLOR_BIT, mipLevels, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
         vkCmdCopyBufferToImage(slot.transfer, source, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                static_cast<uint32_t>(regions.size()), regions.data());
         if (transferFamily != graphicsFamily)
@@ -234,8 +234,8 @@ namespace vke_common
         if (stagedBytes == 0)
             return 0;
         auto &slot = slots[slotIndex];
-        VKE_VK_CHECK(vkEndCommandBuffer(slot.transfer), "Cannot end asset transfer commands")
-        VKE_VK_CHECK(vkEndCommandBuffer(slot.graphics), "Cannot end asset graphics commands")
+        SYNMER_VK_CHECK(vkEndCommandBuffer(slot.transfer), "Cannot end asset transfer commands")
+        SYNMER_VK_CHECK(vkEndCommandBuffer(slot.graphics), "Cannot end asset graphics commands")
         slot.value = timeline.Submit(slot.transfer, slot.graphics);
         stagedBytes = 0;
         return slot.value;

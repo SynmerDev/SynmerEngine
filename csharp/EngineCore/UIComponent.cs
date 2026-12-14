@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     public enum LayoutDirection { None, Horizontal, Vertical }
     public enum SizeMode { Rect, Content }

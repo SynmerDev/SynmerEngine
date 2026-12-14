@@ -2,7 +2,7 @@ using System;
 using System.Buffers.Binary;
 using System.Text;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     /// <summary>Low-level reader used by generated EntityScript deserializers.</summary>
     public ref struct EntityScriptBinaryReader

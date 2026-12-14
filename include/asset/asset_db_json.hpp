@@ -4,7 +4,7 @@
 #include <asset/asset.hpp>
 #include <asset/asset_db.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
 
 #define DBJSON_GET_ASSET_FUNC(tp, cache)                  \
@@ -83,15 +83,15 @@ public:
         virtual Result<void> BulkLoad(const std::filesystem::path &pth) override { return bulkLoad(pth); }
         virtual Result<void> SyncAll() override { return saveAll(path); }
 
-#define VKE_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) DBJSON_ASSET_OP_FUNCS(tp, cache)
-        VKE_ASSET_TYPES(VKE_DECLARE_ASSET)
-#undef VKE_DECLARE_ASSET
+#define SYNMER_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) DBJSON_ASSET_OP_FUNCS(tp, cache)
+        SYNMER_ASSET_TYPES(SYNMER_DECLARE_ASSET)
+#undef SYNMER_DECLARE_ASSET
 
     private:
         AssetHandle ids[ASSET_CNT_FLAG] = {};
-#define VKE_ASSET_CACHE(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::map<AssetHandle, tp> cache;
-        VKE_ASSET_TYPES(VKE_ASSET_CACHE)
-#undef VKE_ASSET_CACHE
+#define SYNMER_ASSET_CACHE(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::map<AssetHandle, tp> cache;
+        SYNMER_ASSET_TYPES(SYNMER_ASSET_CACHE)
+#undef SYNMER_ASSET_CACHE
 
         Result<void> bulkLoad(const std::filesystem::path &pth);
         Result<void> saveAll(const std::filesystem::path &pth);

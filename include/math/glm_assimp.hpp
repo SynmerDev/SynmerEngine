@@ -3,7 +3,7 @@
 #include <assimp/vector3.h>
 #include <glm/vec3.hpp>
 
-namespace vke_math
+namespace synmer::math
 {
     template <typename T>
     glm::vec3 ToGlm(const aiVector3t<T> &v)

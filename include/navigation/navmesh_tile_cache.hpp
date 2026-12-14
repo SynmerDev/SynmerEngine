@@ -7,7 +7,7 @@
 #include <memory>
 #include <map>
 
-namespace vke_navmesh
+namespace synmer::navmesh
 {
     struct NavMeshLayerCompressor final : dtTileCacheCompressor
     {
@@ -34,6 +34,6 @@ namespace vke_navmesh
         NavMeshCacheProcess process;
         std::unique_ptr<dtTileCache, decltype(&dtFreeTileCache)> cache{dtAllocTileCache(), dtFreeTileCache};
 
-        vke_common::Result<void> Init(const NavMeshBuildSettings &settings, float height, float radius, float climb, int maxTiles);
+        synmer::common::Result<void> Init(const NavMeshBuildSettings &settings, float height, float radius, float climb, int maxTiles);
     };
 }

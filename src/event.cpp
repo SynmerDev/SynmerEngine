@@ -1,6 +1,6 @@
 #include <event.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     EventSystem *EventSystem::instance = nullptr;
 }

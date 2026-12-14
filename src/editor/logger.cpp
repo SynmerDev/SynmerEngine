@@ -2,7 +2,7 @@
 #include <logger.hpp>
 #include <ctime>
 
-namespace vke_editor
+namespace synmer::editor
 {
     static ImVec4 LogLevelColor(spdlog::level::level_enum level)
     {
@@ -27,22 +27,22 @@ namespace vke_editor
 
         static ImGuiTextFilter filter;
         static bool autoScroll = true;
-        static vke_common::LogID lastSeenLogID = 0;
+        static synmer::common::LogID lastSeenLogID = 0;
 
         if (ImGui::Button("Clear"))
-            vke_common::Logger::ClearEntries();
+            synmer::common::Logger::ClearEntries();
         ImGui::SameLine();
         filter.Draw("Filter", 240.0f);
         ImGui::SameLine();
         ImGui::Checkbox("Auto-scroll", &autoScroll);
         ImGui::Separator();
 
-        const vke_common::LogID latestLogID = vke_common::Logger::GetLatestEntryID();
+        const synmer::common::LogID latestLogID = synmer::common::Logger::GetLatestEntryID();
         const bool hasNewEntries = latestLogID > lastSeenLogID;
 
         ImGui::BeginChild("LogEntries", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None,
                           ImGuiWindowFlags_HorizontalScrollbar);
-        vke_common::Logger::IterateEntries(0, latestLogID, [&](const vke_common::LogEntry &entry)
+        synmer::common::Logger::IterateEntries(0, latestLogID, [&](const synmer::common::LogEntry &entry)
         {
             if (!filter.PassFilter(entry.message.c_str()))
                 return;

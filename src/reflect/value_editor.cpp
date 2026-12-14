@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace vke_common
+namespace synmer::common
 {
     namespace
     {

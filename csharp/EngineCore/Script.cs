@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Linq;
 
-namespace vkEngine.EngineCore
+namespace Synmer.EngineCore
 {
     public enum ComponentType
     {

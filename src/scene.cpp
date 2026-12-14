@@ -12,7 +12,7 @@
 #undef far
 #endif
 
-namespace vke_common
+namespace synmer::common
 {
     SceneManager *SceneManager::instance = nullptr;
 
@@ -55,15 +55,15 @@ namespace vke_common
     {
         if (!IsRunning())
             return;
-        vke_navmesh::NavMeshManager::GetInstance()->UpdateAgents(registry, deltaTime);
-        for (auto entity : registry.view<vke_component::SkeletonAnimator>())
-            registry.get<vke_component::SkeletonAnimator>(entity).FixedUpdate(deltaTime);
+        synmer::navmesh::NavMeshManager::GetInstance()->UpdateAgents(registry, deltaTime);
+        for (auto entity : registry.view<synmer::component::SkeletonAnimator>())
+            registry.get<synmer::component::SkeletonAnimator>(entity).FixedUpdate(deltaTime);
         ScriptManager::FixedUpdate(deltaTime);
         if (!IsRunning())
             return;
         forEachNativeType([&]<typename Component>()
                           {
-            if constexpr (!std::is_same_v<Component, vke_component::SkeletonAnimator> &&
+            if constexpr (!std::is_same_v<Component, synmer::component::SkeletonAnimator> &&
                           requires(Component &c) { c.FixedUpdate(deltaTime); })
                 for (auto entity : registry.view<Component>())
                     registry.get<Component>(entity).FixedUpdate(deltaTime); });
@@ -78,19 +78,19 @@ namespace vke_common
             if constexpr (requires(Component &c) { c.LateUpdate(deltaTime); })
                 for (auto entity : registry.view<Component>())
                     registry.get<Component>(entity).LateUpdate(deltaTime); });
-        for (auto entity : registry.view<vke_component::SkeletonAnimator>())
-            registry.get<vke_component::SkeletonAnimator>(entity).PrepareIK();
+        for (auto entity : registry.view<synmer::component::SkeletonAnimator>())
+            registry.get<synmer::component::SkeletonAnimator>(entity).PrepareIK();
         ScriptManager::LateUpdate();
-        for (auto entity : registry.view<vke_component::SkeletonAnimator>())
+        for (auto entity : registry.view<synmer::component::SkeletonAnimator>())
             if (!IsPendingDestroy(entity))
-                registry.get<vke_component::SkeletonAnimator>(entity).SolveIK();
+                registry.get<synmer::component::SkeletonAnimator>(entity).SolveIK();
         UpdateSocketAttachments();
     }
 
     void SceneManager::UpdateSocketAttachments()
     {
-        using vke_component::SkeletonAnimator;
-        using vke_component::SocketAttachment;
+        using synmer::component::SkeletonAnimator;
+        using synmer::component::SocketAttachment;
         for (auto entity : registry.view<SocketAttachment>())
         {
             auto &attachment = registry.get<SocketAttachment>(entity);
@@ -109,7 +109,7 @@ namespace vke_common
                 attachment.boundSkeleton = animator->skeleton;
                 if (attachment.socketIndex < 0)
                 {
-                    VKE_LOG_ERROR("Attachment socket not found: {}", attachment.data.socketName)
+                    SYNMER_LOG_ERROR("Attachment socket not found: {}", attachment.data.socketName)
                     attachment.clearBinding();
                     continue;
                 }
@@ -164,7 +164,7 @@ namespace vke_common
                 return instantiate(data, request.options);
             }();
             if (!result)
-                VKE_LOG_ERROR("Prefab {} instantiation failed: {}", request.prefab, result.error());
+                SYNMER_LOG_ERROR("Prefab {} instantiation failed: {}", request.prefab, result.error());
         }
         processingInstantiations = false;
     }
@@ -186,14 +186,14 @@ namespace vke_common
         if (!ScriptManager::GetInstance() && std::any_of(scriptView.begin(), scriptView.end(), [&](const auto entity)
                                                          { return !data.registry.get<SceneData::ScriptDataList>(entity).empty(); }))
             return std::unexpected("ScriptManager is not initialized");
-        if (!vke_render::Renderer::GetInstance()->lightManager->CanAdd(vke_render::LightType::DIRECTIONAL_LIGHT,
-                                                                       data.registry.view<const vke_component::DirectionalLightData>().size()))
+        if (!synmer::render::Renderer::GetInstance()->lightManager->CanAdd(synmer::render::LightType::DIRECTIONAL_LIGHT,
+                                                                           data.registry.view<const synmer::component::DirectionalLightData>().size()))
             return std::unexpected("Directional light capacity exceeded");
-        if (!vke_render::Renderer::GetInstance()->lightManager->CanAdd(vke_render::LightType::POINT_LIGHT,
-                                                                       data.registry.view<const vke_component::PointLightData>().size()))
+        if (!synmer::render::Renderer::GetInstance()->lightManager->CanAdd(synmer::render::LightType::POINT_LIGHT,
+                                                                           data.registry.view<const synmer::component::PointLightData>().size()))
             return std::unexpected("Point light capacity exceeded");
-        if (!vke_render::Renderer::GetInstance()->lightManager->CanAdd(vke_render::LightType::SPOT_LIGHT,
-                                                                       data.registry.view<const vke_component::SpotLightData>().size()))
+        if (!synmer::render::Renderer::GetInstance()->lightManager->CanAdd(synmer::render::LightType::SPOT_LIGHT,
+                                                                           data.registry.view<const synmer::component::SpotLightData>().size()))
             return std::unexpected("Spot light capacity exceeded");
         if (options.rootTransform)
             options.rootTransform->localRotation = glm::normalize(options.rootTransform->localRotation);
@@ -249,7 +249,7 @@ namespace vke_common
 
         std::unordered_map<entt::entity, entt::entity> runtimeToData;
         runtimeToData.reserve(entities.size());
-        vke_ds::id32_t nextID = 1;
+        synmer::ds::id32_t nextID = 1;
 
         for (const entt::entity runtimeEntity : entities)
         {
@@ -393,7 +393,7 @@ namespace vke_common
         auto refreshJoint = [&]<typename Joint>()
         {
             for (auto source : data.registry.view<const typename Joint::Data>())
-                vke_physics::PhysicsManager::RefreshJoint(dataToRuntime.at(source), Joint::Type);
+                synmer::physics::PhysicsManager::RefreshJoint(dataToRuntime.at(source), Joint::Type);
         };
         ForEachJointType([&]<typename Joint>()
                          {
@@ -475,24 +475,24 @@ namespace vke_common
     void SceneManager::Reset()
     {
         auto &scene = *instance;
-        VKE_FATAL_IF(scene.processingDestroy || scene.processingInstantiations || scene.shuttingDown,
-                     "Scene reset requires an idle scene manager")
+        SYNMER_FATAL_IF(scene.processingDestroy || scene.processingInstantiations || scene.shuttingDown,
+                        "Scene reset requires an idle scene manager")
         EngineStateManager::SetState(EngineState::Paused);
         scene.shuttingDown = true;
         scene.pendingInstantiations.clear();
         scene.pendingDestroy.clear();
 
         // Drain rendering before dropping registrations or component-owned GPU buffers.
-        vke_render::Renderer::Reset();
-        vke_ui::UIManager::Reset();
+        synmer::render::Renderer::Reset();
+        synmer::ui::UIManager::Reset();
         ScriptManager::Reset();
         // Plain C++ destruction releases owned resources, without lifecycle dispatch.
         // CharacterVirtual must die while its inner body and PhysicsSystem still exist.
         scene.registry.clear();
-        vke_navmesh::NavMeshManager::GetInstance()->Clear();
-        vke_audio::AudioManager::Reset();
-        vke_physics::PhysicsManager::Reset();
-        scene.physicsUpdateListenerID = vke_physics::PhysicsManager::RegisterUpdateListener(
+        synmer::navmesh::NavMeshManager::GetInstance()->Clear();
+        synmer::audio::AudioManager::Reset();
+        synmer::physics::PhysicsManager::Reset();
+        scene.physicsUpdateListenerID = synmer::physics::PhysicsManager::RegisterUpdateListener(
             &scene, std::function<void(void *, void *)>(physicsUpdateCallback));
         scene.shuttingDown = false;
     }
@@ -507,7 +507,7 @@ namespace vke_common
         while (!pendingDestroy.empty())
             ProcessDestroyRequests();
         ScriptManager::Unload();
-        vke_physics::PhysicsManager::RemoveUpdateListener(physicsUpdateListenerID);
+        synmer::physics::PhysicsManager::RemoveUpdateListener(physicsUpdateListenerID);
         physicsUpdateListenerID = 0;
         registry.clear();
         pendingDestroy.clear();
@@ -516,41 +516,41 @@ namespace vke_common
     void SceneManager::physicsUpdateCallback(void *self, void *info)
     {
         SceneManager &scene = *static_cast<SceneManager *>(self);
-        JPH::BodyInterface &interface = vke_physics::PhysicsManager::GetBodyInterface();
-        auto view = scene.registry.view<Transform, vke_component::RigidBody>();
+        JPH::BodyInterface &interface = synmer::physics::PhysicsManager::GetBodyInterface();
+        auto view = scene.registry.view<Transform, synmer::component::RigidBody>();
         for (auto &&[entity, transform, rigidbody] : view.each())
         {
             JPH::RVec3 position;
             JPH::Quat rotation;
             interface.GetPositionAndRotation(rigidbody.bodyID, position, rotation);
-            const auto worldPosition = vke_math::ToGlm(position);
-            const auto worldRotation = vke_math::ToGlm(rotation);
+            const auto worldPosition = synmer::math::ToGlm(position);
+            const auto worldRotation = synmer::math::ToGlm(rotation);
             rigidbody.RecordPhysicsPose(worldPosition, worldRotation);
 
             // Visual consumers are synchronized by the frame's rigid-body presentation pass.
-            scene.transformSystem.SetGlobalPosition(entity, worldPosition, VKE_TRANSFORM_UPDATE_NONE);
-            scene.transformSystem.SetGlobalRotation(entity, worldRotation, VKE_TRANSFORM_UPDATE_NONE);
+            scene.transformSystem.SetGlobalPosition(entity, worldPosition, SYNMER_TRANSFORM_UPDATE_NONE);
+            scene.transformSystem.SetGlobalRotation(entity, worldRotation, SYNMER_TRANSFORM_UPDATE_NONE);
         }
 
-        auto sensorView = scene.registry.view<Transform, vke_component::Sensor>();
+        auto sensorView = scene.registry.view<Transform, synmer::component::Sensor>();
         for (auto &&[entity, transform, sensor] : sensorView.each())
         {
             JPH::RVec3 position;
             JPH::Quat rotation;
             interface.GetPositionAndRotation(sensor.bodyID, position, rotation);
 
-            scene.transformSystem.SetGlobalPosition(entity, vke_math::ToGlm(position));
-            scene.transformSystem.SetGlobalRotation(entity, vke_math::ToGlm(rotation));
+            scene.transformSystem.SetGlobalPosition(entity, synmer::math::ToGlm(position));
+            scene.transformSystem.SetGlobalRotation(entity, synmer::math::ToGlm(rotation));
         }
 
-        auto characterView = scene.registry.view<Transform, vke_component::CharacterController>();
+        auto characterView = scene.registry.view<Transform, synmer::component::CharacterController>();
         for (auto &&[entity, transform, controller] : characterView.each())
         {
             if (controller.character == nullptr)
                 continue;
 
             JPH::RVec3 position = controller.character->GetPosition();
-            scene.transformSystem.SetGlobalPosition(entity, vke_math::ToGlm(position));
+            scene.transformSystem.SetGlobalPosition(entity, synmer::math::ToGlm(position));
         }
     }
 }

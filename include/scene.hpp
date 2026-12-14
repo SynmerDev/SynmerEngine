@@ -17,7 +17,7 @@
 #include <type_traits>
 #include <asset/asset_ref.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     enum class SceneDataStage
     {
@@ -36,11 +36,11 @@ namespace vke_common
 
     struct SceneData
     {
-        using ScriptDataList = std::vector<vke_component::ScriptStateData>;
+        using ScriptDataList = std::vector<synmer::component::ScriptStateData>;
 
-        vke_ds::id32_t maxID = 1;
+        synmer::ds::id32_t maxID = 1;
         entt::registry registry;
-        std::unordered_map<vke_ds::id32_t, entt::entity> idToEntity;
+        std::unordered_map<synmer::ds::id32_t, entt::entity> idToEntity;
         std::unordered_map<entt::entity, entt::entity> parents;
         SceneDataStage stage = SceneDataStage::Parsed;
         entt::entity prefabRoot = entt::null;
@@ -64,7 +64,7 @@ namespace vke_common
         // Full structural check at ingestion; later stages preserve these invariants.
         Result<void> validateParsed() const;
         Result<void> loadComponent(entt::entity entity, const nlohmann::json &component);                                                                 // component.cpp
-        Result<void> componentToJSON(entt::entity entity, nlohmann::json &components, const std::unordered_map<entt::entity, vke_ds::id32_t> &ids) const; // component.cpp
+        Result<void> componentToJSON(entt::entity entity, nlohmann::json &components, const std::unordered_map<entt::entity, synmer::ds::id32_t> &ids) const; // component.cpp
     };
 
     struct InstantiateOptions
@@ -77,7 +77,7 @@ namespace vke_common
     {
     private:
         static SceneManager *instance;
-        vke_ds::id32_t physicsUpdateListenerID;
+        synmer::ds::id32_t physicsUpdateListenerID;
         std::unordered_set<entt::entity> pendingDestroy;
         bool processingDestroy = false;
         bool shuttingDown = false;
@@ -103,7 +103,7 @@ namespace vke_common
 
         static SceneManager *GetInstance()
         {
-            VKE_FATAL_IF(instance == nullptr, "SceneManager not initialized!")
+            SYNMER_FATAL_IF(instance == nullptr, "SceneManager not initialized!")
             return instance;
         }
 
@@ -111,7 +111,7 @@ namespace vke_common
         {
             instance = new SceneManager();
             instance->physicsUpdateListenerID =
-                vke_physics::PhysicsManager::RegisterUpdateListener(
+                synmer::physics::PhysicsManager::RegisterUpdateListener(
                     instance, std::function<void(void *, void *)>(physicsUpdateCallback));
             return instance;
         }
@@ -144,11 +144,11 @@ namespace vke_common
         // Synchronous, main-thread structural changes; do not call while iterating affected pools.
         // Transform is mandatory. Scripts use a separate managed lifecycle and are not supported here.
         Result<void> AddComponent(entt::entity entity, ComponentType componentType);
-#define VKE_DECLARE_ADD(name, id, json, label, canAdd) \
-    Result<void> AddComponent(entt::entity entity, const vke_component::name##Data &data);
-        VKE_SCENE_COMPONENT_TYPES(VKE_DECLARE_ADD)
-        VKE_JOINT_TYPES(VKE_DECLARE_ADD)
-#undef VKE_DECLARE_ADD
+#define SYNMER_DECLARE_ADD(name, id, json, label, canAdd) \
+    Result<void> AddComponent(entt::entity entity, const synmer::component::name##Data &data);
+        SYNMER_SCENE_COMPONENT_TYPES(SYNMER_DECLARE_ADD)
+        SYNMER_JOINT_TYPES(SYNMER_DECLARE_ADD)
+#undef SYNMER_DECLARE_ADD
         Result<void> RemoveComponent(entt::entity entity, ComponentType componentType);
 
         entt::entity CreateEntity(std::string &name, glm::vec3 pos, glm::vec3 scl, glm::quat rot, bool isStatic)

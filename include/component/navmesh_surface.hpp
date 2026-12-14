@@ -3,7 +3,7 @@
 #include <json_validation.hpp>
 #include <navigation/navmesh.hpp>
 
-namespace vke_component
+namespace synmer::component
 {
     struct NavMeshSurfaceData
     {
@@ -14,12 +14,12 @@ namespace vke_component
         NavMeshSurfaceData(const nlohmann::json &json)
             : area(json.value("area", uint8_t(0))), flags(json.value("flags", uint16_t(1))) {}
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             return Object(json).Unsigneds({"area"}, UINT8_MAX).Unsigneds({"flags"}, UINT16_MAX).Result();
         }
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             if (area >= 64)
                 return std::unexpected("navmesh surface area must be in [0, 63]");
@@ -27,7 +27,7 @@ namespace vke_component
         }
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::NavMeshSurface.jsonName}, {"area", area}, {"flags", flags}};
+            return {{"type", synmer::common::component_info::NavMeshSurface.jsonName}, {"area", area}, {"flags", flags}};
         }
     };
 

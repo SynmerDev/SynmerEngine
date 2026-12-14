@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <unordered_set>
 
-namespace vke_common
+namespace synmer::common
 {
     const TypeInfoPtr &TypeInfo::Byte() noexcept
     {

@@ -8,7 +8,7 @@
 #include <asset/asset_manager.hpp>
 #include <functional>
 
-namespace vke_render
+namespace synmer::render
 {
     class ToneMappingPass : public RenderPassBase
     {
@@ -18,12 +18,12 @@ namespace vke_render
 
         void Init(int subpassID,
                   FrameGraph &frameGraph,
-                  std::map<std::string, vke_ds::id32_t> &blackboard,
+                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                   ResourceNodeIDMap &currentResourceNodeID) override
         {
             RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
-            auto toneMappingShaderResult = vke_common::AssetManager::LoadVertFragShaderUnique(vke_common::BUILTIN_VFSHADER_TONE_MAPPING_ID);
-            VKE_FATAL_IF(!toneMappingShaderResult, "{}", toneMappingShaderResult.error())
+            auto toneMappingShaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_TONE_MAPPING_ID);
+            SYNMER_FATAL_IF(!toneMappingShaderResult, "{}", toneMappingShaderResult.error())
             toneMappingShader = std::move(*toneMappingShaderResult);
             constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
             allocateDescriptorSet();
@@ -38,12 +38,12 @@ namespace vke_render
         std::unique_ptr<GraphicsPipeline> renderPipeline;
         std::shared_ptr<ShaderModuleSet> toneMappingShader;
         HDRColorManager *hdrColorManager;
-        vke_ds::id32_t toneMappingTaskNodeID;
+        synmer::ds::id32_t toneMappingTaskNodeID;
         uint32_t inputHDRColorImageIndex;
         ToneMappingConfig constants;
 
         void constructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void allocateDescriptorSet();
         void createGraphicsPipeline();

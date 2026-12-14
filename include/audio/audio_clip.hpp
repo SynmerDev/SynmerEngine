@@ -6,7 +6,7 @@
 #include <miniaudio/miniaudio.h>
 #include <common.hpp>
 
-namespace vke_audio
+namespace synmer::audio
 {
     class AudioClip
     {
@@ -20,7 +20,7 @@ namespace vke_audio
         };
 
     public:
-        vke_common::AssetHandle handle = 0;
+        synmer::common::AssetHandle handle = 0;
 
         std::unique_ptr<float[], PCMDeleter> samples;
         uint64_t frameCount = 0;
@@ -28,7 +28,7 @@ namespace vke_audio
         uint32_t sampleRate = 0;
 
         AudioClip() = default;
-        explicit AudioClip(vke_common::AssetHandle h) : handle(h) {}
+        explicit AudioClip(synmer::common::AssetHandle h) : handle(h) {}
 
         uint64_t FrameCount() const { return frameCount; }
     };

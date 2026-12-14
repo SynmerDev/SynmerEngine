@@ -4,7 +4,7 @@
 #include <optional>
 #include <vector>
 
-namespace vke_ds
+namespace synmer::ds
 {
     using id32_t = uint32_t;
     using id64_t = uint64_t;

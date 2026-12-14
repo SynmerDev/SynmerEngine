@@ -7,7 +7,7 @@
 #include <common.hpp>
 #include <ds/id_allocator.hpp>
 
-namespace vke_common
+namespace synmer::common
 {
     enum GlobalEventType
     {
@@ -23,7 +23,7 @@ namespace vke_common
     {
     private:
         using innerCallback_t = std::function<void(MT *)>;
-        using callbackTable_t = std::map<vke_ds::id32_t, innerCallback_t>;
+        using callbackTable_t = std::map<synmer::ds::id32_t, innerCallback_t>;
 
     public:
         using callback_t = std::function<void(void *, MT *)>;
@@ -40,23 +40,23 @@ namespace vke_common
             return *this;
         }
 
-        vke_ds::id32_t AddEventListener(void *listener, callback_t &callback)
+        synmer::ds::id32_t AddEventListener(void *listener, callback_t &callback)
         {
             // TODO check type
-            vke_ds::id32_t ret = idAllocator.Alloc();
+            synmer::ds::id32_t ret = idAllocator.Alloc();
             callbackTable[ret] = std::bind(callback, listener, std::placeholders::_1);
             return ret;
         }
 
-        vke_ds::id32_t AddEventListener(void *listener, callback_t &&callback)
+        synmer::ds::id32_t AddEventListener(void *listener, callback_t &&callback)
         {
             // TODO check type
-            vke_ds::id32_t ret = idAllocator.Alloc();
+            synmer::ds::id32_t ret = idAllocator.Alloc();
             callbackTable[ret] = std::bind(std::move(callback), listener, std::placeholders::_1);
             return ret;
         }
 
-        void RemoveEventListener(vke_ds::id32_t id)
+        void RemoveEventListener(synmer::ds::id32_t id)
         {
             callbackTable.erase(id);
         }
@@ -65,7 +65,7 @@ namespace vke_common
         void Reset()
         {
             callbackTable.clear();
-            idAllocator = vke_ds::NaiveIDAllocator<vke_ds::id32_t>(0);
+            idAllocator = synmer::ds::NaiveIDAllocator<synmer::ds::id32_t>(0);
         }
 
         void DispatchEvent(MT *info)
@@ -76,7 +76,7 @@ namespace vke_common
 
     private:
         callbackTable_t callbackTable;
-        vke_ds::NaiveIDAllocator<vke_ds::id32_t> idAllocator;
+        synmer::ds::NaiveIDAllocator<synmer::ds::id32_t> idAllocator;
     };
 
     class EventSystem
@@ -93,7 +93,7 @@ namespace vke_common
     public:
         static EventSystem *GetInstance()
         {
-            VKE_FATAL_IF(instance == nullptr, "EventSystem not initialized!")
+            SYNMER_FATAL_IF(instance == nullptr, "EventSystem not initialized!")
             return instance;
         }
 
@@ -109,19 +109,19 @@ namespace vke_common
             delete instance;
         }
 
-        static vke_ds::id32_t AddEventListener(GlobalEventType type, void *listener, EventCallback &callback)
+        static synmer::ds::id32_t AddEventListener(GlobalEventType type, void *listener, EventCallback &callback)
         {
             // TODO check type
             return instance->eventHubs[type].AddEventListener(listener, callback);
         }
 
-        static vke_ds::id32_t AddEventListener(GlobalEventType type, void *listener, EventCallback &&callback)
+        static synmer::ds::id32_t AddEventListener(GlobalEventType type, void *listener, EventCallback &&callback)
         {
             // TODO check type
             return instance->eventHubs[type].AddEventListener(listener, std::move(callback));
         }
 
-        static void RemoveEventListener(GlobalEventType type, vke_ds::id32_t id)
+        static void RemoveEventListener(GlobalEventType type, synmer::ds::id32_t id)
         {
             instance->eventHubs[type].RemoveEventListener(id);
         }

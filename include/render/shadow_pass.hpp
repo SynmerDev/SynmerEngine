@@ -5,7 +5,7 @@
 #include <render/subpass.hpp>
 #include <render/shadow_manager.hpp>
 
-namespace vke_render
+namespace synmer::render
 {
     class ShadowPass : public RenderPassBase
     {
@@ -20,16 +20,16 @@ namespace vke_render
         {
             unitMaterialMap.clear();
             renderInfoMap.clear();
-            unitAllocator = vke_ds::NaiveIDAllocator<vke_ds::id64_t>(1);
+            unitAllocator = synmer::ds::NaiveIDAllocator<synmer::ds::id64_t>(1);
         }
 
         void Init(int subpassID,
                   FrameGraph &frameGraph,
-                  std::map<std::string, vke_ds::id32_t> &blackboard,
+                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                   ResourceNodeIDMap &currentResourceNodeID) override;
 
-        vke_ds::id64_t AddUnit(RenderUnit *unit, bool isSkin = false);
-        void RemoveUnit(vke_ds::id64_t id);
+        synmer::ds::id64_t AddUnit(RenderUnit *unit, bool isSkin = false);
+        void RemoveUnit(synmer::ds::id64_t id);
 
         void UpdateLods(const CameraInfo &camera)
         {
@@ -46,12 +46,12 @@ namespace vke_render
         std::shared_ptr<Material> shadowMaterial;
         std::shared_ptr<Material> shadowSkinMaterial;
         std::map<Material *, std::unique_ptr<RenderInfo>> renderInfoMap;
-        std::map<vke_ds::id64_t, Material *> unitMaterialMap;
-        vke_ds::id32_t shadowTaskNodeID;
-        vke_ds::NaiveIDAllocator<vke_ds::id64_t> unitAllocator;
+        std::map<synmer::ds::id64_t, Material *> unitMaterialMap;
+        synmer::ds::id32_t shadowTaskNodeID;
+        synmer::ds::NaiveIDAllocator<synmer::ds::id64_t> unitAllocator;
 
         void constructFrameGraph(FrameGraph &frameGraph,
-                                 std::map<std::string, vke_ds::id32_t> &blackboard,
+                                 std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void createGraphicsPipeline(RenderInfo &renderInfo, bool isSkin);
         void registerMaterial(std::shared_ptr<Material> &material, bool isSkin);

@@ -5,25 +5,25 @@
 #include <entt/entity/entity.hpp>
 #include <vector>
 
-namespace vke_common
+namespace synmer::common
 {
     class SceneManager;
 }
 
-namespace vke_render
+namespace synmer::render
 {
     class LightManager;
 }
 
-namespace vke_editor
+namespace synmer::editor
 {
-    void appendFrustumLines(const vke_render::CameraInfo &camera, std::vector<glm::vec3> &lines);
-    void extractDecalLines(const vke_common::SceneManager &scene, entt::entity entity, std::vector<glm::vec3> &lines);
-    void extractLightLines(const vke_common::SceneManager &scene, const vke_render::LightManager &lights,
+    void appendFrustumLines(const synmer::render::CameraInfo &camera, std::vector<glm::vec3> &lines);
+    void extractDecalLines(const synmer::common::SceneManager &scene, entt::entity entity, std::vector<glm::vec3> &lines);
+    void extractLightLines(const synmer::common::SceneManager &scene, const synmer::render::LightManager &lights,
                            entt::entity entity, std::vector<glm::vec3> &lines);
-    void extractNavMeshLinkLines(const vke_common::SceneManager &scene, entt::entity entity,
+    void extractNavMeshLinkLines(const synmer::common::SceneManager &scene, entt::entity entity,
                                  std::vector<glm::vec3> &lines);
-    void extractCollisionLines(const vke_common::SceneManager &scene, entt::entity entity,
+    void extractCollisionLines(const synmer::common::SceneManager &scene, entt::entity entity,
                                std::vector<glm::vec3> &outVertices);
 }
 

@@ -16,7 +16,7 @@
 #undef far
 #endif
 
-namespace vke_component
+namespace synmer::component
 {
     struct CameraData
     {
@@ -27,13 +27,13 @@ namespace vke_component
         float nearPlane = 0.1f;
         float farPlane = 1000.0f;
 
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static synmer::common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             return Object(json).Require({"fov", "width", "height", "near", "far"}).Numbers({"fov", "width", "height", "near", "far"}).Result();
         }
 
-        vke_common::Result<void> Validate() const
+        synmer::common::Result<void> Validate() const
         {
             if (!std::isfinite(width) || width <= 0 || !std::isfinite(height) || height <= 0 ||
                 !std::isfinite(aspect) || aspect <= 0 || !std::isfinite(nearPlane) || nearPlane <= 0 ||
@@ -51,7 +51,7 @@ namespace vke_component
               nearPlane(json["near"]), farPlane(json["far"]) {}
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::Camera.jsonName},
+            return {{"type", synmer::common::component_info::Camera.jsonName},
                     {"fov", glm::degrees(fovRadians)},
                     {"width", width},
                     {"height", height},
@@ -63,10 +63,10 @@ namespace vke_component
     class Camera // TODO only CameraInfo in renderer
     {
     public:
-        vke_ds::id32_t id;
+        synmer::ds::id32_t id;
         float width;
         float height;
-        vke_render::CameraInfo cameraInfo;
+        synmer::render::CameraInfo cameraInfo;
 
         Camera(const Camera &) = delete;
         Camera &operator=(const Camera &) = delete;
@@ -93,7 +93,7 @@ namespace vke_component
         }
 
         Camera(entt::registry &registry, entt::entity entity,
-               const vke_common::Transform &transform, const CameraData &componentData)
+               const synmer::common::Transform &transform, const CameraData &componentData)
             : id(0),
               cameraInfo(componentData.nearPlane, componentData.farPlane,
                          componentData.fovRadians, componentData.aspect),
@@ -104,14 +104,14 @@ namespace vke_component
             cameraInfo.projection[1][1] *= -1;
             cameraInfo.invProjection = glm::inverse(cameraInfo.projection);
 
-            vke_render::Renderer *renderer = vke_render::Renderer::GetInstance();
+            synmer::render::Renderer *renderer = synmer::render::Renderer::GetInstance();
             // Resolve the component at dispatch time: packed storage can relocate it.
             resizeListenerID = renderer->resizeEventHub.AddEventListener(
                 nullptr, [&registry, entity](void *, glm::vec2 *size)
                 {
                     if (auto *camera = registry.try_get<Camera>(entity))
                         camera->UpdateProjection(size->x, size->y); });
-            id = vke_render::Renderer::RegisterCamera(
+            id = synmer::render::Renderer::RegisterCamera(
                 [&registry, entity]()
                 {
                     if (auto *camera = registry.try_get<Camera>(entity))
@@ -119,7 +119,7 @@ namespace vke_component
                 [&registry, entity]()
                 {
                     auto info = registry.get<Camera>(entity).cameraInfo;
-                    updateView(info, registry.get<vke_common::Transform>(entity));
+                    updateView(info, registry.get<synmer::common::Transform>(entity));
                     return info;
                 });
         }
@@ -140,17 +140,17 @@ namespace vke_component
         {
             if (id == 0)
                 return;
-            vke_render::Renderer::RemoveCamera(id);
-            vke_render::Renderer *renderer = vke_render::Renderer::GetInstance();
+            synmer::render::Renderer::RemoveCamera(id);
+            synmer::render::Renderer *renderer = synmer::render::Renderer::GetInstance();
             renderer->resizeEventHub.RemoveEventListener(resizeListenerID);
             id = 0;
             resizeListenerID = 0;
         }
 
-        void OnTransformed(vke_common::Transform &transform)
+        void OnTransformed(synmer::common::Transform &transform)
         {
             updateView(cameraInfo, transform);
-            if (vke_render::Renderer::GetInstance()->currentCamera == id)
+            if (synmer::render::Renderer::GetInstance()->currentCamera == id)
                 updateCameraInfo();
         }
 
@@ -162,14 +162,14 @@ namespace vke_component
             cameraInfo.projection = glm::perspective(cameraInfo.fov, cameraInfo.aspect, cameraInfo.near, cameraInfo.far);
             cameraInfo.projection[1][1] *= -1;
             cameraInfo.invProjection = glm::inverse(cameraInfo.projection);
-            if (vke_render::Renderer::GetInstance()->currentCamera == id)
+            if (synmer::render::Renderer::GetInstance()->currentCamera == id)
                 updateCameraInfo();
         }
 
     private:
-        vke_ds::id32_t resizeListenerID;
+        synmer::ds::id32_t resizeListenerID;
 
-        static void updateView(vke_render::CameraInfo &info, const vke_common::Transform &transform)
+        static void updateView(synmer::render::CameraInfo &info, const synmer::common::Transform &transform)
         {
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
@@ -182,7 +182,7 @@ namespace vke_component
 
         void updateCameraInfo()
         {
-            vke_render::Renderer::UpdateCameraInfo(cameraInfo);
+            synmer::render::Renderer::UpdateCameraInfo(cameraInfo);
         }
     };
 }

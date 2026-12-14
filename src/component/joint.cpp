@@ -5,12 +5,12 @@
 #include <scene.hpp>
 #include <algorithm>
 
-namespace vke_component
+namespace synmer::component
 {
     namespace
     {
         using JSON = nlohmann::json;
-        using vke_common::Result;
+        using synmer::common::Result;
         bool ValidRotationLimits(JPH::Vec3 minimum, JPH::Vec3 maximum, JPH::ESwingType swingType);
 
         auto ReadFields(const JSON &json)
@@ -62,7 +62,7 @@ namespace vke_component
         template <typename T>
         bool ValidateValue(const JSON &json, T &value)
         {
-            using namespace vke_common::json_validation;
+            using namespace synmer::common::json_validation;
             if constexpr (std::is_array_v<T>)
             {
                 if (!json.is_array() || json.size() != std::extent_v<T>)
@@ -181,23 +181,23 @@ namespace JPH
 {
     static void to_json(nlohmann::json &json, const SpringSettings &value)
     {
-        vke_component::VisitSpring(value, vke_component::WriteFields(json));
+        synmer::component::VisitSpring(value, synmer::component::WriteFields(json));
     }
     static void from_json(const nlohmann::json &json, SpringSettings &value)
     {
-        vke_component::VisitSpring(value, vke_component::ReadFields(json));
+        synmer::component::VisitSpring(value, synmer::component::ReadFields(json));
     }
     static void to_json(nlohmann::json &json, const MotorSettings &value)
     {
-        vke_component::VisitMotor(value, vke_component::WriteFields(json));
+        synmer::component::VisitMotor(value, synmer::component::WriteFields(json));
     }
     static void from_json(const nlohmann::json &json, MotorSettings &value)
     {
-        vke_component::VisitMotor(value, vke_component::ReadFields(json));
+        synmer::component::VisitMotor(value, synmer::component::ReadFields(json));
     }
 }
 
-namespace vke_component
+namespace synmer::component
 {
     static void to_json(JSON &json, const JointMotorData &value)
     {
@@ -230,7 +230,7 @@ namespace vke_component
     template <typename Settings>
     Result<void> JointData<Settings>::ValidateJSON(const JSON &json)
     {
-        using namespace vke_common::json_validation;
+        using namespace synmer::common::json_validation;
         if (auto valid = Object(json).Unsigneds({"body1", "body2", "joint1", "joint2"}, UINT32_MAX - 1).Result(); !valid)
             return valid;
         if (auto fields = json.find("settings"); fields != json.end())
@@ -262,7 +262,7 @@ namespace vke_component
     {
         auto id = [nullID](entt::entity e)
         { return e == entt::null ? nullID : static_cast<uint32_t>(e); };
-        constexpr auto &info = vke_common::SceneComponentTraits<JointComponent<Settings>>::info;
+        constexpr auto &info = synmer::common::SceneComponentTraits<JointComponent<Settings>>::info;
         JSON json = {{"type", info.jsonName}, {"body1", id(body1)}, {"body2", id(body2)}, {"settings", JSON::object()}};
         if constexpr (Settings::IsTransmission)
         {
@@ -390,7 +390,7 @@ namespace vke_component
     void Joint::activateConstraint()
     {
         if (constraint)
-            vke_physics::PhysicsManager::GetBodyInterface().ActivateConstraint(constraint);
+            synmer::physics::PhysicsManager::GetBodyInterface().ActivateConstraint(constraint);
     }
 
     Result<void> Joint::SetConstraintPriority(uint32_t value)
@@ -984,14 +984,14 @@ namespace vke_component
         return {};
     }
 
-    Joint::Joint(entt::registry &registry, entt::entity entity, vke_common::ComponentType type)
+    Joint::Joint(entt::registry &registry, entt::entity entity, synmer::common::ComponentType type)
         : registry(&registry), entity(entity), type(type) {}
 
     template <typename Settings>
-    JointComponent<Settings>::JointComponent(entt::registry &registry, entt::entity entity, vke_common::Transform &, const Data &data)
+    JointComponent<Settings>::JointComponent(entt::registry &registry, entt::entity entity, synmer::common::Transform &, const Data &data)
         : Joint(registry, entity, Type), data(data)
     {
-        vke_physics::PhysicsManager::RegisterJoint(entity, Type, data);
+        synmer::physics::PhysicsManager::RegisterJoint(entity, Type, data);
     }
 
     Joint::Joint(Joint &&other) noexcept
@@ -1016,13 +1016,13 @@ namespace vke_component
     {
         if (auto valid = value.Validate(); !valid)
             return valid;
-        if (auto valid = vke_physics::PhysicsManager::ValidateJointReferences(*registry, entity, type, value); !valid)
+        if (auto valid = synmer::physics::PhysicsManager::ValidateJointReferences(*registry, entity, type, value); !valid)
             return valid;
-        vke_physics::PhysicsManager::SuspendJoint(entity, type);
-        vke_physics::PhysicsManager::UnregisterJoint(entity, type, GetReferences());
+        synmer::physics::PhysicsManager::SuspendJoint(entity, type);
+        synmer::physics::PhysicsManager::UnregisterJoint(entity, type, GetReferences());
         data = value;
-        vke_physics::PhysicsManager::RegisterJoint(entity, type, data);
-        vke_physics::PhysicsManager::RefreshJoint(entity, type);
+        synmer::physics::PhysicsManager::RegisterJoint(entity, type, data);
+        synmer::physics::PhysicsManager::RefreshJoint(entity, type);
         return {};
     }
     template <typename Settings>
@@ -1043,12 +1043,12 @@ namespace vke_component
         JointReferences references = data;
         references.joint1 = joint1;
         references.joint2 = joint2;
-        if (auto valid = vke_physics::PhysicsManager::ValidateJointReferences(*registry, entity, type, references); !valid)
+        if (auto valid = synmer::physics::PhysicsManager::ValidateJointReferences(*registry, entity, type, references); !valid)
             return valid;
-        vke_physics::PhysicsManager::UnregisterJoint(entity, type, data);
+        synmer::physics::PhysicsManager::UnregisterJoint(entity, type, data);
         data.joint1 = joint1;
         data.joint2 = joint2;
-        vke_physics::PhysicsManager::RegisterJoint(entity, type, data);
+        synmer::physics::PhysicsManager::RegisterJoint(entity, type, data);
         JPH::TwoBodyConstraint *first = nullptr, *second = nullptr;
         if (joint1 != entt::null)
         {
@@ -1065,8 +1065,8 @@ namespace vke_component
         }
         else
         {
-            vke_physics::PhysicsManager::SuspendJoint(entity, type);
-            vke_physics::PhysicsManager::RefreshJoint(entity, type);
+            synmer::physics::PhysicsManager::SuspendJoint(entity, type);
+            synmer::physics::PhysicsManager::RefreshJoint(entity, type);
         }
         return {};
     }
@@ -1075,15 +1075,15 @@ namespace vke_component
     {
         if (entity == entt::null)
             return;
-        vke_physics::PhysicsManager::SuspendJoint(entity, type);
-        vke_physics::PhysicsManager::UnregisterJoint(entity, type, GetReferences());
+        synmer::physics::PhysicsManager::SuspendJoint(entity, type);
+        synmer::physics::PhysicsManager::UnregisterJoint(entity, type, GetReferences());
         entity = entt::null;
     }
     void Joint::unloadConstraint()
     {
         if (constraint == nullptr)
             return;
-        vke_physics::PhysicsManager::GetPhysicsSystem().RemoveConstraint(constraint);
+        synmer::physics::PhysicsManager::GetPhysicsSystem().RemoveConstraint(constraint);
         constraint = nullptr;
     }
     template <typename Settings>
@@ -1099,11 +1099,11 @@ namespace vke_component
         if (data.joint1 != entt::null)
         {
             joint1 = registry->try_get<HingeJoint>(data.joint1);
-            joint2 = FindJoint(*registry, data.joint2, Settings::Component == vke_common::ComponentType::GearJoint ? vke_common::ComponentType::HingeJoint : vke_common::ComponentType::SliderJoint);
+            joint2 = FindJoint(*registry, data.joint2, Settings::Component == synmer::common::ComponentType::GearJoint ? synmer::common::ComponentType::HingeJoint : synmer::common::ComponentType::SliderJoint);
             if (!joint1 || !joint2 || !joint1->GetConstraint() || !joint2->GetConstraint())
                 return;
         }
-        auto &system = vke_physics::PhysicsManager::GetPhysicsSystem();
+        auto &system = synmer::physics::PhysicsManager::GetPhysicsSystem();
         JPH::BodyID ids[] = {body1 ? body1->bodyID : JPH::BodyID{}, body2->bodyID};
         {
             JPH::BodyLockMultiWrite lock(system.GetBodyLockInterface(), ids, 2);
@@ -1163,7 +1163,7 @@ namespace vke_component
             return;
         if (joint1)
         {
-            if (Settings::Component == vke_common::ComponentType::GearJoint)
+            if (Settings::Component == synmer::common::ComponentType::GearJoint)
                 static_cast<JPH::GearConstraint *>(constraint.GetPtr())->SetConstraints(joint1->GetConstraint(), joint2->GetConstraint());
             else
                 static_cast<JPH::RackAndPinionConstraint *>(constraint.GetPtr())->SetConstraints(joint1->GetConstraint(), joint2->GetConstraint());
@@ -1179,7 +1179,7 @@ namespace vke_component
         {
             constraint->SetEnabled(enabled);
             if (enabled)
-                vke_physics::PhysicsManager::GetBodyInterface().ActivateConstraint(constraint);
+                synmer::physics::PhysicsManager::GetBodyInterface().ActivateConstraint(constraint);
         }
     }
     template <typename Settings>
@@ -1190,7 +1190,7 @@ namespace vke_component
             return valid;
         applyMotor();
         if (constraint)
-            vke_physics::PhysicsManager::GetBodyInterface().ActivateConstraint(constraint);
+            synmer::physics::PhysicsManager::GetBodyInterface().ActivateConstraint(constraint);
         return {};
     }
     template <typename Settings>
@@ -1236,16 +1236,16 @@ namespace vke_component
         }
     }
 
-    Joint *FindJoint(entt::registry &registry, entt::entity entity, vke_common::ComponentType type)
+    Joint *FindJoint(entt::registry &registry, entt::entity entity, synmer::common::ComponentType type)
     {
         return VisitJoint<Joint *>(registry, entity, type, [](Joint &joint)
                                    { return &joint; });
     }
 
-#define VKE_INSTANTIATE_JOINT(name, id, json, label, canAdd) \
-    template struct JointMotorStorage<name##Settings>;       \
-    template struct JointData<name##Settings>;               \
+#define SYNMER_INSTANTIATE_JOINT(name, id, json, label, canAdd) \
+    template struct JointMotorStorage<name##Settings>;          \
+    template struct JointData<name##Settings>;                  \
     template class JointComponent<name##Settings>;
-    VKE_JOINT_TYPES(VKE_INSTANTIATE_JOINT)
-#undef VKE_INSTANTIATE_JOINT
+    SYNMER_JOINT_TYPES(SYNMER_INSTANTIATE_JOINT)
+#undef SYNMER_INSTANTIATE_JOINT
 }

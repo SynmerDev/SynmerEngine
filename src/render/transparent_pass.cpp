@@ -2,7 +2,7 @@
 #include <asset/asset_manager.hpp>
 #include <algorithm>
 
-namespace vke_render
+namespace synmer::render
 {
     static const std::vector<uint32_t> transparentVertexAttributeSizes = {
         sizeof(Vertex::pos), sizeof(Vertex::normal), sizeof(Vertex::tangent), sizeof(Vertex::texCoord)};
@@ -18,22 +18,22 @@ namespace vke_render
     }
 
     void TransparentPass::Init(int subpassID, FrameGraph &frameGraph,
-                               std::map<std::string, vke_ds::id32_t> &blackboard,
+                               std::map<std::string, synmer::ds::id32_t> &blackboard,
                                ResourceNodeIDMap &currentResourceNodeID)
     {
         RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
-        auto brdfLUTResult = vke_common::AssetManager::LoadTexture2D(vke_common::BUILTIN_TEXTURE_BRDF_LUT_ID);
-        VKE_FATAL_IF(!brdfLUTResult, "{}", brdfLUTResult.error())
+        auto brdfLUTResult = synmer::common::AssetManager::LoadTexture2D(synmer::common::BUILTIN_TEXTURE_BRDF_LUT_ID);
+        SYNMER_FATAL_IF(!brdfLUTResult, "{}", brdfLUTResult.error())
         brdfLUT = std::move(*brdfLUTResult);
         constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
     }
 
     void TransparentPass::constructFrameGraph(FrameGraph &frameGraph,
-                                              std::map<std::string, vke_ds::id32_t> &blackboard,
+                                              std::map<std::string, synmer::ds::id32_t> &blackboard,
                                               ResourceNodeIDMap &currentResourceNodeID)
     {
         hdrColorImageIndex = hdrColorManager->GetLatestImageIndex();
-        const vke_ds::id32_t outputNodeID = frameGraph.AllocResourceNode(
+        const synmer::ds::id32_t outputNodeID = frameGraph.AllocResourceNode(
             "transparentOutHDRColor", hdrColorManager->GetResourceID(hdrColorImageIndex));
         taskNodeID = frameGraph.AllocTaskNode(
             "transparent", RENDER_TASK,
@@ -49,7 +49,7 @@ namespace vke_render
             VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_STORE,
             VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
 
-        const vke_ds::id32_t depthResourceID = blackboard.at("depthAttachment");
+        const synmer::ds::id32_t depthResourceID = blackboard.at("depthAttachment");
         // TODO: Separate depth preservation from FrameGraph write tracking; STORE currently
         // forces a depth output node and write synchronization for this depth-test-only pass.
         const auto depthOutput = frameGraph.AllocResourceNode("transparentOutDepth", depthResourceID);
@@ -63,7 +63,7 @@ namespace vke_render
 
         for (const char *clusterName : {"pointLightClusterBuffer", "spotLightClusterBuffer"})
         {
-            const vke_ds::id32_t resourceID = blackboard.at(clusterName);
+            const synmer::ds::id32_t resourceID = blackboard.at(clusterName);
             frameGraph.AddTaskNodeResourceRef(
                 taskNodeID, currentResourceNodeID.at(resourceID), 0,
                 VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
@@ -72,7 +72,7 @@ namespace vke_render
 
         for (const char *lutName : {"skyIrradianceLUT", "skySpecularLUT"})
         {
-            const vke_ds::id32_t resourceID = blackboard.at(lutName);
+            const synmer::ds::id32_t resourceID = blackboard.at(lutName);
             frameGraph.AddTaskNodeResourceRef(
                 taskNodeID, currentResourceNodeID.at(resourceID), 0,
                 VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
@@ -100,8 +100,8 @@ namespace vke_render
         Material *key = material.get();
         if (materialStates.contains(key))
             return;
-        VKE_FATAL_IF(material->renderMode != MaterialRenderMode::BLEND_MODE,
-                     "Non-blend material registered with transparent pass")
+        SYNMER_FATAL_IF(material->renderMode != MaterialRenderMode::BLEND_MODE,
+                        "Non-blend material registered with transparent pass")
 
         auto state = std::make_unique<MaterialState>();
         state->material = material;
@@ -168,15 +168,15 @@ namespace vke_render
             VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
     }
 
-    vke_ds::id64_t TransparentPass::AddUnit(std::shared_ptr<Material> &material, RenderUnit *unit)
+    synmer::ds::id64_t TransparentPass::AddUnit(std::shared_ptr<Material> &material, RenderUnit *unit)
     {
         registerMaterial(material);
-        const vke_ds::id64_t id = unitAllocator.Alloc();
+        const synmer::ds::id64_t id = unitAllocator.Alloc();
         units[id] = {material.get(), unit};
         return id;
     }
 
-    void TransparentPass::RemoveUnit(vke_ds::id64_t id)
+    void TransparentPass::RemoveUnit(synmer::ds::id64_t id)
     {
         units.erase(id);
     }
