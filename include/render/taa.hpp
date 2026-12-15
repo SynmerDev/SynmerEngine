@@ -24,7 +24,7 @@ namespace synmer::render
                     uint32_t currentFrame, uint32_t imageIndex) override;
         void OnWindowResize(FrameGraph &frameGraph, RenderContext *ctx) override;
         void Reset() override;
-        CameraInfo PrepareCamera(const CameraInfo &camera);
+        CameraUniform PrepareCamera(const CameraInfo &camera);
 
     private:
         HDRColorManager *hdrColorManager;

@@ -7,7 +7,6 @@
 #include <render/pipeline.hpp>
 #include <render/frame_graph.hpp>
 #include <render/shadow_manager.hpp>
-#include <render/camera.hpp>
 #include <render/render_config.hpp>
 #include <cstring>
 #include <map>
@@ -20,7 +19,7 @@ namespace synmer::render
     class LightManager
     {
     public:
-        LightManager(RenderContext *ctx, FrameGraph &frameGraph, const CameraInfo *cameraInfo, const DirectionalShadowConfig &config);
+        LightManager(RenderContext *ctx, FrameGraph &frameGraph, const DirectionalShadowConfig &config);
         ~LightManager() {}
         LightManager(const LightManager &) = delete;
         LightManager &operator=(const LightManager &) = delete;
@@ -36,7 +35,7 @@ namespace synmer::render
                                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
 
-        void Update(uint32_t currentFrame, bool cameraUpdated);
+        void Update(uint32_t currentFrame);
 
         void SetGlobalDescriptorSets(VkDescriptorSet *descriptorSet)
         {

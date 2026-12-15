@@ -1,4 +1,5 @@
 #include <render/gbuffer_pass.hpp>
+#include <render/camera_manager.hpp>
 #include <algorithm>
 #include <array>
 
@@ -134,7 +135,7 @@ namespace synmer::render
 
         vkCmdBeginRendering(commandBuffer, &renderingInfo);
 
-        const Frustum frustum(cameraInfo->projection * cameraInfo->view);
+        const Frustum frustum(CameraManager::GetInstance()->GetRenderViewProjection());
         uint32_t previousModelIndex = 0;
         for (auto &kv : renderInfoMap)
         {

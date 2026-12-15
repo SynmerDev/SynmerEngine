@@ -173,6 +173,7 @@ commonsrc = (
         "./src/render/taa.cpp",
         "./src/render/shader.cpp",
         "./src/render/pipeline.cpp",
+        "./src/render/camera_manager.cpp",
         "./src/render/light_manager.cpp",
         "./src/render/layered_2d.cpp",
         "./src/render/render.cpp",

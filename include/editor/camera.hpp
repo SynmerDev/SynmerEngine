@@ -3,7 +3,7 @@
 
 #include <common.hpp>
 #include <cstdint>
-#include <render/camera.hpp>
+#include <glm/vec3.hpp>
 #include <glm/trigonometric.hpp>
 
 namespace synmer::editor
@@ -19,7 +19,6 @@ namespace synmer::editor
         void Deactivate();
 
     private:
-        synmer::render::CameraInfo cameraInfo{};
         glm::vec3 position = glm::vec3(0.0f, 2.0f, 5.0f);
         float yaw = 0.0f;
         float pitch = glm::radians(-15.0f);

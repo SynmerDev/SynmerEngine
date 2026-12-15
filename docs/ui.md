@@ -76,7 +76,7 @@ Canvas 的父 pivot 为 `(0, 0)`。子节点按父节点未缩放的逻辑尺寸
 
 1. `UIManager::Update(viewportSize)` 按当前渲染目标尺寸更新布局。
 2. `UIManager::ProcessPointer(viewportSize, input)` 处理鼠标事件。
-3. `Renderer::Update()` 绘制。
+3. `Renderer::Update(registry)` 绘制。
 
 交换链在渲染阶段重建时，布局在下一帧适配新尺寸；零尺寸目标保留上次布局结果。
 

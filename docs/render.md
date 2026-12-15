@@ -90,7 +90,9 @@ https://github.com/KhronosGroup/Vulkan-ValidationLayers/issues/7193#issuecomment
 
 ## 场景组件与渲染资源
 
-`SceneManager::Init` 通过 `Renderer::BindRegistry` 将运行时 registry 借给 Renderer。`SceneManager::Reset` 清空场景组件、当前相机选择和编辑器相机覆盖，保留 registry 绑定。`SceneManager::Dispose` 在销毁 registry 前解除绑定。
+`CameraManager` 独立管理单例实例。`Renderer::Init` 在初始化渲染通道前调用 `CameraManager::Init()`，`Renderer::Dispose` 在销毁渲染通道后调用 `CameraManager::Dispose()`。调用方只能在此期间使用 `CameraManager::GetInstance()` 返回的指针。
+
+`SceneManager::Init` 通过 `Renderer::BindRegistry` 将运行时 registry 传给 `CameraManager::BindRegistry`。`SceneManager::Reset` 调用 `Renderer::Reset`，后者等待渲染完成后调用 `CameraManager::Reset()`，清除当前相机选择、编辑器覆盖和帧同步状态，保留 registry 绑定。`SceneManager::Dispose` 在销毁 registry 前调用 `Renderer::BindRegistry(nullptr)` 解除绑定。
 
 渲染单元保存模型矩阵副本。灯光参数由 LightManager 持有，`LightManager::AddLight` 在注册时检查容量。单独移除 RenderableObject 或 SkeletonAnimator 时，场景系统在卸载前调用 `Renderer::WaitIdle()`，以免释放 GPU 仍在使用的缓冲区。
 
@@ -100,17 +102,29 @@ https://github.com/KhronosGroup/Vulkan-ValidationLayers/issues/7193#issuecomment
 - `SkeletonAnimator::Create` 创建骨骼描述符集布局失败时终止运行。
 - 混合材质需要透明渲染通道。缺少该通道时，`RenderableObject::Create` 和 `RenderableObject::SetMaterial` 返回错误。
 
-## 相机逻辑查询与显示姿态
+## 相机选择与查询
 
-Renderer 用 `entt::entity` 标识场景相机。`Renderer::SetCurrentCamera(entity)` 选择持有 Camera 的实体，传入无效实体或没有 Camera 的实体时保持原选择。`Renderer::GetCurrentCamera()` 在首次查询或当前相机失效时取 Camera 紧凑存储的首个实体。组件池为空时返回 `entt::null`，两个视图查询均使用默认相机数据。
+通过 `synmer::render::CameraManager::GetInstance()` 获取相机管理器。管理器用 `entt::entity` 标识场景相机，每次查询时从 registry 取组件。
 
-渲染区域尺寸变化时，`Renderer::OnWindowResize` 更新场景中所有 Camera 的投影。
+```cpp
+auto *cameras = synmer::render::CameraManager::GetInstance();
+cameras->SetCurrentCamera(entity);
+const auto &camera = cameras->GetCameraInfo();
+```
 
-`Renderer::GetCameraInfo()` 返回当前显示快照的常量引用。场景相机的显示姿态参与刚体插值。Renderer 保持快照地址稳定，数据变化后在各在途帧更新相机缓冲和灯光。切换显示相机时重置 TAA 历史。
+`SetCurrentCamera(entity)` 只接受带有 `Camera` 组件的实体，传入无效实体或其他实体时保持原选择。`GetCurrentCamera()` 在首次查询或当前相机失效时取 Camera 紧凑存储的首个实体。未绑定 registry 或组件池为空时返回 `entt::null`。此时若没有覆盖相机，显示和逻辑查询都使用默认相机。
 
-`Renderer::GetLogicalCameraInfo()` 使用相机实体的最新逻辑 Transform 和当前投影参数生成查询快照，不修改显示姿态。`Input.TryGetMouseRay` 使用逻辑相机快照，因此在 FixedUpdate、LateUpdate 中及显示插值之后，射线均对应最新逻辑相机姿态。开启插值时，逻辑射线与延迟显示的画面可能存在偏移，此接口用于当前物理世界查询。
+- `GetCameraInfo()` 返回显示姿态的 `const CameraInfo &`。场景相机的显示数据由组件持有，参与刚体插值。相机切换、组件池结构变化或解除覆盖后，调用方须重新查询。
+- `GetLogicalCameraInfo()` 按值返回使用最新逻辑 Transform 和当前投影参数生成的 `CameraInfo`，保留显示姿态。`Input.TryGetMouseRay` 用它查询当前物理世界。开启插值时，逻辑射线与延迟显示的画面可能存在偏移。
+- `SetCameraOverride(camera)` 将覆盖数据交给管理器保存，显示和逻辑查询都使用该数据。覆盖期间可以选择场景相机。编辑器进入运行模式时调用 `ClearCameraOverride()`，恢复使用所选场景相机。
 
-编辑器用 `Renderer::SetCameraOverride(&cameraInfo)` 临时覆盖显示和逻辑查询，保留场景相机选择。Renderer 借用该指针，调用方须在对象销毁前传入 `nullptr` 解除覆盖。编辑器进入运行模式时解除覆盖，两个查询恢复使用场景相机。
+### 每帧渲染
+
+渲染区域尺寸变化时，`CameraManager::OnWindowResize` 更新所有场景相机的投影。宽高比由相机的宽、高计算。
+
+`Renderer::Update(registry)` 等待当前帧资源可用后，调用 `CameraManager::PrepareFrame` 更新相机缓冲。切换显示相机时重置 TAA 历史。相机参数或姿态变化后，管理器通过 `NeedsSync()` 通知灯光系统同步各在途帧的方向光阴影数据。
+
+LOD、方向光阴影和编辑器拾取使用未抖动的显示相机。启用 TAA 时，每帧上传的 `CameraUniform` 包含抖动后的投影及其逆矩阵、上一帧未抖动的视图投影矩阵。GBuffer、贴花和透明通道在 `PrepareFrame` 后通过 `GetRenderViewProjection()` 读取与当前帧绘制一致的矩阵。
 
 ## Deferred Rendering
 

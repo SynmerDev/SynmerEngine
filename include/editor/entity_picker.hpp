@@ -2,13 +2,15 @@
 #define EDITOR_ENTITY_PICKER_H
 
 #include <render/pipeline.hpp>
-#include <render/camera.hpp>
 #include <entt/entity/entity.hpp>
 #include <glm/vec2.hpp>
 #include <map>
 #include <memory>
 
-namespace synmer::common { class SceneManager; }
+namespace synmer::common
+{
+    class SceneManager;
+}
 
 namespace synmer::editor
 {
@@ -16,8 +18,7 @@ namespace synmer::editor
     {
     public:
         explicit EntityPicker(VkFormat depthFormat);
-        entt::entity Pick(synmer::common::SceneManager &scene, const synmer::render::CameraInfo &camera,
-                          glm::uvec2 extent, glm::uvec2 pixel);
+        entt::entity Pick(synmer::common::SceneManager &scene, glm::uvec2 extent, glm::uvec2 pixel);
 
     private:
         VkFormat depthFormat;

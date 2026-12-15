@@ -1,4 +1,5 @@
 #include <render/shadow_manager.hpp>
+#include <render/camera_manager.hpp>
 #include <render/light.hpp>
 #include <asset/asset_manager.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -74,9 +75,9 @@ namespace synmer::render
         return std::ceil(radius * 16.0f) / 16.0f;
     }
 
-    ShadowManager::ShadowManager(RenderContext *ctx, FrameGraph &frameGraph, const CameraInfo *cameraInfo,
+    ShadowManager::ShadowManager(RenderContext *ctx, FrameGraph &frameGraph,
                                  const DirectionalShadowConfig &directionalConfig)
-        : context(ctx), cameraInfo(cameraInfo), directionalConfig(directionalConfig),
+        : context(ctx), directionalConfig(directionalConfig),
           shadowMapSampler(VK_NULL_HANDLE), directionalShadowMapResourceID(0), directionalShadowMapResourceNodeID(0),
           spotShadowMapResourceID(0), spotShadowMapResourceNodeID(0),
           pointShadowMapResourceID(0), pointShadowMapResourceNodeID(0), directionalShadowInfo()
@@ -383,7 +384,7 @@ namespace synmer::render
         if (glm::length(lightDir) < 0.0001f)
             lightDir = glm::vec3(0.0f, -1.0f, 0.0f);
 
-        const CameraInfo &cam = *cameraInfo;
+        const CameraInfo &cam = CameraManager::GetInstance()->GetCameraInfo();
         const float cameraNear = std::max(cam.near, 0.01f);
         const float cameraFar = std::max(cameraNear + 0.01f, std::min(cam.far, directionalConfig.maxDistance));
         const float clipRange = cameraFar - cameraNear;

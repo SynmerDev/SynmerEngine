@@ -1,5 +1,6 @@
 #include <editor/entity_picker.hpp>
 #include <editor/builtin_assets.hpp>
+#include <render/camera_manager.hpp>
 #include <scene.hpp>
 #include <component/renderable_object.hpp>
 #include <component/skeleton_animator.hpp>
@@ -99,11 +100,10 @@ namespace synmer::editor
         return *it->second;
     }
 
-    entt::entity EntityPicker::Pick(synmer::common::SceneManager &scene, const synmer::render::CameraInfo &camera,
-                                    glm::uvec2 extent, glm::uvec2 pixel)
+    entt::entity EntityPicker::Pick(synmer::common::SceneManager &scene, glm::uvec2 extent, glm::uvec2 pixel)
     {
         using namespace synmer::render;
-        const glm::mat4 viewProjection = camera.projection * camera.view;
+        const auto viewProjection = CameraManager::GetInstance()->GetCameraInfo().GetViewProjection();
         const Frustum frustum(viewProjection);
         std::vector<PickDraw> draws;
         std::vector<glm::mat4> joints;

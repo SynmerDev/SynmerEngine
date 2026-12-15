@@ -5,6 +5,7 @@
 #include <input.hpp>
 #include <physics/physics.hpp>
 #include <physics/shape.hpp>
+#include <render/camera_manager.hpp>
 #include <scene.hpp>
 #include <algorithm>
 #include <vector>
@@ -536,7 +537,7 @@ namespace synmer::interop
         const auto mouse = synmer::common::InputManager::GetMouseViewportPosition();
         if (!mouse)
             return 0;
-        const auto camera = synmer::render::Renderer::GetLogicalCameraInfo();
+        const auto camera = synmer::render::CameraManager::GetInstance()->GetLogicalCameraInfo();
         auto point = camera.invProjection * glm::vec4(2 * mouse->x - 1, 2 * mouse->y - 1, 0, 1);
         point /= point.w;
         const auto ray = glm::normalize(glm::vec3(camera.invView * glm::vec4(glm::vec3(point), 0)));

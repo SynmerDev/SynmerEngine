@@ -56,7 +56,7 @@ enum class SceneDataStage
 - `ValidateJSON(json)` 在构造前检查必填字段、类型、数组长度和数值表示范围。转换时会丢失的输入信息也在此处检查，例如布局枚举名称和转换为余弦前的聚光灯角度。直接使用 JSON 构造函数的调用方须先执行此步骤。
 - `Validate() const` 在构造后检查原生参数，包括有限性、有效枚举值、取值范围和字段关系。JSON 和 C++ 入口共享这些规则。仅包含资源引用或布尔开关的组件可以省略该接口。
 - `ValidateAssets() const` 预检未解析的资源引用及其依赖。组件通过 `LoadAssets()` 或 `ResolveAssets(loaded)` 取得实际资源后检查兼容性，包括已解析的引用。刚体、Sensor 和角色控制器检查 Shape 的运动限制，Decal 检查材质布局，骨骼动画检查网格、骨骼、动画和关节遮罩的匹配关系。
-- 跨实体约束在引用可用时检查。传动 Joint 的引用由 `ValidateExpanded()` 或 `PhysicsManager::ValidateJointReferences()` 检查。非空挂点名称要求直接父实体拥有对应骨骼和挂点。动态添加时 `BindSocket()` 失败会撤销刚添加的挂点组件。
+- 跨实体约束在引用可用时检查。传动 Joint 的引用由 `ValidateExpanded()` 或 `PhysicsManager::ValidateJointReferences()` 检查。非空挂点名称要求直接父实体拥有对应骨骼和挂点。动态添加挂点组件时，`SocketAttachment::Create()` 先调用 `BindSocket()`。绑定成功后，`SceneManager` 才将组件写入 registry。绑定失败时，`AddComponent()` 返回错误。
 
 常用参数约束如下，涉及浮点数的参数须为有限值。
 

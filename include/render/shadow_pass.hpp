@@ -31,11 +31,11 @@ namespace synmer::render
         synmer::ds::id64_t AddUnit(RenderUnit *unit, bool isSkin = false);
         void RemoveUnit(synmer::ds::id64_t id);
 
-        void UpdateLods(const CameraInfo &camera)
+        void UpdateLods(const glm::mat4 &viewProjection)
         {
             for (auto &[material, info] : renderInfoMap)
                 for (auto &[id, unit] : info->units)
-                    unit->UpdateLod(camera);
+                    unit->UpdateLod(viewProjection);
         }
 
         void Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex) override;

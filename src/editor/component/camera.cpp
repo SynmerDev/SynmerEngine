@@ -2,14 +2,6 @@
 #include <component/camera.hpp>
 #include <glm/trigonometric.hpp>
 
-#ifdef near
-#undef near
-#endif
-
-#ifdef far
-#undef far
-#endif
-
 namespace synmer::editor
 {
     static void DrawReadOnlyFloat(const char *label, float value)
@@ -21,38 +13,31 @@ namespace synmer::editor
 
     void Editor::drawCameraComponent()
     {
-        if (selectedEntity == entt::null ||
-            !sceneManager->registry.all_of<synmer::component::Camera>(selectedEntity))
+        auto *camera = sceneManager->registry.try_get<synmer::component::Camera>(selectedEntity);
+        if (!camera || !ImGui::TreeNodeEx("Camera", ImGuiTreeNodeFlags_DefaultOpen))
             return;
 
-        if (!ImGui::TreeNodeEx("Camera", ImGuiTreeNodeFlags_DefaultOpen))
-            return;
-
-        synmer::component::Camera &camera = sceneManager->registry.get<synmer::component::Camera>(selectedEntity);
-        float fov = glm::degrees(camera.cameraInfo.fov);
-        float nearPlane = camera.cameraInfo.near;
-        float farPlane = camera.cameraInfo.far;
+        synmer::component::CameraData data;
+        camera->FillData(data);
+        float fov = glm::degrees(data.fovRadians);
 
         bool changed = false;
         changed |= ImGui::InputFloat("FOV", &fov, 1.0f, 5.0f, "%.2f deg");
-        changed |= ImGui::InputFloat("Near", &nearPlane, 0.01f, 0.1f, "%.4f");
-        changed |= ImGui::InputFloat("Far", &farPlane, 1.0f, 10.0f, "%.3f");
+        changed |= ImGui::InputFloat("Near", &data.nearPlane, 0.01f, 0.1f, "%.4f");
+        changed |= ImGui::InputFloat("Far", &data.farPlane, 1.0f, 10.0f, "%.3f");
 
         if (changed)
         {
             fov = glm::clamp(fov, 1.0f, 179.0f);
-            nearPlane = glm::max(nearPlane, 0.0001f);
-            farPlane = glm::max(farPlane, nearPlane + 0.0001f);
+            data.nearPlane = glm::max(data.nearPlane, 0.0001f);
+            data.farPlane = glm::max(data.farPlane, data.nearPlane + 0.0001f);
 
-            camera.cameraInfo.fov = glm::radians(fov);
-            camera.cameraInfo.near = nearPlane;
-            camera.cameraInfo.far = farPlane;
-            camera.UpdateProjection();
+            camera->UpdateProjection(glm::radians(fov), data.nearPlane, data.farPlane);
         }
 
-        DrawReadOnlyFloat("Aspect", camera.cameraInfo.aspect);
-        DrawReadOnlyFloat("Width", camera.width);
-        DrawReadOnlyFloat("Height", camera.height);
+        DrawReadOnlyFloat("Aspect", camera->GetCameraInfo().aspect);
+        DrawReadOnlyFloat("Width", data.width);
+        DrawReadOnlyFloat("Height", data.height);
 
         ImGui::TreePop();
     }

@@ -16,9 +16,8 @@
 #include <render/hdr_color.hpp>
 #include <render/layered_2d.hpp>
 #include <render/light_manager.hpp>
-#include <render/camera.hpp>
+#include <render/camera_manager.hpp>
 #include <event.hpp>
-#include <entt/entity/entity.hpp>
 #include <entt/entity/fwd.hpp>
 
 namespace synmer::render
@@ -30,7 +29,7 @@ namespace synmer::render
     {
     private:
         static Renderer *instance;
-        Renderer();
+        Renderer() = default;
         ~Renderer() {}
 
     public:
@@ -52,6 +51,7 @@ namespace synmer::render
                               const RenderConfig &renderConfig)
         {
             instance = new Renderer();
+            CameraManager::Init();
 
             instance->context = ctx;
             instance->currentFrame = 0;
@@ -61,14 +61,14 @@ namespace synmer::render
                                                   synmer::common::EventHub<RenderContext>::callback_t(OnWindowResize));
 
             for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
-                instance->camInfoBuffers.emplace_back(sizeof(CameraInfo), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+                instance->camInfoBuffers.emplace_back(sizeof(CameraUniform), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
 
             instance->blackboard.clear();
             instance->currentResourceNodeID.clear();
             instance->constructFrameGraph(instance->blackboard, instance->currentResourceNodeID);
 
             instance->lightManager = std::make_unique<LightManager>(
-                ctx, *(instance->frameGraph), &instance->hostCameraInfo, renderConfig.directionalShadow);
+                ctx, *(instance->frameGraph), renderConfig.directionalShadow);
 
             instance->initDescriptorSet();
 
@@ -96,8 +96,8 @@ namespace synmer::render
                 }
                 case GBUFFER_PASS:
                 {
-                    std::unique_ptr<GBufferPass> gbufferPass = std::make_unique<GBufferPass>(ctx, instance->globalDescriptorSets[GLOBAL_DESCRIPTOR_SET_NO_LIGHT],
-                                                                                             &instance->renderCameraInfo, instance->hdrColorManager.get());
+                    auto gbufferPass = std::make_unique<GBufferPass>(ctx, instance->globalDescriptorSets[GLOBAL_DESCRIPTOR_SET_NO_LIGHT],
+                                                                     instance->hdrColorManager.get());
                     gbufferPass->Init(i, *(instance->frameGraph), instance->blackboard, instance->currentResourceNodeID);
                     instance->subPassMap[GBUFFER_PASS] = instance->subPasses.size();
                     instance->subPasses.push_back(std::move(gbufferPass));
@@ -105,8 +105,7 @@ namespace synmer::render
                 }
                 case DECAL_PASS:
                 {
-                    auto decalPass = std::make_unique<DecalPass>(ctx, instance->globalDescriptorSets[GLOBAL_DESCRIPTOR_SET_NO_LIGHT],
-                                                                 &instance->renderCameraInfo);
+                    auto decalPass = std::make_unique<DecalPass>(ctx, instance->globalDescriptorSets[GLOBAL_DESCRIPTOR_SET_NO_LIGHT]);
                     decalPass->Init(i, *instance->frameGraph, instance->blackboard, instance->currentResourceNodeID);
                     instance->subPassMap[DECAL_PASS] = instance->subPasses.size();
                     instance->subPasses.push_back(std::move(decalPass));
@@ -172,8 +171,7 @@ namespace synmer::render
                     auto transparentPass = std::make_unique<TransparentPass>(
                         ctx, instance->globalDescriptorSets[GLOBAL_DESCRIPTOR_SET_LIGHT],
                         instance->lightManager.get(), instance->skyboxManager.get(),
-                        instance->lightManager->GetShadowManager(), instance->hdrColorManager.get(),
-                        &instance->renderCameraInfo);
+                        instance->lightManager->GetShadowManager(), instance->hdrColorManager.get());
                     transparentPass->Init(i, *(instance->frameGraph), instance->blackboard, instance->currentResourceNodeID);
                     instance->subPassMap[TRANSPARENT_PASS] = instance->subPasses.size();
                     instance->subPasses.push_back(std::move(transparentPass));
@@ -231,6 +229,11 @@ namespace synmer::render
         {
         }
 
+        static void BindRegistry(entt::registry *registry)
+        {
+            CameraManager::BindRegistry(registry);
+        }
+
         static void Reset();
 
         static void WaitIdle()
@@ -247,19 +250,8 @@ namespace synmer::render
         {
             instance->cleanup();
             delete instance;
-        }
-
-        static void BindRegistry(entt::registry *registry);
-        static entt::entity GetCurrentCamera();
-        static void SetCurrentCamera(entt::entity entity);
-        static void SetCameraOverride(const CameraInfo *camera);
-        static const CameraInfo &GetCameraInfo();
-        static CameraInfo GetLogicalCameraInfo();
-
-        static void ResetTemporalHistory()
-        {
-            if (auto *taaPass = instance->getTAAPass())
-                taaPass->Reset();
+            instance = nullptr;
+            CameraManager::Dispose();
         }
 
         static DecalPass *GetDecalPass()
@@ -311,7 +303,7 @@ namespace synmer::render
 
         static void OnWindowResize(void *listener, RenderContext *ctx);
 
-        void Update();
+        void Update(entt::registry &registry);
 
     private:
         synmer::ds::id32_t colorAttachmentResourceID;
@@ -327,12 +319,6 @@ namespace synmer::render
         std::map<std::string, synmer::ds::id32_t> blackboard;
         ResourceNodeIDMap currentResourceNodeID;
 
-        entt::registry *registry = nullptr;
-        entt::entity currentCamera = entt::null;
-        const CameraInfo *cameraOverride = nullptr;
-        uint32_t cameraInfoUpdateCnt = MAX_FRAMES_IN_FLIGHT;
-        CameraInfo hostCameraInfo;
-        CameraInfo renderCameraInfo;
         std::vector<synmer::render::HostCoherentBuffer> camInfoBuffers;
 
         TAAPass *getTAAPass() const
@@ -348,7 +334,6 @@ namespace synmer::render
                                  ResourceNodeIDMap &currentResourceNodeID);
         void cleanup();
         void recreate(RenderContext *ctx);
-        void render();
     };
 }
 

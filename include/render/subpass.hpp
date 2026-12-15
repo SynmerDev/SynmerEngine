@@ -37,7 +37,6 @@ namespace synmer::render
 
         virtual void Reset() {}
 
-        // virtual void RegisterCamera(VkBuffer buffer) = 0;
         virtual void Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex) = 0;
 
         virtual void Init(int subpassID,

@@ -4,7 +4,6 @@
 #include <render/material.hpp>
 #include <render/mesh.hpp>
 #include <render/frustum.hpp>
-#include <render/camera.hpp>
 #include <render/pipeline.hpp>
 #include <ds/id_allocator.hpp>
 #include <optional>
@@ -48,14 +47,14 @@ namespace synmer::render
             return !mesh->joints.empty() || frustum.Intersects(mesh->bounds, modelMatrix);
         }
 
-        void UpdateLod(const CameraInfo &camera)
+        void UpdateLod(const glm::mat4 &viewProjection)
         {
             uint32_t next = 0;
             if (lodSource)
                 next = lodSource->selectedLod;
             else if (!mesh->lods.empty())
             {
-                const glm::mat4 mvp = camera.projection * camera.view * modelMatrix;
+                const glm::mat4 mvp = viewProjection * modelMatrix;
                 float minY = std::numeric_limits<float>::infinity();
                 float maxY = -std::numeric_limits<float>::infinity();
                 bool intersectsNear = false;

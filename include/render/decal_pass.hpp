@@ -1,7 +1,6 @@
 #pragma once
 
 #include <render/gbuffer.hpp>
-#include <render/camera.hpp>
 #include <render/material.hpp>
 #include <render/pipeline.hpp>
 #include <render/frustum.hpp>
@@ -21,8 +20,8 @@ namespace synmer::render
     class DecalPass : public RenderPassBase
     {
     public:
-        DecalPass(RenderContext *ctx, VkDescriptorSet *sets, const CameraInfo *camera)
-            : RenderPassBase(DECAL_PASS, ctx, sets), cameraInfo(camera) {}
+        DecalPass(RenderContext *ctx, VkDescriptorSet *sets)
+            : RenderPassBase(DECAL_PASS, ctx, sets) {}
         ~DecalPass() override;
         void Init(int subpassID, FrameGraph &frameGraph,
                   std::map<std::string, synmer::ds::id32_t> &blackboard,
@@ -43,7 +42,6 @@ namespace synmer::render
             std::unique_ptr<GraphicsPipeline> pipeline;
             VkDescriptorSet textures = VK_NULL_HANDLE;
         };
-        const CameraInfo *cameraInfo;
         GBuffer *gbuffer = nullptr;
         VkDescriptorSet depthDescriptorSets[MAX_FRAMES_IN_FLIGHT]{};
         std::map<Material *, std::unique_ptr<MaterialState>> materials;

@@ -59,14 +59,14 @@ namespace synmer::render
         sampleIndex = 0;
     }
 
-    CameraInfo TAAPass::PrepareCamera(const CameraInfo &camera)
+    CameraUniform TAAPass::PrepareCamera(const CameraInfo &camera)
     {
         if (historyValid && (camera.projection != previousProjection ||
                              glm::length(glm::vec3(camera.invView[3] - previousInvView[3])) > 5.0f ||
                              glm::dot(glm::vec3(camera.invView[2]), glm::vec3(previousInvView[2])) < 0.5f))
             Reset();
 
-        // Centered Halton(2, 3), in pixel units. CPU picking/culling keeps the original camera.
+        // Centered Halton(2, 3), in pixel units.
         static const glm::vec2 samples[] = {
             {0.0f, -1.0f / 6.0f}, {-0.25f, 1.0f / 6.0f}, {0.25f, -7.0f / 18.0f}, {-0.375f, -1.0f / 18.0f}, {0.125f, 5.0f / 18.0f}, {-0.125f, -5.0f / 18.0f}, {0.375f, 1.0f / 18.0f}, {-0.4375f, 7.0f / 18.0f}};
         const glm::vec2 jitter = samples[sampleIndex++ % std::size(samples)] * 2.0f /
@@ -75,17 +75,16 @@ namespace synmer::render
         glm::mat4 offset(1.0f);
         offset[3][0] = jitter.x;
         offset[3][1] = jitter.y;
-        CameraInfo renderCamera = camera;
-        renderCamera.projection = offset * camera.projection;
-        renderCamera.invProjection = glm::inverse(renderCamera.projection);
-        resolveHistoryValid = historyValid;
         // History is resolved on the unjittered pixel grid.
-        const glm::mat4 viewProjection = camera.projection * camera.view;
-        renderCamera.previousViewProjection = historyValid ? previousViewProjection : viewProjection;
+        const glm::mat4 viewProjection = camera.GetViewProjection();
+        CameraUniform uniform{camera, historyValid ? previousViewProjection : viewProjection};
+        uniform.camera.projection = offset * camera.projection;
+        uniform.camera.invProjection = glm::inverse(uniform.camera.projection);
+        resolveHistoryValid = historyValid;
         previousViewProjection = viewProjection;
         previousProjection = camera.projection;
         previousInvView = camera.invView;
-        return renderCamera;
+        return uniform;
     }
 
     void TAAPass::constructFrameGraph(FrameGraph &frameGraph,

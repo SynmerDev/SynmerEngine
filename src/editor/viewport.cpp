@@ -1,4 +1,5 @@
 #include <editor/editor.hpp>
+#include <render/camera_manager.hpp>
 #include <editor/builtin_assets.hpp>
 #include <component/camera.hpp>
 #include <component/light.hpp>
@@ -84,8 +85,7 @@ namespace synmer::editor
 
     entt::entity Editor::drawSceneIcons(glm::vec2 origin, glm::vec2 size)
     {
-        const auto &camera = synmer::render::Renderer::GetCameraInfo();
-        const glm::mat4 viewProjection = camera.projection * camera.view;
+        const auto viewProjection = synmer::render::CameraManager::GetInstance()->GetCameraInfo().GetViewProjection();
         const float halfSize = 16.0f * ImGui::GetStyle().FontScaleDpi;
         auto *drawList = ImGui::GetWindowDrawList();
         drawList->PushClipRect(synmer::math::ToImVec2(origin), synmer::math::ToImVec2(origin + size), true);
@@ -114,7 +114,7 @@ namespace synmer::editor
         };
         const auto cameraTexture = iconDescriptor(BUILTIN_TEXTURE_CAMERA_ICON_ID);
         for (auto [entity, sceneCamera] : sceneManager->registry.view<synmer::component::Camera>().each())
-            drawIcon(entity, glm::vec3(sceneCamera.cameraInfo.invView[3]), cameraTexture, IM_COL32(102, 204, 255, 255));
+            drawIcon(entity, glm::vec3(sceneCamera.GetCameraInfo().viewPos), cameraTexture, IM_COL32(102, 204, 255, 255));
         const auto drawLights = [&]<typename T>(synmer::common::AssetHandle icon)
         {
             const auto texture = iconDescriptor(icon);
@@ -136,7 +136,7 @@ namespace synmer::editor
         if (!entityPicker)
             entityPicker = std::make_unique<EntityPicker>(context->depthFormat);
         clearSelectedAsset();
-        selectedEntity = entityPicker->Pick(*sceneManager, synmer::render::Renderer::GetCameraInfo(), extent, pixel);
+        selectedEntity = entityPicker->Pick(*sceneManager, extent, pixel);
     }
 
     void Editor::cancelGizmo()
@@ -202,7 +202,7 @@ namespace synmer::editor
                 gizmoMatrix = glm::translate(glm::mat4(1.0f), transform.GetGlobalPosition()) *
                               glm::mat4_cast(parentRotation * transform.localRotation);
             }
-            const auto &camera = synmer::render::Renderer::GetCameraInfo();
+            const auto &camera = synmer::render::CameraManager::GetInstance()->GetCameraInfo();
             glm::mat4 projection = camera.projection;
             projection[1][1] *= -1.0f;
             const ImGuizmo::OPERATION operation = transformTool == 0 ? ImGuizmo::TRANSLATE : transformTool == 1 ? ImGuizmo::ROTATE

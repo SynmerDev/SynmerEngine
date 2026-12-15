@@ -1,5 +1,6 @@
 #include <editor/camera.hpp>
-#include <render/render.hpp>
+#include <render/camera_manager.hpp>
+#include <render/environment.hpp>
 #include <input.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>
@@ -19,13 +20,13 @@ namespace synmer::editor
     void EditorCamera::Deactivate()
     {
         stopNavigation();
-        synmer::render::Renderer::SetCameraOverride(nullptr);
+        synmer::render::CameraManager::GetInstance()->ClearCameraOverride();
     }
 
     void EditorCamera::Update(uint32_t width, uint32_t height, bool viewportHovered, float deltaTime)
     {
         using synmer::common::InputManager;
-        using synmer::render::Renderer;
+        using synmer::render::CameraManager;
         auto *window = synmer::render::RenderEnvironment::GetInstance()->window;
         const bool focused = glfwGetWindowAttrib(window, GLFW_FOCUSED) &&
                              !glfwGetWindowAttrib(window, GLFW_ICONIFIED) &&
@@ -79,13 +80,14 @@ namespace synmer::editor
         }
 
         const float aspect = static_cast<float>(width) / static_cast<float>(height);
-        if (changed || cameraInfo.aspect != aspect)
+        auto *cameras = CameraManager::GetInstance();
+        if (changed || !cameras->HasCameraOverride() || cameras->GetCameraInfo().aspect != aspect)
         {
             glm::mat4 projection = glm::perspective(glm::radians(60.0f), aspect, 0.1f, 1000.0f);
             projection[1][1] *= -1.0f;
-            cameraInfo = synmer::render::CameraInfo(0.1f, 1000.0f, glm::radians(60.0f), aspect,
-                                                    glm::lookAt(position, position + forward, glm::vec3(0.0f, 1.0f, 0.0f)), projection, position);
+            cameras->SetCameraOverride(synmer::render::CameraInfo(
+                0.1f, 1000.0f, glm::radians(60.0f), aspect,
+                glm::lookAt(position, position + forward, glm::vec3(0.0f, 1.0f, 0.0f)), projection, position));
         }
-        Renderer::SetCameraOverride(&cameraInfo);
     }
 }

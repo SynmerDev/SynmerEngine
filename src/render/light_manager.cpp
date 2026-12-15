@@ -1,12 +1,13 @@
 #include <render/light_manager.hpp>
+#include <render/camera_manager.hpp>
 #include <asset/asset_manager.hpp>
 
 namespace synmer::render
 {
-    LightManager::LightManager(RenderContext *ctx, FrameGraph &frameGraph, const CameraInfo *cameraInfo, const DirectionalShadowConfig &config)
+    LightManager::LightManager(RenderContext *ctx, FrameGraph &frameGraph, const DirectionalShadowConfig &config)
     {
         init();
-        shadowManager = std::make_unique<ShadowManager>(ctx, frameGraph, cameraInfo, config);
+        shadowManager = std::make_unique<ShadowManager>(ctx, frameGraph, config);
         lightUpdateCnts[(int)LightType::DIRECTIONAL_LIGHT] = MAX_FRAMES_IN_FLIGHT;
     }
 
@@ -132,8 +133,9 @@ namespace synmer::render
                                    glm::ivec3(CLUSTER_DIM_X / 8, CLUSTER_DIM_Y / 8, CLUSTER_DIM_Z));
     }
 
-    void LightManager::Update(uint32_t currentFrame, bool cameraUpdated)
+    void LightManager::Update(uint32_t currentFrame)
     {
+        const bool cameraUpdated = CameraManager::GetInstance()->NeedsSync();
         bool directionalDirty = dirtyFlags[(int)LightType::DIRECTIONAL_LIGHT];
         for (int i = 0; i < (int)LightType::LIGHT_TYPE_CNT; ++i)
         {
@@ -145,9 +147,7 @@ namespace synmer::render
         }
 
         if (cameraUpdated || directionalDirty)
-            shadowManager->UpdateDirectionalShadowInfo(lightCnts[(int)LightType::DIRECTIONAL_LIGHT] == 0
-                                                           ? nullptr
-                                                           : reinterpret_cast<const DirectionalLight *>(cpuLightBuffers[(int)LightType::DIRECTIONAL_LIGHT]->data));
+            shadowManager->UpdateDirectionalShadowInfo(GetSun());
 
         bool directionalSync = lightUpdateCnts[(int)LightType::DIRECTIONAL_LIGHT] > 0;
         for (int i = 0; i < (int)LightType::LIGHT_TYPE_CNT; ++i)

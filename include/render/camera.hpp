@@ -23,10 +23,8 @@ namespace synmer::render
         glm::mat4 invView;
         glm::mat4 invProjection;
         glm::vec4 viewPos;
-        glm::mat4 previousViewProjection{1.0f};
 
         CameraInfo() = default;
-        bool operator==(const CameraInfo &) const = default;
 
         CameraInfo(float near, float far, float fov, float aspect,
                    glm::mat4 view, glm::mat4 projection, glm::vec3 viewPos)
@@ -38,6 +36,14 @@ namespace synmer::render
         CameraInfo(float near, float far, float fov, float aspect)
             : near(near), far(far), fov(fov), aspect(aspect),
               view(0), projection(0), invView(0), invProjection(0), viewPos(0) {}
+
+        glm::mat4 GetViewProjection() const { return projection * view; }
+    };
+
+    struct CameraUniform
+    {
+        CameraInfo camera;
+        glm::mat4 previousViewProjection{1.0f};
     };
 }
 

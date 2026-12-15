@@ -56,7 +56,7 @@ namespace synmer::common
         uiManager->Update(viewportSize);
         const auto input = pointer ? *pointer : synmer::ui::UIManager::BuildUIPointerInput(synmer::render::RenderEnvironment::GetInstance()->window, viewportSize);
         uiManager->ProcessPointer(viewportSize, input);
-        renderer->Update();
+        renderer->Update(SceneManager::GetInstance()->registry);
     }
 
     void Engine::FixedUpdate(float deltaTime)

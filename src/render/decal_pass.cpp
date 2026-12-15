@@ -1,4 +1,5 @@
 #include <render/decal_pass.hpp>
+#include <render/camera_manager.hpp>
 #include <asset/asset_manager.hpp>
 
 namespace synmer::render
@@ -187,7 +188,7 @@ namespace synmer::render
         vkCmdBeginRendering(commandBuffer, &rendering);
         const VkViewport viewport{0, 0, static_cast<float>(context->width), static_cast<float>(context->height), 0, 1};
         vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-        const glm::mat4 viewProjection = cameraInfo->projection * cameraInfo->view;
+        const auto &viewProjection = CameraManager::GetInstance()->GetRenderViewProjection();
         const Frustum frustum(viewProjection);
         const AABB bounds{glm::vec3(-0.5f), glm::vec3(0.5f)};
         for (auto &[id, unit] : units)

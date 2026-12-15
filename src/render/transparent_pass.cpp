@@ -1,4 +1,5 @@
 #include <render/transparent_pass.hpp>
+#include <render/camera_manager.hpp>
 #include <asset/asset_manager.hpp>
 #include <algorithm>
 
@@ -9,11 +10,10 @@ namespace synmer::render
 
     TransparentPass::TransparentPass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets,
                                      LightManager *lightManager, SkyboxManager *skyboxManager,
-                                     ShadowManager *shadowManager, HDRColorManager *hdrColorManager,
-                                     const CameraInfo *cameraInfo)
+                                     ShadowManager *shadowManager, HDRColorManager *hdrColorManager)
         : RenderPassBase(TRANSPARENT_PASS, ctx, globalDescriptorSets),
           lightManager(lightManager), skyboxManager(skyboxManager), shadowManager(shadowManager),
-          hdrColorManager(hdrColorManager), cameraInfo(cameraInfo), unitAllocator(1), taskNodeID(0)
+          hdrColorManager(hdrColorManager), unitAllocator(1), taskNodeID(0)
     {
     }
 
@@ -211,13 +211,15 @@ namespace synmer::render
 
         std::vector<SortedUnit> sorted;
         sorted.reserve(units.size());
-        const Frustum frustum(cameraInfo->projection * cameraInfo->view);
+        auto *cameras = CameraManager::GetInstance();
+        const Frustum frustum(cameras->GetRenderViewProjection());
+        const auto &view = cameras->GetCameraInfo().view;
         for (auto &entry : units)
         {
             if (!entry.second.unit->IsVisible(frustum))
                 continue;
             const glm::vec4 worldOrigin = entry.second.unit->modelMatrix[3];
-            sorted.push_back({&entry.second, (cameraInfo->view * worldOrigin).z});
+            sorted.push_back({&entry.second, (view * worldOrigin).z});
         }
         std::stable_sort(sorted.begin(), sorted.end(),
                          [](const SortedUnit &a, const SortedUnit &b)

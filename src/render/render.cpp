@@ -1,104 +1,20 @@
 #include <render/render.hpp>
-#include <component/camera.hpp>
 #include <component/skeleton_animator.hpp>
 #include <entt/entity/registry.hpp>
 #include <logger.hpp>
-#include <algorithm>
 
 namespace synmer::render
 {
-    namespace
-    {
-        const CameraInfo defaultCamera(0.1f, 1000.0f, glm::radians(60.0f), 1.0f,
-                                       glm::mat4(1.0f), glm::mat4(1.0f), glm::vec3(0.0f));
-    }
-
     Renderer *Renderer::instance;
-
-    Renderer::Renderer() : hostCameraInfo(defaultCamera) {}
-
-    void Renderer::BindRegistry(entt::registry *registry)
-    {
-        instance->registry = registry;
-        instance->currentCamera = entt::null;
-        instance->cameraOverride = nullptr;
-    }
-
-    entt::entity Renderer::GetCurrentCamera()
-    {
-        if (!instance->registry)
-            return entt::null;
-        auto cameras = instance->registry->view<synmer::component::Camera>();
-        if (!cameras.contains(instance->currentCamera))
-        {
-            const auto next = cameras.back();
-            if (next != instance->currentCamera)
-            {
-                instance->currentCamera = next;
-                if (!instance->cameraOverride)
-                    ResetTemporalHistory();
-            }
-        }
-        return instance->currentCamera;
-    }
-
-    void Renderer::SetCurrentCamera(entt::entity entity)
-    {
-        if (entity == instance->currentCamera || !instance->registry || !instance->registry->all_of<synmer::component::Camera>(entity))
-            return;
-        instance->currentCamera = entity;
-        if (!instance->cameraOverride)
-            ResetTemporalHistory();
-    }
-
-    void Renderer::SetCameraOverride(const CameraInfo *camera)
-    {
-        if (instance->cameraOverride == camera)
-            return;
-        instance->cameraOverride = camera;
-        ResetTemporalHistory();
-    }
-
-    const CameraInfo &Renderer::GetCameraInfo()
-    {
-        const CameraInfo *info = instance->cameraOverride;
-        if (!info)
-        {
-            auto entity = GetCurrentCamera();
-            info = entity == entt::null ? &defaultCamera : &instance->registry->get<synmer::component::Camera>(entity).cameraInfo;
-        }
-
-        if (instance->hostCameraInfo != *info)
-        {
-            instance->hostCameraInfo = *info;
-            instance->cameraInfoUpdateCnt = MAX_FRAMES_IN_FLIGHT;
-        }
-        return instance->hostCameraInfo;
-    }
-
-    CameraInfo Renderer::GetLogicalCameraInfo()
-    {
-        if (instance->cameraOverride)
-            return *instance->cameraOverride;
-        const auto entity = GetCurrentCamera();
-        if (entity == entt::null)
-            return defaultCamera;
-        const auto &[camera, transform] = instance->registry->get<synmer::component::Camera, synmer::common::Transform>(entity);
-        return camera.GetLogicalCameraInfo(transform);
-    }
 
     void Renderer::Reset()
     {
         WaitIdle();
-        instance->currentCamera = entt::null;
-        instance->cameraOverride = nullptr;
+        CameraManager::Reset();
         for (auto &pass : instance->subPasses)
             pass->Reset();
         instance->lightManager->Reset();
         instance->quadManager.Reset();
-        // Keep frame-graph synchronization counters and the swapchain intact.
-        instance->hostCameraInfo = defaultCamera;
-        instance->cameraInfoUpdateCnt = MAX_FRAMES_IN_FLIGHT;
     }
 
     void Renderer::initDescriptorSet()
@@ -191,9 +107,7 @@ namespace synmer::render
         for (auto &subpass : instance->subPasses)
             subpass->OnWindowResize(*instance->frameGraph, ctx);
         instance->frameGraph->MarkNeedRecompile();
-        if (instance->registry)
-            for (auto [entity, camera] : instance->registry->view<synmer::component::Camera>().each())
-                camera.UpdateProjection(ctx->width, ctx->height);
+        CameraManager::GetInstance()->OnWindowResize(ctx->width, ctx->height);
     }
 
     void Renderer::recreate(RenderContext *ctx)
@@ -208,7 +122,7 @@ namespace synmer::render
         hdrColorManager->OnWindowResize(*frameGraph, context);
     }
 
-    void Renderer::render()
+    void Renderer::Update(entt::registry &registry)
     {
         uint32_t imageIndex = context->AcquireNextImage(currentFrame);
 
@@ -217,30 +131,20 @@ namespace synmer::render
         frameGraph->LogProfile(currentFrame);
 #endif
 
-        for (auto [entity, animator] : registry->view<synmer::component::SkeletonAnimator>().each())
+        for (auto [entity, animator] : registry.view<synmer::component::SkeletonAnimator>().each())
             animator.Upload(currentFrame);
 
-        const auto &camera = GetCameraInfo();
-        bool cameraUpdated = cameraInfoUpdateCnt > 0;
-        if (cameraUpdated)
-        {
-            SYNMER_LOG_DEBUG("CAM INFO UPD {}", cameraInfoUpdateCnt)
-            --cameraInfoUpdateCnt;
-        }
+        const auto &camera = CameraManager::GetInstance()->PrepareFrame(camInfoBuffers[currentFrame], getTAAPass());
+        const auto viewProjection = camera.GetViewProjection();
 
         if (auto it = subPassMap.find(GBUFFER_PASS); it != subPassMap.end())
-            static_cast<GBufferPass *>(subPasses[it->second].get())->UpdateLods(camera);
+            static_cast<GBufferPass *>(subPasses[it->second].get())->UpdateLods(viewProjection);
         if (auto *pass = GetTransparentPass())
-            pass->UpdateLods(camera);
+            pass->UpdateLods(viewProjection);
         if (auto *pass = GetShadowPass())
-            pass->UpdateLods(camera);
+            pass->UpdateLods(viewProjection);
 
-        auto *taaPass = getTAAPass();
-        renderCameraInfo = taaPass ? taaPass->PrepareCamera(camera) : camera;
-        if (taaPass || cameraUpdated)
-            camInfoBuffers[currentFrame].ToBuffer(0, &renderCameraInfo, sizeof(CameraInfo));
-
-        lightManager->Update(currentFrame, cameraUpdated);
+        lightManager->Update(currentFrame);
         skyboxManager->Update(camera.viewPos.y);
         quadManager.Sync(currentFrame);
 
@@ -248,11 +152,6 @@ namespace synmer::render
 
         frameGraph->Execute(currentFrame, imageIndex);
         context->Present(currentFrame, imageIndex);
-    }
-
-    void Renderer::Update()
-    {
-        render();
         currentFrame = (currentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
     }
 }

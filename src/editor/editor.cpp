@@ -1,4 +1,5 @@
 #include <editor/editor.hpp>
+#include <render/camera_manager.hpp>
 #include <editor/gizmo.hpp>
 #include <component/camera.hpp>
 #include <imgui_internal.h>
@@ -231,7 +232,7 @@ namespace synmer::editor
             const auto firstVertex = static_cast<uint32_t>(gizmoLines.size());
             if (const auto *sceneCamera = sceneManager->registry.try_get<synmer::component::Camera>(selectedEntity);
                 sceneCamera && !sceneManager->IsPendingDestroy(selectedEntity))
-                appendFrustumLines(sceneCamera->cameraInfo, gizmoLines);
+                appendFrustumLines(sceneCamera->GetCameraInfo(), gizmoLines);
             extractNavMeshLinkLines(*sceneManager, selectedEntity, gizmoLines);
             extractDecalLines(*sceneManager, selectedEntity, gizmoLines);
             extractLightLines(*sceneManager, *synmer::render::Renderer::GetInstance()->lightManager, selectedEntity, gizmoLines);
@@ -239,8 +240,8 @@ namespace synmer::editor
             if (vertexCount != 0)
                 gizmoBatches.push_back({firstVertex, vertexCount, glm::vec4(1.0f, 0.75f, 0.2f, 1.0f)});
         }
-        const auto &camera = synmer::render::Renderer::GetCameraInfo();
-        editorRenderer->Update(camera.projection * camera.view, gizmoLines, gizmoBatches);
+        const auto &camera = synmer::render::CameraManager::GetInstance()->GetCameraInfo();
+        editorRenderer->Update(camera.GetViewProjection(), gizmoLines, gizmoBatches);
         synmer::common::InputManager::EndFrame();
         return true;
     }

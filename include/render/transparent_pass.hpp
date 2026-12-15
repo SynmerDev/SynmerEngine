@@ -1,7 +1,6 @@
 #ifndef TRANSPARENT_PASS_H
 #define TRANSPARENT_PASS_H
 
-#include <render/camera.hpp>
 #include <render/hdr_color.hpp>
 #include <render/light_manager.hpp>
 #include <render/renderinfo.hpp>
@@ -17,8 +16,7 @@ namespace synmer::render
     public:
         TransparentPass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets,
                         LightManager *lightManager, SkyboxManager *skyboxManager,
-                        ShadowManager *shadowManager, HDRColorManager *hdrColorManager,
-                        const CameraInfo *cameraInfo);
+                        ShadowManager *shadowManager, HDRColorManager *hdrColorManager);
         ~TransparentPass() override = default;
 
         void Reset() override
@@ -33,10 +31,10 @@ namespace synmer::render
                   ResourceNodeIDMap &currentResourceNodeID) override;
         synmer::ds::id64_t AddUnit(std::shared_ptr<Material> &material, RenderUnit *unit);
         void RemoveUnit(synmer::ds::id64_t id);
-        void UpdateLods(const CameraInfo &camera)
+        void UpdateLods(const glm::mat4 &viewProjection)
         {
             for (auto &[id, entry] : units)
-                entry.unit->UpdateLod(camera);
+                entry.unit->UpdateLod(viewProjection);
         }
 
         void Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer,
@@ -74,7 +72,6 @@ namespace synmer::render
         SkyboxManager *skyboxManager;
         ShadowManager *shadowManager;
         HDRColorManager *hdrColorManager;
-        const CameraInfo *cameraInfo;
         std::shared_ptr<Texture2D> brdfLUT;
         std::map<Material *, std::unique_ptr<MaterialState>> materialStates;
         std::map<synmer::ds::id64_t, UnitEntry> units;

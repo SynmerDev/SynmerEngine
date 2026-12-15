@@ -7,6 +7,7 @@
 #include <component/transform.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/matrix_inverse.hpp>
+#include <utility>
 
 #ifdef _MINWINDEF_
 #undef near
@@ -20,7 +21,6 @@ namespace synmer::component
         float fovRadians = glm::radians(60.0f);
         float width = 1280.0f;
         float height = 720.0f;
-        float aspect = width / height;
         float nearPlane = 0.1f;
         float farPlane = 1000.0f;
 
@@ -33,7 +33,7 @@ namespace synmer::component
         synmer::common::Result<void> Validate() const
         {
             if (!std::isfinite(width) || width <= 0 || !std::isfinite(height) || height <= 0 ||
-                !std::isfinite(aspect) || aspect <= 0 || !std::isfinite(nearPlane) || nearPlane <= 0 ||
+                !std::isfinite(width / height) || width / height <= 0 || !std::isfinite(nearPlane) || nearPlane <= 0 ||
                 !std::isfinite(farPlane) || farPlane <= nearPlane)
                 return std::unexpected("invalid camera dimensions or clipping planes");
             if (!std::isfinite(fovRadians) || fovRadians <= 0 || fovRadians >= glm::pi<float>())
@@ -44,7 +44,7 @@ namespace synmer::component
         CameraData() = default;
         CameraData(const nlohmann::json &json)
             : fovRadians(glm::radians(json["fov"].get<float>())),
-              width(json["width"]), height(json["height"]), aspect(height > 0 ? width / height : 0),
+              width(json["width"]), height(json["height"]),
               nearPlane(json["near"]), farPlane(json["far"]) {}
         nlohmann::json ToJSON() const
         {
@@ -60,10 +60,6 @@ namespace synmer::component
     class Camera
     {
     public:
-        float width;
-        float height;
-        synmer::render::CameraInfo cameraInfo;
-
         Camera(const Camera &) = delete;
         Camera &operator=(const Camera &) = delete;
         Camera(Camera &&) noexcept = default;
@@ -79,16 +75,18 @@ namespace synmer::component
             data.fovRadians = cameraInfo.fov;
             data.width = width;
             data.height = height;
-            data.aspect = cameraInfo.aspect;
             data.nearPlane = cameraInfo.near;
             data.farPlane = cameraInfo.far;
         }
 
         void Unload() {}
 
+        const synmer::render::CameraInfo &GetCameraInfo() const { return cameraInfo; }
+        bool ConsumeDirty() { return std::exchange(dirty, false); }
+
         void OnTransformed(const synmer::common::Transform &transform)
         {
-            updateView(cameraInfo, transform);
+            dirty |= updateView(cameraInfo, transform);
         }
 
         synmer::render::CameraInfo GetLogicalCameraInfo(const synmer::common::Transform &transform) const
@@ -103,34 +101,52 @@ namespace synmer::component
             width = static_cast<float>(w);
             height = static_cast<float>(h);
             cameraInfo.aspect = width / height;
-            UpdateProjection();
+            updateProjection();
         }
 
-        void UpdateProjection()
+        void UpdateProjection(float fovRadians, float nearPlane, float farPlane)
+        {
+            cameraInfo.fov = fovRadians;
+            cameraInfo.near = nearPlane;
+            cameraInfo.far = farPlane;
+            updateProjection();
+        }
+
+    private:
+        float width;
+        float height;
+        synmer::render::CameraInfo cameraInfo;
+        bool dirty = true;
+
+        Camera(const synmer::common::Transform &transform, const CameraData &data)
+            : width(data.width), height(data.height),
+              cameraInfo(data.nearPlane, data.farPlane, data.fovRadians, width / height)
+        {
+            OnTransformed(transform);
+            updateProjection();
+        }
+
+        void updateProjection()
         {
             cameraInfo.projection = glm::perspective(cameraInfo.fov, cameraInfo.aspect, cameraInfo.near, cameraInfo.far);
             cameraInfo.projection[1][1] *= -1;
             cameraInfo.invProjection = glm::inverse(cameraInfo.projection);
+            dirty = true;
         }
 
-    private:
-        Camera(const synmer::common::Transform &transform, const CameraData &data)
-            : width(data.width), height(data.height),
-              cameraInfo(data.nearPlane, data.farPlane, data.fovRadians, data.aspect)
-        {
-            updateView(cameraInfo, transform);
-            UpdateProjection();
-        }
-
-        static void updateView(synmer::render::CameraInfo &info, const synmer::common::Transform &transform)
+        static bool updateView(synmer::render::CameraInfo &info, const synmer::common::Transform &transform)
         {
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
-            const glm::vec3 gfront = rotation * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f);
-            const glm::vec3 gup = rotation * glm::vec4(0.0f, 1.0f, 0.0f, 0.0f);
+            const glm::vec3 gfront = rotation * glm::vec3(0.0f, 0.0f, -1.0f);
+            const glm::vec3 gup = rotation * glm::vec3(0.0f, 1.0f, 0.0f);
+            const auto view = glm::lookAt(position, position + gfront, gup);
+            if (info.view == view && glm::vec3(info.viewPos) == position)
+                return false;
             info.viewPos = glm::vec4(position, 0.0f);
-            info.view = glm::lookAt(position, position + gfront, gup);
-            info.invView = glm::inverse(info.view);
+            info.view = view;
+            info.invView = glm::inverse(view);
+            return true;
         }
     };
 }

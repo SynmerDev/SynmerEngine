@@ -3,7 +3,6 @@
 
 #include <render/buffer.hpp>
 #include <render/frame_graph.hpp>
-#include <render/camera.hpp>
 #include <render/render_config.hpp>
 #include <array>
 #include <entt/entity/entity.hpp>
@@ -57,7 +56,7 @@ namespace synmer::render
     class ShadowManager
     {
     public:
-        ShadowManager(RenderContext *ctx, FrameGraph &frameGraph, const CameraInfo *cameraInfo,
+        ShadowManager(RenderContext *ctx, FrameGraph &frameGraph,
                       const DirectionalShadowConfig &directionalConfig);
         ~ShadowManager();
         ShadowManager(const ShadowManager &) = delete;
@@ -97,7 +96,6 @@ namespace synmer::render
 
     private:
         RenderContext *context;
-        const CameraInfo *cameraInfo;
         DirectionalShadowConfig directionalConfig;
         SpotShadowConfig spotConfig;
         PointShadowConfig pointConfig;
