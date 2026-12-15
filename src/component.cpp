@@ -167,22 +167,8 @@ namespace synmer::common
             if (auto loaded = data.LoadAssets(); !loaded)
                 return loaded;
         }
-        if constexpr (std::is_same_v<Component, synmer::component::DirectionalLight>)
-            if (!synmer::render::Renderer::GetInstance()->lightManager->CanAdd(synmer::render::LightType::DIRECTIONAL_LIGHT))
-                return std::unexpected("Directional light capacity exceeded");
-        if constexpr (std::is_same_v<Component, synmer::component::PointLight>)
-            if (!synmer::render::Renderer::GetInstance()->lightManager->CanAdd(synmer::render::LightType::POINT_LIGHT))
-                return std::unexpected("Point light capacity exceeded");
-        if constexpr (std::is_same_v<Component, synmer::component::SpotLight>)
-            if (!synmer::render::Renderer::GetInstance()->lightManager->CanAdd(synmer::render::LightType::SPOT_LIGHT))
-                return std::unexpected("Spot light capacity exceeded");
-        addPreparedComponent<Component>(entity, data);
-        if constexpr (std::is_same_v<Component, synmer::component::SocketAttachment>)
-            if (auto valid = registry.get<Component>(entity).BindSocket(registry, entity, data); !valid)
-            {
-                registry.remove<Component>(entity);
-                return valid;
-            }
+        if (auto created = addPreparedComponent<Component>(entity, data); !created)
+            return created;
 
         if constexpr (requires(Component &c) { c.Start(); })
             if (IsRunning())
@@ -226,7 +212,7 @@ namespace synmer::common
                                    {
             if (auto valid = validateComponentMutation(entity); !valid)
                 return valid;
-            if (type == ComponentType::Transform || (type == ComponentType::Script && ScriptManager::HasScripts(entity)))
+            if (type == ComponentType::Transform)
                 return std::unexpected("component already exists");
             if (type == ComponentType::Script)
                 return std::unexpected("dynamic script addition is not supported");

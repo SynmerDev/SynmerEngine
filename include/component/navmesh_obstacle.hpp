@@ -55,11 +55,17 @@ namespace synmer::component
 
     class NavMeshObstacle
     {
-    public:
-        NavMeshObstacle(synmer::common::Transform &transform, const NavMeshObstacleData &data) : data(data)
+        NavMeshObstacle(const synmer::common::Transform &transform, const NavMeshObstacleData &data) : data(data)
         {
             updateBounds(transform);
         }
+
+    public:
+        static synmer::common::Result<NavMeshObstacle> Create(const synmer::common::Transform &transform, const NavMeshObstacleData &data)
+        {
+            return NavMeshObstacle(transform, data);
+        }
+
         void Start()
         {
             if (started)

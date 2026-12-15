@@ -107,6 +107,8 @@ namespace synmer::component
 
     class RigidBody
     {
+        RigidBody() = default;
+
     public:
         JPH::BodyID bodyID;
         std::shared_ptr<synmer::physics::PhyscisShape> shapeAsset;
@@ -137,13 +139,14 @@ namespace synmer::component
             return *this;
         }
 
-        RigidBody(entt::entity entity, const synmer::common::Transform &transform,
-                  const RigidBodyData &data)
+        static synmer::common::Result<RigidBody> Create(entt::entity entity, const synmer::common::Transform &transform,
+                                                        const RigidBodyData &data)
         {
-            shapeAsset = data.shape.Get();
+            RigidBody body;
+            body.shapeAsset = data.shape.Get();
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
-            JPH::BodyCreationSettings settings(shapeAsset->shapeRef,
+            JPH::BodyCreationSettings settings(body.shapeAsset->shapeRef,
                                                synmer::math::ToJoltRVec3(position),
                                                synmer::math::ToJoltQuat(rotation), data.motionType, data.layer);
             settings.mUserData = static_cast<uint64_t>(entity);
@@ -151,14 +154,17 @@ namespace synmer::component
             settings.mRestitution = data.restitution;
             settings.mMotionQuality = data.motionQuality;
             settings.mGravityFactor = data.gravityFactor;
-            hasMassOverride = data.hasMassOverride;
-            mass = data.mass;
-            staticMotionQuality = data.motionQuality;
-            staticGravityFactor = data.gravityFactor;
-            interpolation.enabled = data.interpolate;
-            ResetInterpolation(position, rotation);
-            applyMassOverride(settings);
-            bodyID = synmer::physics::PhysicsManager::GetBodyInterface().CreateAndAddBody(settings, JPH::EActivation::Activate);
+            body.hasMassOverride = data.hasMassOverride;
+            body.mass = data.mass;
+            body.staticMotionQuality = data.motionQuality;
+            body.staticGravityFactor = data.gravityFactor;
+            body.interpolation.enabled = data.interpolate;
+            body.ResetInterpolation(position, rotation);
+            body.applyMassOverride(settings);
+            body.bodyID = synmer::physics::PhysicsManager::GetBodyInterface().CreateAndAddBody(settings, JPH::EActivation::Activate);
+            if (body.bodyID.IsInvalid())
+                return std::unexpected("physics body capacity exceeded");
+            return body;
         }
 
         // A transient snapshot for export/editor use, with authoring intent restored.

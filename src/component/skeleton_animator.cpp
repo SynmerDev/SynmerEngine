@@ -12,7 +12,6 @@
 #include <ozz/base/maths/simd_quaternion.h>
 #include <ozz/base/maths/vec_float.h>
 #include <cstring>
-#include <iostream>
 #include <math/glm_ozz.hpp>
 
 namespace synmer::component
@@ -155,7 +154,6 @@ namespace synmer::component
           descriptorSets(std::exchange(other.descriptorSets, {})),
           skeletonBuffers(std::move(other.skeletonBuffers))
     {
-        bindRenderUpdateCallback();
     }
 
     SkeletonAnimator &SkeletonAnimator::operator=(SkeletonAnimator &&other) noexcept
@@ -187,12 +185,11 @@ namespace synmer::component
             skinningMatrices = std::move(other.skinningMatrices);
             descriptorSets = std::exchange(other.descriptorSets, {});
             skeletonBuffers = std::move(other.skeletonBuffers);
-            bindRenderUpdateCallback();
         }
         return *this;
     }
 
-    SkeletonAnimator::SkeletonAnimator(synmer::common::Transform &transform, const SkeletonAnimatorData &componentData)
+    SkeletonAnimator::SkeletonAnimator(const SkeletonAnimatorData &componentData)
         : material(componentData.material.Get()), skeleton(componentData.skeleton.Get()),
           castsShadow(componentData.castsShadow),
           shadowRenderID(0)
@@ -205,15 +202,15 @@ namespace synmer::component
             if (animation.events)
                 animations.back().events = *animation.events;
         }
-        std::shared_ptr<const synmer::render::Mesh> mesh = componentData.mesh.Get();
-        int numSOAJoints = skeleton->skeleton.num_soa_joints();
-        int numJoints = skeleton->skeleton.num_joints();
-        blendedLocals.resize(numSOAJoints);
-        models.resize(numJoints);
-        skinningMatrices.resize(mesh->joints.size());
+        blendedLocals.resize(skeleton->skeleton.num_soa_joints());
+        models.resize(skeleton->skeleton.num_joints());
+        skinningMatrices.resize(componentData.mesh.Get()->joints.size());
+    }
 
-        for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
-            skeletonBuffers.emplace_back(sizeof(float) * 16 * MAX_BONE_PER_SKELETON * 2, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+    synmer::common::Result<SkeletonAnimator> SkeletonAnimator::Create(const synmer::common::Transform &transform,
+                                                                      const SkeletonAnimatorData &data)
+    {
+        auto *gbuffer = synmer::render::Renderer::GetGBufferPass();
 
         VkDescriptorSetLayoutBinding layoutBinding{};
         layoutBinding.binding = 0;
@@ -231,39 +228,31 @@ namespace synmer::component
         SYNMER_VK_CHECK(vkCreateDescriptorSetLayout(synmer::render::globalLogicalDevice, &layoutInfo, nullptr, &descriptorSetInfo.layout),
                         "Failed to create skeleton descriptor set layout")
 
-        descriptorSets.resize(synmer::render::MAX_FRAMES_IN_FLIGHT);
-        for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
-            descriptorSets[i] = synmer::render::VulkanResourceManager::AllocateDescriptorSet(descriptorSetInfo);
-
-        VkWriteDescriptorSet descriptorSetWrite{};
+        SkeletonAnimator animator(data);
+        animator.skeletonBuffers.reserve(synmer::render::MAX_FRAMES_IN_FLIGHT);
+        animator.descriptorSets.reserve(synmer::render::MAX_FRAMES_IN_FLIGHT);
         for (int i = 0; i < synmer::render::MAX_FRAMES_IN_FLIGHT; ++i)
         {
-            VkDescriptorBufferInfo bufferInfo = skeletonBuffers[i].GetDescriptorBufferInfo();
-            synmer::render::ConstructDescriptorSetWrite(descriptorSetWrite, descriptorSets[i], 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfo);
-            vkUpdateDescriptorSets(synmer::render::globalLogicalDevice, 1, &descriptorSetWrite, 0, nullptr);
+            auto &buffer = animator.skeletonBuffers.emplace_back(sizeof(float) * 16 * MAX_BONE_PER_SKELETON * 2, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+            auto set = synmer::render::VulkanResourceManager::AllocateDescriptorSet(descriptorSetInfo);
+            animator.descriptorSets.push_back(set);
+            VkDescriptorBufferInfo bufferInfo = buffer.GetDescriptorBufferInfo();
+            VkWriteDescriptorSet write{};
+            synmer::render::ConstructDescriptorSetWrite(write, set, 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfo);
+            vkUpdateDescriptorSets(synmer::render::globalLogicalDevice, 1, &write, 0, nullptr);
         }
 
-        renderUnit = std::make_unique<synmer::render::RenderUnit>(mesh, transform.model, descriptorSets[0], false);
-        shadowRenderUnit = std::make_unique<synmer::render::RenderUnit>(mesh, transform.model, descriptorSets[0], false);
-
-        const auto &names = skeleton->skeleton.joint_names();
-        for (auto &n : names)
-        {
-            std::cout << std::string(n) << "\n";
-        }
-
-        synmer::render::Renderer *renderer = synmer::render::Renderer::GetInstance();
-        renderID = renderer->GetGBufferPass()->AddUnit(material, renderUnit.get(), true);
-        if (castsShadow)
-        {
-            synmer::render::ShadowPass *shadowPass = renderer->GetShadowPass();
-            if (shadowPass != nullptr)
-                shadowRenderID = shadowPass->AddUnit(shadowRenderUnit.get(), true);
-        }
-        updatePose(0.0f);
-        PrepareIK();
-        SolveIK();
-        bindRenderUpdateCallback();
+        auto mesh = data.mesh.Get();
+        animator.renderUnit = std::make_unique<synmer::render::RenderUnit>(mesh, transform.model, animator.descriptorSets[0], false);
+        animator.shadowRenderUnit = std::make_unique<synmer::render::RenderUnit>(mesh, transform.model, animator.descriptorSets[0], false);
+        animator.renderID = gbuffer->AddUnit(animator.material, animator.renderUnit.get(), true);
+        if (animator.castsShadow)
+            if (auto *shadowPass = synmer::render::Renderer::GetShadowPass())
+                animator.shadowRenderID = shadowPass->AddUnit(animator.shadowRenderUnit.get(), true);
+        animator.updatePose(0.0f);
+        animator.PrepareIK();
+        animator.SolveIK();
+        return animator;
     }
 
     SkeletonAnimator::~SkeletonAnimator()
@@ -317,7 +306,6 @@ namespace synmer::component
                 shadowPass->RemoveUnit(shadowRenderID);
             shadowRenderID = 0;
         }
-        renderer->RemoveRenderUpdateCallback(renderID);
     }
 
     glm::mat4 SkeletonAnimator::GetSocketTransform(size_t index) const
@@ -536,12 +524,6 @@ namespace synmer::component
         if (index >= animations.size() || joint >= GetJointCount())
             return std::unexpected("animation or joint index is out of range");
         return getPackedWeight(animations[index].jointWeights, joint);
-    }
-
-    void SkeletonAnimator::bindRenderUpdateCallback()
-    {
-        synmer::render::Renderer::AddRenderUpdateCallback(
-            renderID, std::bind(&SkeletonAnimator::upload, this, std::placeholders::_1));
     }
 
     void SkeletonAnimator::releaseDescriptorSets()
@@ -905,7 +887,7 @@ namespace synmer::component
         }
     }
 
-    void SkeletonAnimator::upload(uint32_t currentFrame)
+    void SkeletonAnimator::Upload(uint32_t currentFrame)
     {
         float *bufferp = (float *)(skeletonBuffers[currentFrame].data);
         const size_t paletteSize = skinningMatrices.size() * sizeof(float) * 16;

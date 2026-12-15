@@ -29,6 +29,8 @@ namespace synmer::component
 
     class AudioListener
     {
+        explicit AudioListener(const AudioListenerData &componentData) : enabled(componentData.enabled), listenerLoaded(true) {}
+
     public:
         int32_t listenerIndex = 0;
         bool enabled = true;
@@ -40,7 +42,10 @@ namespace synmer::component
         AudioListener(AudioListener &&) noexcept = default;
         AudioListener &operator=(AudioListener &&) noexcept = default;
 
-        AudioListener(const AudioListenerData &componentData) : enabled(componentData.enabled), listenerLoaded(true) {}
+        static synmer::common::Result<AudioListener> Create(const AudioListenerData &data)
+        {
+            return AudioListener(data);
+        }
 
         void FillData(AudioListenerData &data) const
         {

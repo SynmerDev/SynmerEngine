@@ -21,12 +21,6 @@ RigidBody 的可选 JSON 字段 `interpolate` 默认为 `false`，编辑器通�
 
 显示姿态应用于模型、阴影、贴花、相机和灯光，普通子节点继承显示变换；带独立 RigidBody 的子节点按自己的世界姿态与插值开关显示。插值不会修改导航或物理组件。暂停时保持最近的显示姿态。脚本自行跟随目标的相机仍读取最新逻辑 Transform，本选项不会自动改变跟随脚本。骨骼关节姿态和 CharacterController 自身的插值不包含在此选项中。
 
-## 相机逻辑查询与显示姿态
-
-相机显示姿态参与刚体插值，`Renderer::GetCameraInfo()` 返回用于显示的相机数据。`Renderer::GetLogicalCameraInfo()` 通过当前相机的注册回调，使用相机实体的最新逻辑 Transform 和当前投影参数生成查询快照，不修改显示数据。回调按 registry 与实体 ID 定位组件，不持有可能因紧凑存储搬移而失效的组件指针。
-
-`Input.TryGetMouseRay` 使用逻辑相机快照，因此在 FixedUpdate、LateUpdate 中及显示插值之后，射线均对应最新逻辑相机姿态。开启插值时，逻辑射线与延迟显示的画面可能存在偏移；此接口用于当前物理世界查询。编辑器自由相机等未注册逻辑查询回调的相机使用当前显示姿态。相机切换、移除和场景 Reset 与相机注册表共用生命周期。
-
 ## 插值开关与历史重置
 
 C++ 通过 `RigidBody::SetInterpolationEnabled(bool)` 切换，`IsInterpolationEnabled()` 查询。切换和通过 SceneTransformSystem 同步到物理的变换修改会重置插值历史；原生代码直接通过 Jolt 传送刚体时，须同步场景 Transform 并调用 `ResetInterpolation(position, rotation)`，避免跨越传送路径插值。

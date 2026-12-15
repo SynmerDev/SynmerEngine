@@ -3,7 +3,6 @@
 
 #include <Jolt/Jolt.h>
 #include <json_validation.hpp>
-#include <component/transform.hpp>
 #include <Jolt/Physics/Constraints/FixedConstraint.h>
 #include <Jolt/Physics/Constraints/PointConstraint.h>
 #include <Jolt/Physics/Constraints/HingeConstraint.h>
@@ -558,7 +557,7 @@ namespace synmer::component
         using Data = JointData<Settings>;
         using SettingsType = Settings;
         static constexpr auto Type = Settings::Component;
-        JointComponent(entt::registry &registry, entt::entity entity, synmer::common::Transform &, const Data &data);
+        static synmer::common::Result<JointComponent> Create(entt::registry &registry, entt::entity entity, const Data &data);
         JointComponent(JointComponent &&) noexcept = default;
         JointComponent &operator=(JointComponent &&) noexcept = default;
         void FillData(Data &out) const { out = data; }
@@ -797,6 +796,9 @@ namespace synmer::component
             requires(std::is_same_v<Settings, SwingTwistJointSettings> || std::is_same_v<Settings, SixDOFJointSettings>);
 
     private:
+        JointComponent(entt::registry &registry, entt::entity entity, const Data &data)
+            : Joint(registry, entity, Type), data(data) {}
+
         Data data;
         JointCommonSettings &commonSettings() override { return data.settings; }
         void loadConstraint() override;

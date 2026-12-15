@@ -57,7 +57,6 @@ namespace synmer::component
 
     public:
         using Data = SocketAttachmentData;
-        explicit SocketAttachment(const Data &value) : data(value) {}
         SocketAttachment(const SocketAttachment &) = delete;
         SocketAttachment &operator=(const SocketAttachment &) = delete;
         SocketAttachment(SocketAttachment &&) noexcept = default;
@@ -66,7 +65,15 @@ namespace synmer::component
         const Data &GetData() const { return data; }
         void Unload() {}
 
-        // entity must own this component and have a Transform. Failure preserves the binding.
+        static synmer::common::Result<SocketAttachment> Create(const entt::registry &registry, entt::entity entity, const Data &data)
+        {
+            SocketAttachment attachment;
+            if (auto result = attachment.BindSocket(registry, entity, data); !result)
+                return std::unexpected(result.error());
+            return attachment;
+        }
+
+        // The entity must have a Transform. Failure preserves the binding.
         synmer::common::Result<void> BindSocket(const entt::registry &registry, entt::entity entity, const Data &value)
         {
             int index = -1;
@@ -89,6 +96,8 @@ namespace synmer::component
         }
 
     private:
+        SocketAttachment() = default;
+
         SocketAttachmentData data;
         std::weak_ptr<synmer::anim::Skeleton> boundSkeleton;
         int socketIndex = -1;

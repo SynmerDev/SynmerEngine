@@ -46,13 +46,20 @@ namespace synmer::component
         dtLocalBoundary walls;
     };
 
-    NavMeshAgent::NavMeshAgent(entt::entity entity, const synmer::common::Transform &transform, const NavMeshAgentData &data)
+    NavMeshAgent::NavMeshAgent(const synmer::common::Transform &transform, const NavMeshAgentData &data)
         : maxSpeed(data.maxSpeed), maxAcceleration(data.maxAcceleration),
           stoppingDistance(data.stoppingDistance), avoidanceEnabled(data.avoidanceEnabled),
           agentConfig(data.agentConfig.Get()), navMeshId(data.navMeshId),
           position(transform.GetGlobalPosition()), previous(position)
     {
-        synmer::navmesh::NavMeshManager::GetInstance()->RegisterAgent(navMeshId, entity);
+    }
+
+    synmer::common::Result<NavMeshAgent> NavMeshAgent::Create(entt::entity entity, const synmer::common::Transform &transform,
+                                                              const NavMeshAgentData &data)
+    {
+        NavMeshAgent agent(transform, data);
+        synmer::navmesh::NavMeshManager::GetInstance()->RegisterAgent(agent.navMeshId, entity);
+        return agent;
     }
 
     NavMeshAgent::~NavMeshAgent() = default;

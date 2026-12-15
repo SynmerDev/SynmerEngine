@@ -50,8 +50,14 @@ namespace synmer::component
 
     class NavMeshTile
     {
-    public:
         explicit NavMeshTile(const NavMeshTileData &data) : tiles(data.tiles.Get()) {}
+
+    public:
+        static synmer::common::Result<NavMeshTile> Create(const NavMeshTileData &data)
+        {
+            return NavMeshTile(data);
+        }
+
         void Start()
         {
             if (registered)

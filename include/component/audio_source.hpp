@@ -14,7 +14,6 @@
 #include <asset/asset_ref.hpp>
 #include <audio/audio_clip.hpp>
 #include <audio/audio_manager.hpp>
-#include <logger.hpp>
 
 namespace synmer::component
 {
@@ -143,6 +142,20 @@ namespace synmer::component
             }
         };
 
+        AudioSource(const AudioSourceData &componentData)
+            : playOnStart(componentData.playOnStart),
+              looping(componentData.looping),
+              volume(componentData.volume),
+              pitch(componentData.pitch),
+              spatializationEnabled(componentData.spatializationEnabled),
+              attenuationModel(componentData.attenuationModel),
+              rolloff(componentData.rolloff),
+              minDistance(componentData.minDistance),
+              maxDistance(componentData.maxDistance),
+              dopplerFactor(componentData.dopplerFactor)
+        {
+        }
+
     public:
         std::shared_ptr<synmer::audio::AudioClip> clip;
         bool playOnStart = true;
@@ -185,20 +198,12 @@ namespace synmer::component
             return *this;
         }
 
-        AudioSource(const AudioSourceData &componentData)
-            : playOnStart(componentData.playOnStart),
-              looping(componentData.looping),
-              volume(componentData.volume),
-              pitch(componentData.pitch),
-              spatializationEnabled(componentData.spatializationEnabled),
-              attenuationModel(componentData.attenuationModel),
-              rolloff(componentData.rolloff),
-              minDistance(componentData.minDistance),
-              maxDistance(componentData.maxDistance),
-              dopplerFactor(componentData.dopplerFactor)
+        static synmer::common::Result<AudioSource> Create(const AudioSourceData &data)
         {
-            if (auto loaded = SetClip(componentData.clip.Get()); !loaded)
-                SYNMER_FATAL("Cannot construct AudioSource: {}", loaded.error())
+            AudioSource source(data);
+            if (auto loaded = source.SetClip(data.clip.Get()); !loaded)
+                return std::unexpected(loaded.error());
+            return source;
         }
 
         ~AudioSource() = default;

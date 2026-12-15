@@ -1,26 +1,26 @@
 # 组件与系统的生命周期
 
-C++ 原生组件和 C# EntityScript 共用同一生命周期：从 Data 构造并注册、导出当前 Data、Start、Update / FixedUpdate / LateUpdate、Unload。组件负责局部行为，系统负责所有权、实体有效性和调用时机。
+C++ 原生组件和 C# EntityScript 共用同一生命周期：从 Data 创建并注册、导出当前 Data、Start、Update / FixedUpdate / LateUpdate、Unload。组件负责局部行为，系统负责所有权、实体有效性和调用时机。
 
 ## 1. 系统和组件的关系
 
 - `SceneManager` 持有运行时 registry，统一创建、增删组件、分派生命周期和延迟回收实体。引擎与编辑器共用其 Start / Update / FixedUpdate / LateUpdate 入口，由这些入口分派场景组件（含脚本）。场景系统读取 EngineState，决定组件生命周期的调用时机。
 - C# `SceneManager` 持有脚本对象和分发列表，在脚本构造并加载字段后完成注册。脚本用 `ScriptState` 枚举记录生命周期，C++ `ScriptManager` 负责互操作桥接。
 - `Engine::UpdateSimulation(deltaTime, accumulator)` 统一调度场景更新、固定步长物理模拟和音频更新；引擎与编辑器共用该入口，各自持有累积时间。渲染由各自的帧循环调用。
-- Render、Physics 等子系统持有注册的渲染单元、物理体等资源。组件准备和构造期间完成注册，Unload 撤销注册；Start 表示开始运行。
+- Render、Physics 等子系统持有注册的渲染单元、物理体等资源。组件创建期间完成注册，Unload 撤销注册；Start 表示开始运行。
 - 系统遍历 registry 或已注册脚本，保证所属实体、组件有效。外部调用（编辑器、C# 原生接口、异步请求）在入口验证实体与组件。
 - 原生组件按需实现 `Start()`、`Update(float deltaTime)`、`FixedUpdate(float deltaTime)`、`LateUpdate(float deltaTime)`，场景系统在编译期筛选钩子。C# 的固定更新钩子为 `FixedUpdate(float deltaTime)`，其余生命周期钩子为无参，均默认空实现，按覆盖掩码注册更新；覆盖识别匹配方法名及参数类型。
-- 结构修改只允许在主线程安全阶段进行，不能在遍历受影响组件池或渲染上传回调时修改结构。实体销毁和脚本提交的预制体实例化使用队列。
+- 结构修改只允许在主线程安全阶段进行，不能在遍历受影响组件池或上传渲染数据时修改结构。实体销毁和脚本提交的预制体实例化使用队列。
 
-## 2. Data、构造与导出
+## 2. Data、创建与导出
 
 ### 原生组件
 
-构造函数接受对应 `XxxData` 及必要的实体、Transform、registry 上下文，复制组件配置并完成资源注册。Data 中的资源须先经过 ValidateAssets / LoadAssets。`FillData(XxxData&)` 导出当前状态，`Unload()` 从子系统注销。
+场景实例化和动态添加共用 `SceneManager::addPreparedComponent`。调用前须完成 Data 校验和资源解析。组件目录中的每种类型都提供静态 `Create`，接收对应的 Data 和所需的实体、Transform 或 registry。持有实例数据的组件返回 `Result<组件类型>`，成功后才移入 registry。`FillData` 导出当前状态，`Unload` 从子系统注销。
 
-灯光是空标签，实际可变状态由 LightManager 持有，因此使用静态 `FillData(entity, data)` 和 `Unload(entity)`。Transform 是必需组件，由实体及变换系统管理，不允许单独删除。
+灯光组件是空标签，`Create` 返回 `Result<void>`，注册成功后才写入标签。导出和卸载使用静态 `FillData(entity, data)` 和 `Unload(entity)`。Transform 是必需组件，由实体及变换系统管理，不允许单独删除。
 
-原生运行时组件禁止复制；移动转移注册句柄，保持所属实体和生命周期状态。SkeletonAnimator 的上传回调捕获组件地址，使用 in_place_delete，手动移动时重绑回调。移动赋值释放目标原有资源，只能在安全结构修改阶段使用。组件删除前由系统调用 Unload；Reset 使用独立清理路径。
+原生运行时组件禁止复制；移动转移注册句柄，保持所属实体和生命周期状态。移动赋值释放目标原有资源，只能在安全结构修改阶段使用。组件删除前由系统调用 Unload；Reset 使用独立清理路径。
 
 ### C# 脚本
 
@@ -42,13 +42,13 @@ C++ 通过 `ScriptManager::GetEntityScriptsData(entity)` 同步获取该实体�
 
 Instantiate 的顺序：
 
-1. 验证 Ready 阶段、父实体和根变换的单根条件；本批包含脚本时检查 ScriptManager 已初始化。脚本二进制须在读取或导出入口通过校验。
+1. 验证 Ready 阶段、父实体和根变换的单根条件。脚本二进制须在读取或导出入口通过校验。
 2. 分配本批全部实体和 GameObject / Transform，建立层级并计算世界变换。
-3. 从 Data 构造全部原生组件，完成子系统注册。
-4. 批量构造、解析并注册本批脚本。
+3. 从 Data 创建全部原生组件，完成子系统注册。
+4. 本批包含脚本时，`ScriptManager::Load` 检查脚本系统是否已初始化，然后调用托管端批量构造、解析并注册脚本。
 5. 运行模式立即启动本批组件；编辑模式不调用 Start。
 
-Start 执行时本批全部组件已可用。原生组件先启动，再调用本批脚本 Start；实体之间和脚本之间的顺序没有约定。没有脚本的实体同样启动原生组件。
+批量创建期间，原生组件的 `Create` 或 `ScriptManager::Load` 返回错误时，引擎记录错误并退出。Start 执行时本批全部组件已可用。原生组件先启动，再调用本批脚本 Start；实体之间和脚本之间的顺序没有约定。没有脚本的实体同样启动原生组件。
 
 Instantiate 显式调度加载与启动，loadScripts 构造并注册脚本。批次原生启动遍历本批实体映射，托管 Start 接收本批带脚本的实体 ID，每个实体一次。全场景 Start 遍历有 Start 钩子的原生组件池，再通过托管 StartAll 启动已注册脚本。托管端在调用脚本前生成脚本对象快照，随后遍历快照分派回调。
 
@@ -58,7 +58,7 @@ Start 内发出的实例化请求若发生在正在处理的实例化批次内�
 
 ### 空实体和组件增删
 
-`CreateEntity(name, pos, scl, rot, isStatic)` 创建带 GameObject / Transform 的实体。`AddComponent(entity, ComponentType)` 或相应 Data 重载构造并注册组件，运行时立即调用该新组件的 Start，编辑时由进入运行的全场景 Start 统一启动。`RemoveComponent` 先 Unload，再删除组件。
+`CreateEntity(name, pos, scl, rot, isStatic)` 创建带 GameObject / Transform 的实体。`AddComponent(entity, ComponentType)` 和相应 Data 重载返回 `Result<void>`。组件的 `Create` 返回错误时，`AddComponent` 将错误传给调用方，registry 中不会新增该组件。创建成功后，运行时立即调用新组件的 Start，编辑时由进入运行的全场景 Start 统一启动。`RemoveComponent` 先 Unload，再删除组件。
 
 接口拒绝无效、待销毁实体和管理器退出期间的修改，也拒绝重复添加、删除不存在的组件。SkeletonAnimator 要求使用提供网格、材质和骨骼的数据重载。Script 的动态增删尚未接入这些接口；C# 的实体操作接口为异步 InstantiatePrefab、DestroyEntity、IsPendingDestroy。
 
@@ -81,20 +81,18 @@ C++ SceneManager::FixedUpdate(float deltaTime) 将本次调度使用的步长通
     → Jolt 模拟 → 物理结果同步到 Transform
   原生 LateUpdate → IK 基础姿态准备 → C# LateUpdate → IK 求解及蒙皮矩阵更新 → 挂点附着 Transform 同步 → 音频位置同步
   → 刚体显示姿态同步（沿父子层级传播至挂点附着子树）
-渲染：帧 fence 完成 → 上传动画姿态及相机、灯光等快照 → 提交渲染
+渲染当前帧
 ```
 
 物理模拟在场景 FixedUpdate 返回后推进，场景通过物理更新监听器同步 Transform。音频在场景 LateUpdate 返回后更新。调度层在推进物理和音频前重新检查运行状态，脚本回调中暂停或终止运行会阻止后续系统更新。
 
 编辑模式下，组件保持加载状态，实例化队列和三个运行更新阶段暂停处理，渲染可以继续。展示更新前，挂点附着根据现有骨骼姿态同步 Transform。
 
-SkeletonAnimator 构造和 Start 时以零时间计算姿态，运行时由场景在每个固定步的 C# FixedUpdate 之前调用 FixedUpdate，使用物理步长推进动画、采样混合并保存本步根运动增量。场景后续分派其余原生 FixedUpdate 时排除 SkeletonAnimator，保证每步仅推进一次。动画器只提供实体局部空间的位移和旋转参考值，不修改 Transform，也不向物理组件提交移动；C# 自行决定是否使用以及如何应用。
+SkeletonAnimator 在 Create 和 Start 时以零时间计算姿态，运行时由场景在每个固定步的 C# FixedUpdate 之前调用 FixedUpdate，使用物理步长推进动画、采样混合并保存本步根运动增量。场景后续分派其余原生 FixedUpdate 时排除 SkeletonAnimator，保证每步仅推进一次。动画器只提供实体局部空间的位移和旋转参考值，不修改 Transform，也不向物理组件提交移动；C# 自行决定是否使用以及如何应用。
 
 RootMotionDeltaPosition 和 RootMotionDeltaRotation 在 C# FixedUpdate 中表示当前固定步的增量，读取不消费，下一个动画固定步重新计算。Update 和 LateUpdate 读取的是最近一次动画固定步的结果，并非整帧累计值。没有固定步的渲染帧保持已有姿态和参考值；包含多个固定步的帧逐步计算。C# FixedUpdate 中修改的动画参数影响下一固定步，C# Update 中修改的参数影响随后第一个固定步。
 
-渲染回调在帧 fence 完成后，将最近计算的姿态上传至 GPU；姿态按固定更新频率变化，当前未实现固定步之间的显示插值。
-
-AudioSource 构造时从已解码的 AudioClip 创建独立播放实例；音频引擎不可用或播放资源创建失败时，记录错误并终止运行。Start 根据 `playOnStart` 决定是否播放。`SetClip` 返回 `Result<void>`，新声音加载成功后替换当前声音，失败保留当前 Clip 和播放状态；空 Clip 清空声音。主动播放由调用方调用 Play / Replay。CharacterController 在 FixedUpdate 推进，物理模拟后的场景监听器负责同步结果。
+`AudioSource::Create` 通过 `SetClip` 从已解码的 AudioClip 创建独立播放实例，音频引擎不可用或播放资源创建失败时返回错误。Start 根据 `playOnStart` 决定是否播放。`SetClip` 返回 `Result<void>`，新声音加载成功后替换当前声音，失败保留当前 Clip 和播放状态；空 Clip 清空声音。主动播放由调用方调用 Play / Replay。CharacterController 在 FixedUpdate 推进，物理模拟后的场景监听器负责同步结果。
 
 托管脚本状态为 `NotStarted → Starting → Started`，卸载时进入 `Unloading → Unloaded`；尚未启动或正在启动的脚本也可以卸载，Reset 直接进入 `Unloaded`。仅 `NotStarted` 可以开始启动；Start 回调返回后，仅仍为 `Starting` 的脚本转为 `Started`，避免覆盖回调期间发生的卸载或 Reset。Start 异常记录后仍按同样规则转为 `Started`，不重试启动。
 
@@ -118,9 +116,9 @@ Reset 是批量系统复位，不逐个执行 Unload。系统直接清空注册�
 
 - C++ SceneManager：Start / Update / FixedUpdate / LateUpdate 统一驱动场景系统；ScriptManager 提供同名托管桥接。调用方不能绕过场景系统直接推进某个运行组件。
 - C# 导出函数表：生命周期：Load、Start、StartAll、Update、FixedUpdate、LateUpdate、Unload、UnloadEntities、Reset；组件回调：UnregisterComponentCallbacks；脚本查询：HasScripts、GetScriptList；数据读写：GetScriptData、SetScriptData、GetEntityScriptsData。原生与托管程序集必须一起构建部署。
-- Camera / Transform 使用紧凑存储，不允许长期保存组件地址。相机回调通过 registry / entity 查询，卸载时注销；渲染单元持有模型矩阵副本。
+- Camera、Transform 和 SkeletonAnimator 使用紧凑存储，删除组件可能移动同池中的其他组件。需要跨结构修改访问组件时，保存实体句柄并重新查询。
 - 变换应通过 SceneTransformSystem 修改，使子节点、渲染、阴影和 UI 同步。直接修改 Transform 只影响组件本身。
-- 单独移除 RenderableObject / SkeletonAnimator 时调用 WaitIdle，等待 GPU 完成资源使用后再释放。其余注册和移除通过帧同步路径执行。
+- 单独移除 RenderableObject 或 SkeletonAnimator 时，场景系统会等待 GPU 完成资源使用，再卸载组件。
 - 尚未实现：C# 创建空实体、动态增删组件和异步实例化结果。
 
 ## 7. 脚本状态查询与字段编辑
@@ -137,7 +135,7 @@ Inspector 通过 `TypeInfo` / `ValueView` 读取二进制字段，支持数值�
 
 Start/Stop 按钮和 F6 提交切换请求，由主线程在帧边界处理。Start 先处理待销毁实体并导出 `SceneData` 快照，再清空输入、时间及固定更新余量，进入 Run 并启动组件。导出失败时保持 Edit。
 
-Stop 调用 `SceneManager::Reset`，清空旧实体选择和输入状态并恢复鼠标，再以暂停状态实例化快照。还原成功后释放快照并进入 Edit；还原过程不触发 Start。可返回的还原错误会保留快照，使运行更新暂停、界面保持只读，允许再次 Stop 重试。组件构造和 C# 加载异常遵循加载接口既有的失败行为。
+Stop 调用 `SceneManager::Reset`，清空旧实体选择和输入状态并恢复鼠标，再以暂停状态实例化快照。还原成功后释放快照并进入 Edit；还原过程不触发 Start。可返回的还原错误会保留快照，使运行更新暂停、界面保持只读，允许再次 Stop 重试。原生组件创建失败和 C# 加载异常遵循实例化阶段的错误处理规则。
 
 运行期间可以浏览实体和脚本实时字段；Inspector 修改、组件增删、场景保存与创建、资源导入与修改入口禁用。编辑期间保持渲染，运行更新由编辑器和引擎状态共同控制。
 

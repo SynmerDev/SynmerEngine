@@ -2,6 +2,7 @@
 #define LIGHT_MANAGER_H
 
 #include <render/light.hpp>
+#include <result.hpp>
 #include <render/descriptor.hpp>
 #include <render/pipeline.hpp>
 #include <render/frame_graph.hpp>
@@ -44,20 +45,16 @@ namespace synmer::render
 
         DirectionalLight *GetSun();
         uint32_t GetLightCnt(LightType type) const { return lightCnts[(int)type]; }
-        bool CanAdd(LightType type, size_t additional = 1) const
-        {
-            const auto index = static_cast<size_t>(type);
-            return additional <= MAX_LIGHT_CNTS[index] - lightCnts[index];
-        }
         void ClearLights();
         void Reset() { ClearLights(); }
 
         template <AllowedLightType T, typename... Args>
-        void AddLight(entt::entity entity, Args &&...args)
+        synmer::common::Result<void> AddLight(entt::entity entity, Args &&...args)
         {
             const int typecode = (int)T::type;
             uint32_t &cnt = lightCnts[typecode];
-            SYNMER_FATAL_IF(cnt >= MAX_LIGHT_CNTS[typecode], "NO MORE LIGHT OF TYPE {}", typecode)
+            if (cnt >= MAX_LIGHT_CNTS[typecode])
+                return std::unexpected("light capacity exceeded");
 
             const synmer::ds::id32_t id = cnt++;
             ownerMaps[typecode].push_back(entity);
@@ -77,33 +74,7 @@ namespace synmer::render
                     shadowManager->ActivatePointShadow(entity, light);
             }
             dirtyFlags[typecode] = true;
-        }
-
-        template <AllowedLightType T>
-        void AddLight(entt::entity entity, const T &light)
-        {
-            const int typecode = (int)T::type;
-            uint32_t &cnt = lightCnts[typecode];
-            SYNMER_FATAL_IF(cnt >= MAX_LIGHT_CNTS[typecode], "NO MORE LIGHT OF TYPE {}", typecode)
-
-            const synmer::ds::id32_t id = cnt++;
-            ownerMaps[typecode].push_back(entity);
-            reinterpret_cast<T *>(cpuLightBuffers[typecode]->data)[id] = light;
-
-            entityToLight[typecode][entity] = id;
-            if constexpr (std::same_as<T, SpotLight>)
-            {
-                SpotLight &light = GetLightWithoutCheckByID<SpotLight>(id);
-                if (light.CastShadow())
-                    shadowManager->ActivateSpotShadow(entity, light);
-            }
-            if constexpr (std::same_as<T, PointLight>)
-            {
-                PointLight &light = GetLightWithoutCheckByID<PointLight>(id);
-                if (light.CastShadow())
-                    shadowManager->ActivatePointShadow(entity, light);
-            }
-            dirtyFlags[typecode] = true;
+            return {};
         }
 
         template <AllowedLightType T>

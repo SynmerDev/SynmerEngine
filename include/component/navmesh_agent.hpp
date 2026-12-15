@@ -95,7 +95,8 @@ namespace synmer::component
     class NavMeshAgent
     {
     public:
-        NavMeshAgent(entt::entity entity, const synmer::common::Transform &transform, const NavMeshAgentData &data);
+        static synmer::common::Result<NavMeshAgent> Create(entt::entity entity, const synmer::common::Transform &transform,
+                                                           const NavMeshAgentData &data);
         ~NavMeshAgent();
         NavMeshAgent(NavMeshAgent &&) noexcept;
         NavMeshAgent &operator=(NavMeshAgent &&) noexcept;
@@ -121,6 +122,8 @@ namespace synmer::component
         bool avoidanceEnabled;
 
     private:
+        NavMeshAgent(const synmer::common::Transform &transform, const NavMeshAgentData &data);
+
         std::shared_ptr<synmer::navmesh::NavAgentConfig> agentConfig;
         uint32_t navMeshId;
         glm::vec3 position, previous;

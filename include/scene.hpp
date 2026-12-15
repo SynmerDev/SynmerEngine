@@ -63,7 +63,7 @@ namespace synmer::common
     private:
         // Full structural check at ingestion; later stages preserve these invariants.
         Result<void> validateParsed() const;
-        Result<void> loadComponent(entt::entity entity, const nlohmann::json &component);                                                                 // component.cpp
+        Result<void> loadComponent(entt::entity entity, const nlohmann::json &component);                                                                     // component.cpp
         Result<void> componentToJSON(entt::entity entity, nlohmann::json &components, const std::unordered_map<entt::entity, synmer::ds::id32_t> &ids) const; // component.cpp
     };
 
@@ -110,6 +110,7 @@ namespace synmer::common
         static SceneManager *Init()
         {
             instance = new SceneManager();
+            synmer::render::Renderer::BindRegistry(&instance->registry);
             instance->physicsUpdateListenerID =
                 synmer::physics::PhysicsManager::RegisterUpdateListener(
                     instance, std::function<void(void *, void *)>(physicsUpdateCallback));
@@ -119,6 +120,7 @@ namespace synmer::common
         static void Dispose()
         {
             instance->dispose();
+            synmer::render::Renderer::BindRegistry(nullptr);
             delete instance;
             instance = nullptr;
         }
@@ -188,23 +190,32 @@ namespace synmer::common
 
         // Data resources are already resolved. Shared by scene instantiation and individual additions.
         template <typename Component, typename Data>
-        void addPreparedComponent(entt::entity entity, const Data &data)
+        Result<void> addPreparedComponent(entt::entity entity, const Data &data)
         {
-            auto &transform = registry.get<Transform>(entity);
-            if constexpr (std::is_empty_v<Component>)
+            auto created = [&]
             {
-                // EnTT does not construct empty tags. Register through a temporary first.
-                Component{entity, transform, data};
+                if constexpr (requires { Component::Create(data); })
+                    return Component::Create(data);
+                else if constexpr (requires { Component::Create(registry, entity, data); })
+                    return Component::Create(registry, entity, data);
+                else
+                {
+                    const auto &transform = registry.get<Transform>(entity);
+                    if constexpr (requires { Component::Create(transform, data); })
+                        return Component::Create(transform, data);
+                    else
+                        return Component::Create(entity, transform, data);
+                }
+            }();
+            if (!created)
+                return std::unexpected(created.error());
+
+            // Empty tags only record successful registration in the owning system.
+            if constexpr (std::is_empty_v<Component>)
                 registry.emplace<Component>(entity);
-            }
-            else if constexpr (std::is_constructible_v<Component, entt::registry &, entt::entity, Transform &, const Data &>)
-                registry.emplace<Component>(entity, registry, entity, transform, data);
-            else if constexpr (std::is_constructible_v<Component, entt::entity, Transform &, const Data &>)
-                registry.emplace<Component>(entity, entity, transform, data);
-            else if constexpr (std::is_constructible_v<Component, Transform &, const Data &>)
-                registry.emplace<Component>(entity, transform, data);
             else
-                registry.emplace<Component>(entity, data);
+                registry.emplace<Component>(entity, std::move(*created));
+            return {};
         }
 
         Result<void> validateInstantiateOptions(const InstantiateOptions &options) const;

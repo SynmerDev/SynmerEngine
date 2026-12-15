@@ -51,9 +51,15 @@ namespace synmer::component
 
     class NavMeshLink
     {
+        explicit NavMeshLink(const NavMeshLinkData &data) : data(data) {}
+
     public:
         NavMeshLinkData data;
-        NavMeshLink(const NavMeshLinkData &data) : data(data) {}
+        static synmer::common::Result<NavMeshLink> Create(const NavMeshLinkData &data)
+        {
+            return NavMeshLink(data);
+        }
+
         void FillData(NavMeshLinkData &value) const { value = data; }
         void Unload() {}
     };

@@ -162,21 +162,12 @@ namespace synmer::component
             return *this;
         }
 
-        RenderableObject(const synmer::common::Transform &transform, const RenderableObjectData &componentData)
-            : material(componentData.material.Get()),
-              textureIndices(componentData.textureIndices), castsShadow(componentData.castsShadow),
-              shadowRenderID(0)
+        static synmer::common::Result<RenderableObject> Create(const synmer::common::Transform &transform, const RenderableObjectData &data)
         {
-            auto mesh = componentData.mesh.Get();
-            renderUnit = textureIndices.size() == 0 ? std::make_unique<synmer::render::RenderUnit>(mesh, transform.model)
-                                                    : std::make_unique<synmer::render::RenderUnit>(mesh,
-                                                                                                   transform.model,
-                                                                                                   std::vector<synmer::render::PushConstantInfo>{synmer::render::PushConstantInfo(static_cast<uint32_t>(sizeof(glm::ivec4)),
-                                                                                                                                                                                  textureIndices.data(), false, synmer::render::GBUFFER_MATERIAL_CONSTANT_OFFSET)},
-                                                                                                   0);
-            shadowRenderUnit = std::make_unique<synmer::render::RenderUnit>(mesh, transform.model);
-            shadowRenderUnit->lodSource = renderUnit.get();
-            registerRenderUnits();
+            RenderableObject object(transform, data);
+            if (auto result = object.registerRenderUnits(data.material.Get()); !result)
+                return std::unexpected(result.error());
+            return object;
         }
 
         ~RenderableObject() {}
@@ -206,10 +197,7 @@ namespace synmer::component
                 return std::unexpected("RenderableObject requires a material");
             if (mat == material)
                 return {};
-            unloadFromEngine(material, castsShadow);
-            material = mat;
-            registerRenderUnits();
-            return {};
+            return registerRenderUnits(mat);
         }
 
         void SetCastShadow(bool castShadow)
@@ -250,23 +238,42 @@ namespace synmer::component
         synmer::ds::id64_t renderID;
         synmer::ds::id64_t shadowRenderID;
 
-        void registerRenderUnits()
+        RenderableObject(const synmer::common::Transform &transform, const RenderableObjectData &componentData)
+            : textureIndices(componentData.textureIndices), castsShadow(componentData.castsShadow),
+              shadowRenderID(0)
         {
-            synmer::render::Renderer *renderer = synmer::render::Renderer::GetInstance();
-            if (material->renderMode == synmer::render::MaterialRenderMode::BLEND_MODE)
-            {
-                auto *pass = renderer->GetTransparentPass();
-                SYNMER_FATAL_IF(!pass, "Blend material {} requires the transparent pass", material->handle)
-                renderID = pass->AddUnit(material, renderUnit.get());
-            }
+            auto mesh = componentData.mesh.Get();
+            renderUnit = textureIndices.size() == 0 ? std::make_unique<synmer::render::RenderUnit>(mesh, transform.model)
+                                                    : std::make_unique<synmer::render::RenderUnit>(mesh,
+                                                                                                   transform.model,
+                                                                                                   std::vector<synmer::render::PushConstantInfo>{synmer::render::PushConstantInfo(static_cast<uint32_t>(sizeof(glm::ivec4)),
+                                                                                                                                                                                  textureIndices.data(), false, synmer::render::GBUFFER_MATERIAL_CONSTANT_OFFSET)},
+                                                                                                   0);
+            shadowRenderUnit = std::make_unique<synmer::render::RenderUnit>(mesh, transform.model);
+            shadowRenderUnit->lodSource = renderUnit.get();
+        }
+
+        synmer::common::Result<void> registerRenderUnits(const std::shared_ptr<synmer::render::Material> &mat)
+        {
+            auto *renderer = synmer::render::Renderer::GetInstance();
+            const bool blend = mat->renderMode == synmer::render::MaterialRenderMode::BLEND_MODE;
+            auto *transparent = blend ? renderer->GetTransparentPass() : nullptr;
+            if (blend && !transparent)
+                return std::unexpected("blend material " + std::to_string(mat->handle) + " requires the transparent pass");
+
+            if (material)
+                Unload();
+            material = mat;
+            if (blend)
+                renderID = transparent->AddUnit(material, renderUnit.get());
             else
-                renderID = renderer->GetGBufferPass()->AddUnit(material, renderUnit.get());
-            if (castsShadow && material->renderMode != synmer::render::MaterialRenderMode::BLEND_MODE)
             {
-                synmer::render::ShadowPass *shadowPass = renderer->GetShadowPass();
-                if (shadowPass != nullptr)
-                    shadowRenderID = shadowPass->AddUnit(shadowRenderUnit.get());
+                renderID = renderer->GetGBufferPass()->AddUnit(material, renderUnit.get());
+                if (castsShadow)
+                    if (auto *shadowPass = renderer->GetShadowPass())
+                        shadowRenderID = shadowPass->AddUnit(shadowRenderUnit.get());
             }
+            return {};
         }
 
         void unloadFromEngine(std::shared_ptr<synmer::render::Material> &mat, bool castShadow)

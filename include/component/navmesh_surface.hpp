@@ -33,11 +33,17 @@ namespace synmer::component
 
     class NavMeshSurface
     {
+        explicit NavMeshSurface(const NavMeshSurfaceData &data) : area(data.area), flags(data.flags) {}
+
     public:
         uint8_t area = 0;
         uint16_t flags = 1;
 
-        NavMeshSurface(const NavMeshSurfaceData &data) : area(data.area), flags(data.flags) {}
+        static synmer::common::Result<NavMeshSurface> Create(const NavMeshSurfaceData &data)
+        {
+            return NavMeshSurface(data);
+        }
+
         void FillData(NavMeshSurfaceData &data) const
         {
             data.area = area;

@@ -18,6 +18,8 @@
 #include <render/light_manager.hpp>
 #include <render/camera.hpp>
 #include <event.hpp>
+#include <entt/entity/entity.hpp>
+#include <entt/entity/fwd.hpp>
 
 namespace synmer::render
 {
@@ -28,8 +30,7 @@ namespace synmer::render
     {
     private:
         static Renderer *instance;
-        Renderer()
-            : cameraIDAllocator(1), currentCamera(1), cameraInfoUpdateCnt(0) {};
+        Renderer();
         ~Renderer() {}
 
     public:
@@ -37,9 +38,7 @@ namespace synmer::render
         uint32_t currentFrame;
         uint32_t passcnt;
 
-        synmer::ds::id32_t currentCamera;
         std::unique_ptr<LightManager> lightManager;
-        synmer::common::EventHub<glm::vec2> resizeEventHub;
 
         static Renderer *GetInstance()
         {
@@ -250,76 +249,17 @@ namespace synmer::render
             delete instance;
         }
 
-        static synmer::ds::id32_t RegisterCamera(std::function<void()> callback, std::function<CameraInfo()> logicalCamera = {})
-        {
-            synmer::ds::id32_t ret = instance->cameraIDAllocator.Alloc();
-            instance->cameras[ret] = {callback, std::move(logicalCamera)};
-            if (instance->cameras.size() == 1 || ret == instance->currentCamera)
-            {
-                instance->currentCamera = ret;
-                ResetTemporalHistory();
-                callback();
-            }
-            return ret;
-        }
-
-        static void RemoveCamera(synmer::ds::id32_t id)
-        {
-            instance->cameras.erase(id);
-            if (instance->currentCamera == id)
-            {
-                if (!instance->cameras.empty())
-                    SetCurrentCamera(instance->cameras.begin()->first);
-                else
-                {
-                    instance->currentCamera = std::numeric_limits<synmer::ds::id32_t>::max();
-                    ResetTemporalHistory();
-                }
-            }
-        }
-
-        static void SetCurrentCamera(synmer::ds::id32_t id)
-        {
-            if (id != instance->currentCamera)
-            {
-                auto it = instance->cameras.find(id);
-                if (it != instance->cameras.end())
-                {
-                    instance->currentCamera = id;
-                    ResetTemporalHistory();
-                    it->second.update();
-                }
-            }
-        }
-
-        static CameraInfo GetLogicalCameraInfo()
-        {
-            auto it = instance->cameras.find(instance->currentCamera);
-            if (it != instance->cameras.end() && it->second.logicalCamera)
-                return it->second.logicalCamera();
-            return instance->hostCameraInfo;
-        }
-
-        static void UpdateCameraInfo(CameraInfo cameraInfo)
-        {
-            instance->hostCameraInfo = cameraInfo;
-            instance->cameraInfoUpdateCnt = 2;
-        }
+        static void BindRegistry(entt::registry *registry);
+        static entt::entity GetCurrentCamera();
+        static void SetCurrentCamera(entt::entity entity);
+        static void SetCameraOverride(const CameraInfo *camera);
+        static const CameraInfo &GetCameraInfo();
+        static CameraInfo GetLogicalCameraInfo();
 
         static void ResetTemporalHistory()
         {
             if (auto *taaPass = instance->getTAAPass())
                 taaPass->Reset();
-        }
-
-        static void AddRenderUpdateCallback(synmer::ds::id64_t id, std::function<void(uint32_t)> callback)
-        {
-            instance->renderUpdateCallbacks[id] = callback;
-        }
-
-        static void RemoveRenderUpdateCallback(synmer::ds::id64_t id)
-        {
-            instance->renderUpdateCallbacks.erase(id);
         }
 
         static DecalPass *GetDecalPass()
@@ -369,20 +309,7 @@ namespace synmer::render
             return instance->hdrColorManager.get();
         }
 
-        static const CameraInfo &GetCameraInfo()
-        {
-            return instance->hostCameraInfo;
-        }
-
-        static void OnWindowResize(void *listener, RenderContext *ctx)
-        {
-            instance->recreate(ctx);
-            glm::vec2 extent(ctx->width, ctx->height);
-            for (auto &subpass : instance->subPasses)
-                subpass->OnWindowResize(*instance->frameGraph, ctx);
-            instance->frameGraph->MarkNeedRecompile();
-            instance->resizeEventHub.DispatchEvent(&extent);
-        }
+        static void OnWindowResize(void *listener, RenderContext *ctx);
 
         void Update();
 
@@ -400,19 +327,13 @@ namespace synmer::render
         std::map<std::string, synmer::ds::id32_t> blackboard;
         ResourceNodeIDMap currentResourceNodeID;
 
-        uint32_t cameraInfoUpdateCnt;
+        entt::registry *registry = nullptr;
+        entt::entity currentCamera = entt::null;
+        const CameraInfo *cameraOverride = nullptr;
+        uint32_t cameraInfoUpdateCnt = MAX_FRAMES_IN_FLIGHT;
         CameraInfo hostCameraInfo;
         CameraInfo renderCameraInfo;
         std::vector<synmer::render::HostCoherentBuffer> camInfoBuffers;
-        synmer::ds::NaiveIDAllocator<synmer::ds::id32_t> cameraIDAllocator;
-        struct CameraRegistration
-        {
-            std::function<void()> update;
-            std::function<CameraInfo()> logicalCamera;
-        };
-        std::unordered_map<synmer::ds::id32_t, CameraRegistration> cameras;
-
-        std::unordered_map<synmer::ds::id64_t, std::function<void(uint32_t)>> renderUpdateCallbacks;
 
         TAAPass *getTAAPass() const
         {

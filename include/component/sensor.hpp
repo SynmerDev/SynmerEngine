@@ -86,6 +86,8 @@ namespace synmer::component
 
     class Sensor
     {
+        Sensor() = default;
+
     public:
         JPH::BodyID bodyID;
         std::shared_ptr<synmer::physics::PhyscisShape> shapeAsset;
@@ -107,13 +109,14 @@ namespace synmer::component
             return *this;
         }
 
-        Sensor(entt::entity entity, const synmer::common::Transform &transform,
-               const SensorData &data)
+        static synmer::common::Result<Sensor> Create(entt::entity entity, const synmer::common::Transform &transform,
+                                                     const SensorData &data)
         {
-            shapeAsset = data.shape.Get();
+            Sensor body;
+            body.shapeAsset = data.shape.Get();
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
-            JPH::BodyCreationSettings settings(shapeAsset->shapeRef,
+            JPH::BodyCreationSettings settings(body.shapeAsset->shapeRef,
                                                synmer::math::ToJoltRVec3(position),
                                                synmer::math::ToJoltQuat(rotation),
                                                data.isStatic ? JPH::EMotionType::Static : JPH::EMotionType::Kinematic, data.layer);
@@ -124,7 +127,10 @@ namespace synmer::component
             settings.mOverrideMassProperties = JPH::EOverrideMassProperties::MassAndInertiaProvided;
             settings.mMassPropertiesOverride.SetMassAndInertiaOfSolidBox(JPH::Vec3::sReplicate(1.0f), 1.0f);
             settings.mMotionQuality = data.motionQuality;
-            bodyID = synmer::physics::PhysicsManager::GetBodyInterface().CreateAndAddBody(settings, JPH::EActivation::Activate);
+            body.bodyID = synmer::physics::PhysicsManager::GetBodyInterface().CreateAndAddBody(settings, JPH::EActivation::Activate);
+            if (body.bodyID.IsInvalid())
+                return std::unexpected("physics body capacity exceeded");
+            return body;
         }
 
         JPH::BodyCreationSettings GetSettings() const

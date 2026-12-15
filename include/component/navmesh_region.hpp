@@ -52,6 +52,9 @@ namespace synmer::component
 
     class NavMeshRegion
     {
+        explicit NavMeshRegion(const NavMeshRegionData &componentData)
+            : navMeshId(componentData.navMeshId), collectSubtreeOnly(componentData.collectSubtreeOnly), updatable(componentData.updatable), center(componentData.center), halfExtent(componentData.halfExtent) {}
+
     public:
         uint32_t navMeshId = 1;
         bool collectSubtreeOnly = true;
@@ -59,8 +62,10 @@ namespace synmer::component
         glm::vec3 center;
         glm::vec3 halfExtent;
 
-        NavMeshRegion(const NavMeshRegionData &componentData)
-            : navMeshId(componentData.navMeshId), collectSubtreeOnly(componentData.collectSubtreeOnly), updatable(componentData.updatable), center(componentData.center), halfExtent(componentData.halfExtent) {}
+        static synmer::common::Result<NavMeshRegion> Create(const NavMeshRegionData &data)
+        {
+            return NavMeshRegion(data);
+        }
 
         void FillData(NavMeshRegionData &data) const
         {

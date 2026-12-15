@@ -3,12 +3,9 @@
 
 #include <component.hpp>
 #include <json_validation.hpp>
-#include <utility>
-#include <render/render.hpp>
-#include <render/buffer.hpp>
-#include <event.hpp>
+#include <render/camera.hpp>
 #include <component/transform.hpp>
-#include <entt/entity/registry.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/matrix_inverse.hpp>
 
 #ifdef _MINWINDEF_
@@ -60,71 +57,22 @@ namespace synmer::component
         }
     };
 
-    class Camera // TODO only CameraInfo in renderer
+    class Camera
     {
     public:
-        synmer::ds::id32_t id;
         float width;
         float height;
         synmer::render::CameraInfo cameraInfo;
 
         Camera(const Camera &) = delete;
         Camera &operator=(const Camera &) = delete;
+        Camera(Camera &&) noexcept = default;
+        Camera &operator=(Camera &&) noexcept = default;
 
-        Camera(Camera &&other) noexcept
-            : id(std::exchange(other.id, 0)),
-              width(other.width),
-              height(other.height),
-              cameraInfo(other.cameraInfo),
-              resizeListenerID(std::exchange(other.resizeListenerID, 0)) {}
-
-        Camera &operator=(Camera &&other) noexcept
+        static synmer::common::Result<Camera> Create(const synmer::common::Transform &transform, const CameraData &data)
         {
-            if (this != &other)
-            {
-                Unload();
-                id = std::exchange(other.id, 0);
-                width = other.width;
-                height = other.height;
-                cameraInfo = other.cameraInfo;
-                resizeListenerID = std::exchange(other.resizeListenerID, 0);
-            }
-            return *this;
+            return Camera(transform, data);
         }
-
-        Camera(entt::registry &registry, entt::entity entity,
-               const synmer::common::Transform &transform, const CameraData &componentData)
-            : id(0),
-              cameraInfo(componentData.nearPlane, componentData.farPlane,
-                         componentData.fovRadians, componentData.aspect),
-              width(componentData.width), height(componentData.height), resizeListenerID(0)
-        {
-            updateView(cameraInfo, transform);
-            cameraInfo.projection = glm::perspective(cameraInfo.fov, cameraInfo.aspect, cameraInfo.near, cameraInfo.far);
-            cameraInfo.projection[1][1] *= -1;
-            cameraInfo.invProjection = glm::inverse(cameraInfo.projection);
-
-            synmer::render::Renderer *renderer = synmer::render::Renderer::GetInstance();
-            // Resolve the component at dispatch time: packed storage can relocate it.
-            resizeListenerID = renderer->resizeEventHub.AddEventListener(
-                nullptr, [&registry, entity](void *, glm::vec2 *size)
-                {
-                    if (auto *camera = registry.try_get<Camera>(entity))
-                        camera->UpdateProjection(size->x, size->y); });
-            id = synmer::render::Renderer::RegisterCamera(
-                [&registry, entity]()
-                {
-                    if (auto *camera = registry.try_get<Camera>(entity))
-                        camera->updateCameraInfo(); },
-                [&registry, entity]()
-                {
-                    auto info = registry.get<Camera>(entity).cameraInfo;
-                    updateView(info, registry.get<synmer::common::Transform>(entity));
-                    return info;
-                });
-        }
-
-        ~Camera() {}
 
         void FillData(CameraData &data) const
         {
@@ -136,22 +84,18 @@ namespace synmer::component
             data.farPlane = cameraInfo.far;
         }
 
-        void Unload()
-        {
-            if (id == 0)
-                return;
-            synmer::render::Renderer::RemoveCamera(id);
-            synmer::render::Renderer *renderer = synmer::render::Renderer::GetInstance();
-            renderer->resizeEventHub.RemoveEventListener(resizeListenerID);
-            id = 0;
-            resizeListenerID = 0;
-        }
+        void Unload() {}
 
-        void OnTransformed(synmer::common::Transform &transform)
+        void OnTransformed(const synmer::common::Transform &transform)
         {
             updateView(cameraInfo, transform);
-            if (synmer::render::Renderer::GetInstance()->currentCamera == id)
-                updateCameraInfo();
+        }
+
+        synmer::render::CameraInfo GetLogicalCameraInfo(const synmer::common::Transform &transform) const
+        {
+            auto info = cameraInfo;
+            updateView(info, transform);
+            return info;
         }
 
         void UpdateProjection(uint32_t w, uint32_t h)
@@ -159,15 +103,24 @@ namespace synmer::component
             width = static_cast<float>(w);
             height = static_cast<float>(h);
             cameraInfo.aspect = width / height;
+            UpdateProjection();
+        }
+
+        void UpdateProjection()
+        {
             cameraInfo.projection = glm::perspective(cameraInfo.fov, cameraInfo.aspect, cameraInfo.near, cameraInfo.far);
             cameraInfo.projection[1][1] *= -1;
             cameraInfo.invProjection = glm::inverse(cameraInfo.projection);
-            if (synmer::render::Renderer::GetInstance()->currentCamera == id)
-                updateCameraInfo();
         }
 
     private:
-        synmer::ds::id32_t resizeListenerID;
+        Camera(const synmer::common::Transform &transform, const CameraData &data)
+            : width(data.width), height(data.height),
+              cameraInfo(data.nearPlane, data.farPlane, data.fovRadians, data.aspect)
+        {
+            updateView(cameraInfo, transform);
+            UpdateProjection();
+        }
 
         static void updateView(synmer::render::CameraInfo &info, const synmer::common::Transform &transform)
         {
@@ -178,11 +131,6 @@ namespace synmer::component
             info.viewPos = glm::vec4(position, 0.0f);
             info.view = glm::lookAt(position, position + gfront, gup);
             info.invView = glm::inverse(info.view);
-        }
-
-        void updateCameraInfo()
-        {
-            synmer::render::Renderer::UpdateCameraInfo(cameraInfo);
         }
     };
 }

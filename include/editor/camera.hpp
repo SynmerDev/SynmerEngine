@@ -2,7 +2,7 @@
 #define EDITOR_CAMERA_H
 
 #include <common.hpp>
-#include <ds/id_allocator.hpp>
+#include <cstdint>
 #include <render/camera.hpp>
 #include <glm/trigonometric.hpp>
 
@@ -19,9 +19,7 @@ namespace synmer::editor
         void Deactivate();
 
     private:
-        synmer::ds::id32_t cameraId = 0;
-        synmer::ds::id32_t previousCameraId = 0;
-        synmer::render::CameraInfo cameraInfo;
+        synmer::render::CameraInfo cameraInfo{};
         glm::vec3 position = glm::vec3(0.0f, 2.0f, 5.0f);
         float yaw = 0.0f;
         float pitch = glm::radians(-15.0f);

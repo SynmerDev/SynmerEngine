@@ -123,12 +123,12 @@ namespace synmer::component
         DirectionalLight(DirectionalLight &&) noexcept = default;
         DirectionalLight &operator=(DirectionalLight &&) noexcept = default;
 
-        DirectionalLight(entt::entity entity, const synmer::common::Transform &transform,
-                         const DirectionalLightData &componentData)
+        static synmer::common::Result<void> Create(entt::entity entity, const synmer::common::Transform &transform,
+                                                   const DirectionalLightData &componentData)
         {
             glm::vec3 forward =
                 transform.GetGlobalRotation() * glm::vec3(0.0f, 0.0f, -1.0f);
-            synmer::render::Renderer::GetInstance()->lightManager->AddLight<synmer::render::DirectionalLight>(
+            return synmer::render::Renderer::GetInstance()->lightManager->AddLight<synmer::render::DirectionalLight>(
                 entity,
                 glm::vec4(glm::normalize(forward), 0.0f),
                 glm::vec4(componentData.color, componentData.intensity));
@@ -154,10 +154,10 @@ namespace synmer::component
         PointLight(PointLight &&) noexcept = default;
         PointLight &operator=(PointLight &&) noexcept = default;
 
-        PointLight(entt::entity entity, const synmer::common::Transform &transform,
-                   const PointLightData &componentData)
+        static synmer::common::Result<void> Create(entt::entity entity, const synmer::common::Transform &transform,
+                                                   const PointLightData &componentData)
         {
-            synmer::render::Renderer::GetInstance()->lightManager->AddLight<synmer::render::PointLight>(
+            return synmer::render::Renderer::GetInstance()->lightManager->AddLight<synmer::render::PointLight>(
                 entity,
                 glm::vec4(transform.GetGlobalPosition(), componentData.radius),
                 glm::vec4(componentData.color, componentData.intensity), componentData.castShadow);
@@ -185,12 +185,12 @@ namespace synmer::component
         SpotLight(SpotLight &&) noexcept = default;
         SpotLight &operator=(SpotLight &&) noexcept = default;
 
-        SpotLight(entt::entity entity, const synmer::common::Transform &transform,
-                  const SpotLightData &componentData)
+        static synmer::common::Result<void> Create(entt::entity entity, const synmer::common::Transform &transform,
+                                                   const SpotLightData &componentData)
         {
             glm::vec3 forward =
                 transform.GetGlobalRotation() * glm::vec3(0.0f, 0.0f, -1.0f);
-            synmer::render::Renderer::GetInstance()->lightManager->AddLight<synmer::render::SpotLight>(
+            return synmer::render::Renderer::GetInstance()->lightManager->AddLight<synmer::render::SpotLight>(
                 entity,
                 glm::vec4(transform.GetGlobalPosition(), componentData.radius),
                 glm::vec4(glm::normalize(forward), 0.0f),

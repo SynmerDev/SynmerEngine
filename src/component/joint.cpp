@@ -988,10 +988,10 @@ namespace synmer::component
         : registry(&registry), entity(entity), type(type) {}
 
     template <typename Settings>
-    JointComponent<Settings>::JointComponent(entt::registry &registry, entt::entity entity, synmer::common::Transform &, const Data &data)
-        : Joint(registry, entity, Type), data(data)
+    Result<JointComponent<Settings>> JointComponent<Settings>::Create(entt::registry &registry, entt::entity entity, const Data &data)
     {
         synmer::physics::PhysicsManager::RegisterJoint(entity, Type, data);
+        return JointComponent(registry, entity, data);
     }
 
     Joint::Joint(Joint &&other) noexcept

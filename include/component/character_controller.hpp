@@ -107,21 +107,7 @@ namespace synmer::component
 
     class CharacterController
     {
-    public:
-        std::shared_ptr<synmer::physics::PhyscisShape> shapeAsset;
-        JPH::Ref<JPH::CharacterVirtualSettings> settings;
-        JPH::Ref<JPH::CharacterVirtual> character;
-        JPH::ObjectLayer layer;
-        JPH::Vec3 desiredVelocity;
-        float verticalVelocity;
-
-        CharacterController(const CharacterController &) = delete;
-        CharacterController &operator=(const CharacterController &) = delete;
-        CharacterController(CharacterController &&) noexcept = default;
-        CharacterController &operator=(CharacterController &&) noexcept = default;
-
-        CharacterController(entt::entity entity, const synmer::common::Transform &transform,
-                            const CharacterControllerData &componentData)
+        explicit CharacterController(const CharacterControllerData &componentData)
             : shapeAsset(componentData.shape.Get()),
               settings(new JPH::CharacterVirtualSettings()),
               layer(componentData.layer),
@@ -136,14 +122,33 @@ namespace synmer::component
                 settings->mInnerBodyShape = shapeAsset->shapeRef;
             settings->mShape = shapeAsset->shapeRef;
             settings->mInnerBodyLayer = layer;
+        }
 
-            const glm::vec3 position = transform.GetGlobalPosition();
-            const glm::quat rotation = transform.GetGlobalRotation();
-            character = new JPH::CharacterVirtual(settings,
-                                                  synmer::math::ToJoltRVec3(position),
-                                                  synmer::math::ToJoltQuat(rotation),
-                                                  static_cast<uint64_t>(entity),
-                                                  &synmer::physics::PhysicsManager::GetPhysicsSystem());
+    public:
+        std::shared_ptr<synmer::physics::PhyscisShape> shapeAsset;
+        JPH::Ref<JPH::CharacterVirtualSettings> settings;
+        JPH::Ref<JPH::CharacterVirtual> character;
+        JPH::ObjectLayer layer;
+        JPH::Vec3 desiredVelocity;
+        float verticalVelocity;
+
+        CharacterController(const CharacterController &) = delete;
+        CharacterController &operator=(const CharacterController &) = delete;
+        CharacterController(CharacterController &&) noexcept = default;
+        CharacterController &operator=(CharacterController &&) noexcept = default;
+
+        static synmer::common::Result<CharacterController> Create(entt::entity entity, const synmer::common::Transform &transform,
+                                                                  const CharacterControllerData &data)
+        {
+            CharacterController controller(data);
+            controller.character = new JPH::CharacterVirtual(controller.settings,
+                                                             synmer::math::ToJoltRVec3(transform.GetGlobalPosition()),
+                                                             synmer::math::ToJoltQuat(transform.GetGlobalRotation()),
+                                                             static_cast<uint64_t>(entity),
+                                                             &synmer::physics::PhysicsManager::GetPhysicsSystem());
+            if (data.createInnerBody && controller.character->GetInnerBodyID().IsInvalid())
+                return std::unexpected("cannot create character inner body: physics body capacity exceeded");
+            return controller;
         }
 
         ~CharacterController() {}

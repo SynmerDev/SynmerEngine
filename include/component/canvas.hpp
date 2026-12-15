@@ -120,12 +120,16 @@ namespace synmer::component
 
     class Canvas
     {
-    public:
         explicit Canvas(const CanvasData &data)
-            : referenceResolution(data.referenceResolution), sortOrder(data.sortOrder)
+            : referenceResolution(data.referenceResolution), sortOrder(data.sortOrder) {}
+
+    public:
+        static synmer::common::Result<Canvas> Create(const CanvasData &data)
         {
+            Canvas canvas(data);
             for (const auto &child : data.children)
-                addPrepared(*child, nullptr);
+                canvas.addPrepared(*child, nullptr);
+            return canvas;
         }
 
         Canvas(const Canvas &) = delete;

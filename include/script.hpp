@@ -119,9 +119,12 @@ namespace synmer::common
             instance = nullptr;
         }
 
-        static void Load(const CSharpScriptLoadData *data, uint32_t cnt)
+        static Result<void> Load(const CSharpScriptLoadData *data, uint32_t cnt)
         {
+            if (!instance)
+                return std::unexpected("ScriptManager is not initialized");
             instance->csharpExports.sceneManagerFunctions.load(data, cnt);
+            return {};
         }
 
         static void Start(const std::vector<entt::entity> &entities)

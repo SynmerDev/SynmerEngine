@@ -1,7 +1,5 @@
 #include <editor/editor.hpp>
 #include <component/camera.hpp>
-#include <glm/gtc/matrix_inverse.hpp>
-#include <glm/gtc/matrix_transform.hpp>
 #include <glm/trigonometric.hpp>
 
 #ifdef near
@@ -14,20 +12,6 @@
 
 namespace synmer::editor
 {
-    static void UpdateCameraProjection(synmer::component::Camera &camera)
-    {
-        camera.cameraInfo.projection = glm::perspective(
-            camera.cameraInfo.fov,
-            camera.cameraInfo.aspect,
-            camera.cameraInfo.near,
-            camera.cameraInfo.far);
-        camera.cameraInfo.projection[1][1] *= -1.0f;
-        camera.cameraInfo.invProjection = glm::inverse(camera.cameraInfo.projection);
-
-        if (synmer::render::Renderer::GetInstance()->currentCamera == camera.id)
-            synmer::render::Renderer::UpdateCameraInfo(camera.cameraInfo);
-    }
-
     static void DrawReadOnlyFloat(const char *label, float value)
     {
         ImGui::BeginDisabled();
@@ -63,7 +47,7 @@ namespace synmer::editor
             camera.cameraInfo.fov = glm::radians(fov);
             camera.cameraInfo.near = nearPlane;
             camera.cameraInfo.far = farPlane;
-            UpdateCameraProjection(camera);
+            camera.UpdateProjection();
         }
 
         DrawReadOnlyFloat("Aspect", camera.cameraInfo.aspect);

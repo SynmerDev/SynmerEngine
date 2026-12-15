@@ -1,7 +1,6 @@
 #include <scene.hpp>
 #include <engine_state.hpp>
 #include <ui/ui_manager.hpp>
-#include <algorithm>
 #include <unordered_set>
 #include <math/glm_jolt.hpp>
 
@@ -182,19 +181,6 @@ namespace synmer::common
     {
         if (auto valid = data.ValidateReady(options.rootTransform.has_value()); !valid)
             return valid;
-        const auto scriptView = data.registry.view<const SceneData::ScriptDataList>();
-        if (!ScriptManager::GetInstance() && std::any_of(scriptView.begin(), scriptView.end(), [&](const auto entity)
-                                                         { return !data.registry.get<SceneData::ScriptDataList>(entity).empty(); }))
-            return std::unexpected("ScriptManager is not initialized");
-        if (!synmer::render::Renderer::GetInstance()->lightManager->CanAdd(synmer::render::LightType::DIRECTIONAL_LIGHT,
-                                                                           data.registry.view<const synmer::component::DirectionalLightData>().size()))
-            return std::unexpected("Directional light capacity exceeded");
-        if (!synmer::render::Renderer::GetInstance()->lightManager->CanAdd(synmer::render::LightType::POINT_LIGHT,
-                                                                           data.registry.view<const synmer::component::PointLightData>().size()))
-            return std::unexpected("Point light capacity exceeded");
-        if (!synmer::render::Renderer::GetInstance()->lightManager->CanAdd(synmer::render::LightType::SPOT_LIGHT,
-                                                                           data.registry.view<const synmer::component::SpotLightData>().size()))
-            return std::unexpected("Spot light capacity exceeded");
         if (options.rootTransform)
             options.rootTransform->localRotation = glm::normalize(options.rootTransform->localRotation);
         const auto dataToRuntime = instantiateSceneData(data, options);
@@ -372,11 +358,19 @@ namespace synmer::common
 
         /////////////////////////////////// construct components //////////////////////////////////////////
 
+        // The batch has already mutated the scene and cannot yet be rolled back.
+        auto create = [&]<typename Component>(entt::entity source, const auto &value)
+        {
+            const auto entity = dataToRuntime.at(source);
+            auto result = addPreparedComponent<Component>(entity, value);
+            SYNMER_FATAL_IF(!result, "Cannot create {} on entity {} ({}): {}", SceneComponentTraits<Component>::info.displayName,
+                            entt::to_integral(entity), registry.get<GameObject>(entity).name, result.error())
+        };
         ForEachNonJointComponent([&]<typename Component>()
                                  {
             using Data = typename SceneComponentTraits<Component>::Data;
             for (const auto dataEntity : data.registry.view<const Data>())
-                addPreparedComponent<Component>(dataToRuntime.at(dataEntity), data.registry.get<Data>(dataEntity)); });
+                create.template operator()<Component>(dataEntity, data.registry.get<Data>(dataEntity)); });
 
         // Register every relationship before creating ordinary joints, then transmissions.
         auto constructJoint = [&]<typename Joint>()
@@ -386,7 +380,7 @@ namespace synmer::common
                 auto joint = data.registry.get<typename Joint::Data>(source);
                 joint.VisitReferences([&](entt::entity &reference)
                                       { if (reference != entt::null) reference = dataToRuntime.at(reference); });
-                addPreparedComponent<Joint>(dataToRuntime.at(source), joint);
+                create.template operator()<Joint>(source, joint);
             }
         };
         ForEachJointType(constructJoint);
@@ -468,7 +462,8 @@ namespace synmer::common
 
         if (!loadData.empty())
         {
-            ScriptManager::Load(loadData.data(), static_cast<uint32_t>(loadData.size()));
+            auto result = ScriptManager::Load(loadData.data(), static_cast<uint32_t>(loadData.size()));
+            SYNMER_FATAL_IF(!result, "Cannot load scene scripts: {}", result.error())
         }
     }
 

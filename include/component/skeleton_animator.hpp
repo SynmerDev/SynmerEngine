@@ -334,9 +334,6 @@ namespace synmer::component
 
         glm::vec3 rootMotionDeltaPosition{0.0f};
         glm::quat rootMotionDeltaRotation{1.0f, 0.0f, 0.0f, 0.0f};
-        // The render update callback captures this. Keep EnTT storage addresses stable.
-        static constexpr bool in_place_delete = true;
-
         SkeletonAnimator(const SkeletonAnimator &) = delete;
         SkeletonAnimator &operator=(const SkeletonAnimator &) = delete;
 
@@ -344,7 +341,8 @@ namespace synmer::component
 
         SkeletonAnimator &operator=(SkeletonAnimator &&other) noexcept;
 
-        SkeletonAnimator(synmer::common::Transform &transform, const SkeletonAnimatorData &componentData);
+        static synmer::common::Result<SkeletonAnimator> Create(const synmer::common::Transform &transform,
+                                                               const SkeletonAnimatorData &data);
 
         ~SkeletonAnimator();
 
@@ -353,6 +351,8 @@ namespace synmer::component
         void FillData(SkeletonAnimatorData &data) const;
 
         void Unload();
+
+        void Upload(uint32_t currentFrame);
 
         void Start();
 
@@ -425,10 +425,10 @@ namespace synmer::component
         synmer::common::Result<float> GetJointWeight(size_t index, size_t joint) const;
 
     private:
+        explicit SkeletonAnimator(const SkeletonAnimatorData &data);
+
         void addAnimation(std::shared_ptr<synmer::anim::Animation> anim, float weight, float speed,
                           float ratio, bool loop, bool playing, std::span<const float> jointWeights);
-
-        void bindRenderUpdateCallback();
 
         void releaseDescriptorSets();
 
@@ -451,7 +451,6 @@ namespace synmer::component
 
         void updatePose(float deltaTime);
 
-        void upload(uint32_t currentFrame);
         void updateSkinningMatrices();
         void updateIKModels(int from = -1);
         synmer::common::Result<void> setIK(synmer::ds::id32_t id, synmer::anim::SkeletonIKType type,

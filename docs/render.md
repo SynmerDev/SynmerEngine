@@ -88,6 +88,30 @@ https://stackoverflow.com/questions/77871832/sync-hazard-write-after-read-error-
 https://github.com/KhronosGroup/Vulkan-ValidationLayers/issues/7193#issuecomment-1875960974
 
 
+## 场景组件与渲染资源
+
+`SceneManager::Init` 通过 `Renderer::BindRegistry` 将运行时 registry 借给 Renderer。`SceneManager::Reset` 清空场景组件、当前相机选择和编辑器相机覆盖，保留 registry 绑定。`SceneManager::Dispose` 在销毁 registry 前解除绑定。
+
+渲染单元保存模型矩阵副本。灯光参数由 LightManager 持有，`LightManager::AddLight` 在注册时检查容量。单独移除 RenderableObject 或 SkeletonAnimator 时，场景系统在卸载前调用 `Renderer::WaitIdle()`，以免释放 GPU 仍在使用的缓冲区。
+
+### 创建与注册失败
+
+- `Renderer::GetDecalPass()` 和 `Renderer::GetGBufferPass()` 在对应通道缺失时记录错误并终止运行。动态添加组件时也适用这一规则。
+- `SkeletonAnimator::Create` 创建骨骼描述符集布局失败时终止运行。
+- 混合材质需要透明渲染通道。缺少该通道时，`RenderableObject::Create` 和 `RenderableObject::SetMaterial` 返回错误。
+
+## 相机逻辑查询与显示姿态
+
+Renderer 用 `entt::entity` 标识场景相机。`Renderer::SetCurrentCamera(entity)` 选择持有 Camera 的实体，传入无效实体或没有 Camera 的实体时保持原选择。`Renderer::GetCurrentCamera()` 在首次查询或当前相机失效时取 Camera 紧凑存储的首个实体。组件池为空时返回 `entt::null`，两个视图查询均使用默认相机数据。
+
+渲染区域尺寸变化时，`Renderer::OnWindowResize` 更新场景中所有 Camera 的投影。
+
+`Renderer::GetCameraInfo()` 返回当前显示快照的常量引用。场景相机的显示姿态参与刚体插值。Renderer 保持快照地址稳定，数据变化后在各在途帧更新相机缓冲和灯光。切换显示相机时重置 TAA 历史。
+
+`Renderer::GetLogicalCameraInfo()` 使用相机实体的最新逻辑 Transform 和当前投影参数生成查询快照，不修改显示姿态。`Input.TryGetMouseRay` 使用逻辑相机快照，因此在 FixedUpdate、LateUpdate 中及显示插值之后，射线均对应最新逻辑相机姿态。开启插值时，逻辑射线与延迟显示的画面可能存在偏移，此接口用于当前物理世界查询。
+
+编辑器用 `Renderer::SetCameraOverride(&cameraInfo)` 临时覆盖显示和逻辑查询，保留场景相机选择。Renderer 借用该指针，调用方须在对象销毁前传入 `nullptr` 解除覆盖。编辑器进入运行模式时解除覆盖，两个查询恢复使用场景相机。
+
 ## Deferred Rendering
 
 ### GBuffer 组织

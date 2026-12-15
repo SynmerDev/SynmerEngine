@@ -72,12 +72,14 @@ namespace synmer::component
     class Decal
     {
     public:
-        Decal(const synmer::common::Transform &transform, const DecalData &data)
-            : unit(std::make_unique<synmer::render::DecalUnit>())
+        static synmer::common::Result<Decal> Create(const synmer::common::Transform &transform, const DecalData &data)
         {
-            unit->material = data.material.Get();
-            OnTransformed(transform);
-            renderID = synmer::render::Renderer::GetDecalPass()->AddUnit(unit.get());
+            auto *pass = synmer::render::Renderer::GetDecalPass();
+            Decal decal;
+            decal.unit->material = data.material.Get();
+            decal.OnTransformed(transform);
+            decal.renderID = pass->AddUnit(decal.unit.get());
+            return decal;
         }
 
         Decal(const Decal &) = delete;
@@ -121,6 +123,8 @@ namespace synmer::component
         void Unload() { synmer::render::Renderer::GetDecalPass()->RemoveUnit(renderID); }
 
     private:
+        Decal() : unit(std::make_unique<synmer::render::DecalUnit>()) {}
+
         std::unique_ptr<synmer::render::DecalUnit> unit;
         synmer::ds::id64_t renderID;
     };
