@@ -121,9 +121,7 @@ namespace synmer::editor
         const synmer::common::AssetHandle materialHandle =
             renderable.material == nullptr ? 0 : renderable.material->handle;
         const synmer::common::AssetHandle meshHandle =
-            renderable.renderUnit == nullptr || renderable.renderUnit->mesh == nullptr
-                ? 0
-                : renderable.renderUnit->mesh->handle;
+            renderable.mesh->handle;
 
         {
             auto *mat = ShowAssetReadResult(synmer::common::AssetManager::GetMaterialAssetReadOnly(materialHandle));
@@ -131,7 +129,7 @@ namespace synmer::editor
             if (ImGui::BeginCombo("Material", selectedMaterial.c_str()))
             {
                 ShowAssetIterationResult(synmer::common::AssetManager::IterateMaterialAsset([&](const synmer::common::MaterialAsset &asset)
-                                                                                        {
+                                                                                            {
                     const synmer::common::AssetHandle assetHandle = asset.id;
                     const bool selected = assetHandle == materialHandle;
                     const std::string materialLabel = std::to_string(assetHandle) + "  " + asset.name;
@@ -159,7 +157,7 @@ namespace synmer::editor
             if (ImGui::BeginCombo("Mesh", selectedMesh.c_str()))
             {
                 ShowAssetIterationResult(synmer::common::AssetManager::IterateMeshAsset([&](const synmer::common::MeshAsset &asset)
-                                                                                    {
+                                                                                        {
                     const synmer::common::AssetHandle assetHandle = asset.id;
                     const bool selected = assetHandle == meshHandle;
                     const std::string meshLabel = std::to_string(assetHandle) + "  " + asset.name;
@@ -177,11 +175,11 @@ namespace synmer::editor
             }
         }
 
-        if (renderable.renderUnit && renderable.renderUnit->mesh)
+        if (renderable.mesh)
         {
             if (ImGui::Button("Create Mesh Shape"))
             {
-                if (auto result = CreateShapeFromMesh(*renderable.renderUnit->mesh, false); !result)
+                if (auto result = CreateShapeFromMesh(*renderable.mesh, false); !result)
                     SYNMER_LOG_ERROR("Cannot create mesh shape: {}", result.error())
                 else
                     assetDirectoryTree = {};
@@ -189,7 +187,7 @@ namespace synmer::editor
             ImGui::SameLine();
             if (ImGui::Button("Create Convex Shape"))
             {
-                if (auto result = CreateShapeFromMesh(*renderable.renderUnit->mesh, true); !result)
+                if (auto result = CreateShapeFromMesh(*renderable.mesh, true); !result)
                     SYNMER_LOG_ERROR("Cannot create convex shape: {}", result.error())
                 else
                     assetDirectoryTree = {};

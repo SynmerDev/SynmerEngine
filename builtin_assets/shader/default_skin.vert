@@ -44,6 +44,10 @@ void main() {
 
     gl_Position = CameraInfo.projection * viewPos;
     vCurrentClip = gl_Position;
+    if (previousModelIndex == 0u) {
+        vPreviousClip = vec4(0.0);
+        return;
+    }
     mat4 previousSkin = inWeights.x * JointBlock.previousJoints[inJointIDs.x]
                       + inWeights.y * JointBlock.previousJoints[inJointIDs.y]
                       + inWeights.z * JointBlock.previousJoints[inJointIDs.z]

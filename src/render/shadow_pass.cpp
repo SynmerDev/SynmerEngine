@@ -1,5 +1,7 @@
 #include <render/shadow_pass.hpp>
-#include <asset/asset_manager.hpp>
+#include <component/renderable_object.hpp>
+#include <component/skeleton_animator.hpp>
+#include <entt/entity/registry.hpp>
 
 namespace synmer::render
 {
@@ -18,13 +20,6 @@ namespace synmer::render
         sizeof(synmer::render::SkinVertex::jointIDs),
     };
 
-    struct ShadowPushConstants
-    {
-        glm::mat4 model;
-        uint32_t shadowIndex;
-        uint32_t shadowType;
-    };
-
     void ShadowPass::Init(int subpassID,
                           FrameGraph &frameGraph,
                           std::map<std::string, synmer::ds::id32_t> &blackboard,
@@ -32,42 +27,9 @@ namespace synmer::render
     {
         RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
 
-        shadowMaterial = std::make_shared<Material>(synmer::common::BUILTIN_VFSHADER_SHADOW_ID);
-        auto shadowShaderResult = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_SHADOW_ID);
-        SYNMER_FATAL_IF(!shadowShaderResult, "{}", shadowShaderResult.error())
-        shadowMaterial->shader = std::move(*shadowShaderResult);
-        shadowMaterial->textureBindingInfos = std::make_shared<std::vector<TextureBindingInfo>>();
-        shadowSkinMaterial = std::make_shared<Material>(synmer::common::BUILTIN_VFSHADER_SHADOW_SKIN_ID);
-        auto shadowSkinShaderResult = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_SHADOW_SKIN_ID);
-        SYNMER_FATAL_IF(!shadowSkinShaderResult, "{}", shadowSkinShaderResult.error())
-        shadowSkinMaterial->shader = std::move(*shadowSkinShaderResult);
-        shadowSkinMaterial->textureBindingInfos = std::make_shared<std::vector<TextureBindingInfo>>();
-        registerMaterial(shadowMaterial, false);
-        registerMaterial(shadowSkinMaterial, true);
-
+        createGraphicsPipeline(rigid, false);
+        createGraphicsPipeline(skinned, true);
         constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
-    }
-
-    synmer::ds::id64_t ShadowPass::AddUnit(RenderUnit *unit, bool isSkin)
-    {
-        std::shared_ptr<Material> &material = isSkin ? shadowSkinMaterial : shadowMaterial;
-        registerMaterial(material, isSkin);
-        synmer::ds::id64_t id = unitAllocator.Alloc();
-        renderInfoMap[material.get()]->units[id] = unit;
-        unitMaterialMap[id] = material.get();
-        return id;
-    }
-
-    void ShadowPass::RemoveUnit(synmer::ds::id64_t id)
-    {
-        auto materialIt = unitMaterialMap.find(id);
-        if (materialIt == unitMaterialMap.end())
-            return;
-
-        auto renderInfoIt = renderInfoMap.find(materialIt->second);
-        if (renderInfoIt != renderInfoMap.end())
-            renderInfoIt->second->RemoveUnit(id);
-        unitMaterialMap.erase(materialIt);
     }
 
     void ShadowPass::constructFrameGraph(FrameGraph &frameGraph,
@@ -111,7 +73,7 @@ namespace synmer::render
         currentResourceNodeID[pointShadowMapResourceID] = pointShadowMapResourceNodeID;
     }
 
-    void ShadowPass::createGraphicsPipeline(RenderInfo &renderInfo, bool isSkin)
+    void ShadowPass::createGraphicsPipeline(PipelineState &state, bool isSkin)
     {
         VkPipelineRenderingCreateInfo pipelineRenderingCreateInfo{};
         pipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
@@ -150,187 +112,96 @@ namespace synmer::render
         pipelineInfo.pRasterizationState = &rasterizer;
         pipelineInfo.pDynamicState = &dynamicState;
 
-        renderInfo.CreatePipeline(isSkin ? shadowSkinVertexAttributeSizes : shadowVertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        auto shader = synmer::common::AssetManager::LoadVertFragShader(
+            isSkin ? synmer::common::BUILTIN_VFSHADER_SHADOW_SKIN_ID : synmer::common::BUILTIN_VFSHADER_SHADOW_ID);
+        SYNMER_FATAL_IF(!shader, "{}", shader.error())
+        state.pipeline = std::make_unique<GraphicsPipeline>(*shader, isSkin ? shadowSkinVertexAttributeSizes : shadowVertexAttributeSizes,
+                                                            VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
     }
 
-    void ShadowPass::registerMaterial(std::shared_ptr<Material> &material, bool isSkin)
+    void ShadowPass::Prepare(entt::registry &registry, uint32_t currentFrame)
     {
-        Material *matp = material.get();
-        if (renderInfoMap.find(matp) != renderInfoMap.end())
+        batch.Clear();
+        bool active = shadowManager->GetDirectionalShadowInfo().lightIndex.x != INVALID_SHADOW_LIGHT_INDEX;
+        for (uint32_t slot = 0; !active && slot < MAX_SPOT_LIGHT_SHADOW_CNT; ++slot)
+            active = shadowManager->IsSpotShadowSlotActive(slot);
+        for (uint32_t slot = 0; !active && slot < MAX_POINT_LIGHT_SHADOW_CNT; ++slot)
+            active = shadowManager->IsPointShadowSlotActive(slot);
+        if (!active)
             return;
 
-        std::unique_ptr<RenderInfo> info = std::make_unique<RenderInfo>(material);
-        createGraphicsPipeline(*info, isSkin);
-        renderInfoMap[matp] = std::move(info);
+        for (auto [entity, object] : registry.view<synmer::component::RenderableObject>().each())
+        {
+            if (!object.castsShadow || object.material->renderMode == MaterialRenderMode::BLEND_MODE)
+                continue;
+            batch.Add({&rigid, {object.mesh.get(), &object.modelMatrix, object.selectedLod}, object.mesh->bounds.TransformBounds(object.modelMatrix)});
+        }
+        for (auto [entity, animator] : registry.view<synmer::component::SkeletonAnimator>().each())
+            if (animator.castsShadow)
+                batch.Add({&skinned, {animator.mesh.get(), &animator.modelMatrix, 0, animator.GetDescriptorSet(currentFrame)}, {}});
+        batch.Sort(ByMaterialAndMesh{});
     }
 
-    void ShadowPass::Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex)
+    void ShadowPass::Render(TaskNode &, FrameGraph &, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t)
     {
-        vkCmdSetFrontFace(commandBuffer, VK_FRONT_FACE_COUNTER_CLOCKWISE);
-        const DirectionalShadowConfig &directionalConfig = shadowManager->GetDirectionalConfig();
-        const DirectionalShadowInfoCPU &directionalShadowInfo = shadowManager->GetDirectionalShadowInfo();
+        auto renderLayer = [&](VkImageView image, uint32_t size, const glm::mat4 &viewProjection, uint32_t index, uint32_t type)
+        {
+            const Frustum frustum(viewProjection);
+            visible.Filter([&](const DrawItem &item)
+                           { return !item.draw.mesh->joints.empty() || frustum.Intersects(item.worldBounds); });
 
-        VkViewport viewport{};
-        viewport.x = 0.0f;
-        viewport.y = 0.0f;
-        viewport.width = static_cast<float>(directionalConfig.mapSize);
-        viewport.height = static_cast<float>(directionalConfig.mapSize);
-        viewport.minDepth = 0.0f;
-        viewport.maxDepth = 1.0f;
-        vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
+            VkRenderingAttachmentInfo depth{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+            depth.imageView = image;
+            depth.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+            depth.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+            depth.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+            depth.clearValue.depthStencil = {1.0f, 0};
+            VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
+            rendering.renderArea = {{0, 0}, {size, size}};
+            rendering.layerCount = 1;
+            rendering.pDepthAttachment = &depth;
 
-        VkRect2D scissor{};
-        scissor.offset = {0, 0};
-        scissor.extent = {directionalConfig.mapSize, directionalConfig.mapSize};
-        vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
+            vkCmdBeginRendering(commandBuffer, &rendering);
+            const VkViewport viewport{0, 0, static_cast<float>(size), static_cast<float>(size), 0, 1};
+            vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
+            vkCmdSetScissor(commandBuffer, 0, 1, &rendering.renderArea);
 
-        if (directionalShadowInfo.lightIndex.x != INVALID_SHADOW_LIGHT_INDEX)
-            for (uint32_t cascade = 0; cascade < directionalConfig.cascadeCnt; ++cascade)
+            DrawSubmitter submitter(commandBuffer);
+            auto bind = [&](PipelineState &)
             {
-                const Frustum frustum(directionalShadowInfo.lightViewProj[cascade]);
+                submitter.BindSet(0, shadowManager->GetShadowPassDescriptorSet(currentFrame));
+                submitter.Push(sizeof(glm::mat4), glm::uvec2(index, type));
+            };
+            submitter.Submit(visible, bind, [&](const DrawItem &item)
+                             { submitter.DrawMesh(item.draw); });
+            vkCmdEndRendering(commandBuffer);
+        };
 
-                VkRenderingAttachmentInfo depthAttachmentInfo{};
-                depthAttachmentInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-                depthAttachmentInfo.pNext = nullptr;
-                depthAttachmentInfo.imageView = shadowManager->GetDirectionalShadowCascadeView(currentFrame, cascade);
-                depthAttachmentInfo.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-                depthAttachmentInfo.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-                depthAttachmentInfo.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-                depthAttachmentInfo.clearValue.depthStencil = {1.0f, 0};
-                depthAttachmentInfo.resolveMode = VK_RESOLVE_MODE_NONE;
-
-                VkRenderingInfo renderingInfo{};
-                renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-                renderingInfo.pNext = nullptr;
-                renderingInfo.renderArea = {{0, 0}, {directionalConfig.mapSize, directionalConfig.mapSize}};
-                renderingInfo.layerCount = 1;
-                renderingInfo.colorAttachmentCount = 0;
-                renderingInfo.pColorAttachments = nullptr;
-                renderingInfo.pDepthAttachment = &depthAttachmentInfo;
-
-                vkCmdBeginRendering(commandBuffer, &renderingInfo);
-
-                for (auto &kv : renderInfoMap)
-                {
-                    std::unique_ptr<RenderInfo> &renderInfo = kv.second;
-                    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderInfo->renderPipeline->pipeline);
-                    uint32_t shadowType = 0;
-                    vkCmdPushConstants(commandBuffer, renderInfo->renderPipeline->pipelineLayout, VK_SHADER_STAGE_ALL,
-                                       offsetof(ShadowPushConstants, shadowIndex), sizeof(uint32_t), &cascade);
-                    vkCmdPushConstants(commandBuffer, renderInfo->renderPipeline->pipelineLayout, VK_SHADER_STAGE_ALL,
-                                       offsetof(ShadowPushConstants, shadowType), sizeof(uint32_t), &shadowType);
-                    renderInfo->Render(commandBuffer, shadowManager->GetShadowPassDescriptorSet(currentFrame), &frustum);
-                }
-
-                vkCmdEndRendering(commandBuffer);
-            }
-
-        const SpotShadowConfig &spotConfig = shadowManager->GetSpotConfig();
-        viewport.width = static_cast<float>(spotConfig.mapSize);
-        viewport.height = static_cast<float>(spotConfig.mapSize);
-        vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-        scissor.extent = {spotConfig.mapSize, spotConfig.mapSize};
-        vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
+        vkCmdSetFrontFace(commandBuffer, VK_FRONT_FACE_COUNTER_CLOCKWISE);
+        const auto &config = shadowManager->GetDirectionalConfig();
+        const auto &directional = shadowManager->GetDirectionalShadowInfo();
+        if (directional.lightIndex.x != INVALID_SHADOW_LIGHT_INDEX)
+            for (uint32_t cascade = 0; cascade < config.cascadeCnt; ++cascade)
+                renderLayer(shadowManager->GetDirectionalShadowCascadeView(currentFrame, cascade), config.mapSize,
+                            directional.lightViewProj[cascade], cascade, 0);
 
         for (uint32_t slot = 0; slot < MAX_SPOT_LIGHT_SHADOW_CNT; ++slot)
-        {
-            if (!shadowManager->IsSpotShadowSlotActive(slot))
-                continue;
-
-            const Frustum frustum(shadowManager->GetSpotShadowInfo(slot).lightViewProj);
-
-            VkRenderingAttachmentInfo depthAttachmentInfo{};
-            depthAttachmentInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-            depthAttachmentInfo.pNext = nullptr;
-            depthAttachmentInfo.imageView = shadowManager->GetSpotShadowMapLayerView(currentFrame, slot);
-            depthAttachmentInfo.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-            depthAttachmentInfo.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-            depthAttachmentInfo.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-            depthAttachmentInfo.clearValue.depthStencil = {1.0f, 0};
-            depthAttachmentInfo.resolveMode = VK_RESOLVE_MODE_NONE;
-
-            VkRenderingInfo renderingInfo{};
-            renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-            renderingInfo.pNext = nullptr;
-            renderingInfo.renderArea = {{0, 0}, {spotConfig.mapSize, spotConfig.mapSize}};
-            renderingInfo.layerCount = 1;
-            renderingInfo.colorAttachmentCount = 0;
-            renderingInfo.pColorAttachments = nullptr;
-            renderingInfo.pDepthAttachment = &depthAttachmentInfo;
-
-            vkCmdBeginRendering(commandBuffer, &renderingInfo);
-
-            for (auto &kv : renderInfoMap)
-            {
-                std::unique_ptr<RenderInfo> &renderInfo = kv.second;
-                uint32_t shadowType = 1;
-                vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderInfo->renderPipeline->pipeline);
-                vkCmdPushConstants(commandBuffer, renderInfo->renderPipeline->pipelineLayout, VK_SHADER_STAGE_ALL,
-                                   offsetof(ShadowPushConstants, shadowIndex), sizeof(uint32_t), &slot);
-                vkCmdPushConstants(commandBuffer, renderInfo->renderPipeline->pipelineLayout, VK_SHADER_STAGE_ALL,
-                                   offsetof(ShadowPushConstants, shadowType), sizeof(uint32_t), &shadowType);
-                renderInfo->Render(commandBuffer, shadowManager->GetShadowPassDescriptorSet(currentFrame), &frustum);
-            }
-
-            vkCmdEndRendering(commandBuffer);
-        }
+            if (shadowManager->IsSpotShadowSlotActive(slot))
+                renderLayer(shadowManager->GetSpotShadowMapLayerView(currentFrame, slot), shadowManager->GetSpotConfig().mapSize,
+                            shadowManager->GetSpotShadowInfo(slot).lightViewProj, slot, 1);
 
         // Cube projections preserve Y, reversing the winding relative to the other shadow projections.
         vkCmdSetFrontFace(commandBuffer, VK_FRONT_FACE_CLOCKWISE);
-        const PointShadowConfig &pointConfig = shadowManager->GetPointConfig();
-        viewport.width = static_cast<float>(pointConfig.mapSize);
-        viewport.height = static_cast<float>(pointConfig.mapSize);
-        vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-        scissor.extent = {pointConfig.mapSize, pointConfig.mapSize};
-        vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-
-        for (uint32_t layer = 0; layer < MAX_POINT_LIGHT_SHADOW_CNT * POINT_SHADOW_FACE_CNT; ++layer)
+        for (uint32_t slot = 0; slot < MAX_POINT_LIGHT_SHADOW_CNT; ++slot)
         {
-            uint32_t slot = layer / POINT_SHADOW_FACE_CNT;
-            uint32_t face = layer % POINT_SHADOW_FACE_CNT;
             if (!shadowManager->IsPointShadowSlotActive(slot))
                 continue;
-
-            const Frustum frustum(shadowManager->GetPointShadowInfo(slot).lightViewProj[face]);
-
-            VkRenderingAttachmentInfo depthAttachmentInfo{};
-            depthAttachmentInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-            depthAttachmentInfo.pNext = nullptr;
-            depthAttachmentInfo.imageView = shadowManager->GetPointShadowMapLayerView(currentFrame, layer);
-            depthAttachmentInfo.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-            depthAttachmentInfo.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-            depthAttachmentInfo.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-            depthAttachmentInfo.clearValue.depthStencil = {1.0f, 0};
-            depthAttachmentInfo.resolveMode = VK_RESOLVE_MODE_NONE;
-
-            VkRenderingInfo renderingInfo{};
-            renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-            renderingInfo.pNext = nullptr;
-            renderingInfo.renderArea = {{0, 0}, {pointConfig.mapSize, pointConfig.mapSize}};
-            renderingInfo.layerCount = 1;
-            renderingInfo.colorAttachmentCount = 0;
-            renderingInfo.pColorAttachments = nullptr;
-            renderingInfo.pDepthAttachment = &depthAttachmentInfo;
-
-            vkCmdBeginRendering(commandBuffer, &renderingInfo);
-
-            for (auto &kv : renderInfoMap)
+            for (uint32_t face = 0; face < POINT_SHADOW_FACE_CNT; ++face)
             {
-                std::unique_ptr<RenderInfo> &renderInfo = kv.second;
-                uint32_t shadowType = 2;
-                vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderInfo->renderPipeline->pipeline);
-                vkCmdPushConstants(commandBuffer, renderInfo->renderPipeline->pipelineLayout, VK_SHADER_STAGE_ALL,
-                                   offsetof(ShadowPushConstants, shadowIndex), sizeof(uint32_t), &layer);
-                vkCmdPushConstants(commandBuffer, renderInfo->renderPipeline->pipelineLayout, VK_SHADER_STAGE_ALL,
-                                   offsetof(ShadowPushConstants, shadowType), sizeof(uint32_t), &shadowType);
-                renderInfo->Render(commandBuffer, shadowManager->GetShadowPassDescriptorSet(currentFrame), &frustum);
+                const uint32_t layer = slot * POINT_SHADOW_FACE_CNT + face;
+                renderLayer(shadowManager->GetPointShadowMapLayerView(currentFrame, layer), shadowManager->GetPointConfig().mapSize,
+                            shadowManager->GetPointShadowInfo(slot).lightViewProj[face], layer, 2);
             }
-
-            vkCmdEndRendering(commandBuffer);
         }
-    }
-
-    void ShadowPass::OnWindowResize(FrameGraph &frameGraph, RenderContext *ctx)
-    {
     }
 }

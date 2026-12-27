@@ -427,11 +427,12 @@ namespace synmer::common
         if (!current.empty())
             ScriptManager::UnloadEntities(current);
 
+        bool waitForRendering = !shuttingDown;
         for (const entt::entity entity : current)
         {
             if (registry.valid(entity))
             {
-                unloadEntityFromEngine(entity);
+                unloadEntityFromEngine(entity, waitForRendering);
                 // Remove the parent's reference only when reclaiming this entity.
                 if (const auto *transform = registry.try_get<Transform>(entity);
                     transform && registry.valid(transform->parent))

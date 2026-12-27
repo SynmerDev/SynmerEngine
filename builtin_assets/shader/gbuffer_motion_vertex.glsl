@@ -9,6 +9,8 @@ layout(set = 3, binding = 0, std430) readonly buffer PreviousModels {
 
 vec4 PreviousGBufferClip(vec4 previousPosition, uint previousModelIndex)
 {
+    if (previousModelIndex == 0u)
+        return vec4(0.0);
     return CameraInfo.previousViewProjection * previousModels.models[previousModelIndex] * previousPosition;
 }
 

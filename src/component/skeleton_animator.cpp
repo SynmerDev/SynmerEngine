@@ -137,14 +137,12 @@ namespace synmer::component
         : material(std::move(other.material)),
           skeleton(std::move(other.skeleton)),
           animations(std::move(other.animations)),
-          renderUnit(std::move(other.renderUnit)),
-          shadowRenderUnit(std::move(other.shadowRenderUnit)),
+          mesh(std::move(other.mesh)),
+          modelMatrix(other.modelMatrix),
           castsShadow(other.castsShadow),
           rootMotionDeltaPosition(other.rootMotionDeltaPosition),
           rootMotionDeltaRotation(other.rootMotionDeltaRotation),
           notifications(std::move(other.notifications)),
-          renderID(other.renderID),
-          shadowRenderID(std::exchange(other.shadowRenderID, 0)),
           ikIDAllocator(other.ikIDAllocator),
           ikStates(std::move(other.ikStates)),
           solvedLocals(std::move(other.solvedLocals)),
@@ -160,21 +158,16 @@ namespace synmer::component
     {
         if (this != &other)
         {
-            if (renderUnit)
-            {
+            if (!descriptorSets.empty())
                 synmer::render::Renderer::WaitIdle();
-                Unload();
-            }
             releaseDescriptorSets();
             material = std::move(other.material);
             skeleton = std::move(other.skeleton);
             animations = std::move(other.animations);
-            renderUnit = std::move(other.renderUnit);
-            shadowRenderUnit = std::move(other.shadowRenderUnit);
+            mesh = std::move(other.mesh);
+            modelMatrix = other.modelMatrix;
             castsShadow = other.castsShadow;
             notifications = std::move(other.notifications);
-            renderID = other.renderID;
-            shadowRenderID = std::exchange(other.shadowRenderID, 0);
             rootMotionDeltaPosition = other.rootMotionDeltaPosition;
             rootMotionDeltaRotation = other.rootMotionDeltaRotation;
             ikIDAllocator = other.ikIDAllocator;
@@ -191,8 +184,7 @@ namespace synmer::component
 
     SkeletonAnimator::SkeletonAnimator(const SkeletonAnimatorData &componentData)
         : material(componentData.material.Get()), skeleton(componentData.skeleton.Get()),
-          castsShadow(componentData.castsShadow),
-          shadowRenderID(0)
+          mesh(componentData.mesh.Get()), castsShadow(componentData.castsShadow)
     {
         for (const SkeletonAnimationData &animation : componentData.animations)
         {
@@ -210,7 +202,7 @@ namespace synmer::component
     synmer::common::Result<SkeletonAnimator> SkeletonAnimator::Create(const synmer::common::Transform &transform,
                                                                       const SkeletonAnimatorData &data)
     {
-        auto *gbuffer = synmer::render::Renderer::GetGBufferPass();
+        synmer::render::Renderer::GetGBufferPass();
 
         VkDescriptorSetLayoutBinding layoutBinding{};
         layoutBinding.binding = 0;
@@ -242,13 +234,7 @@ namespace synmer::component
             vkUpdateDescriptorSets(synmer::render::globalLogicalDevice, 1, &write, 0, nullptr);
         }
 
-        auto mesh = data.mesh.Get();
-        animator.renderUnit = std::make_unique<synmer::render::RenderUnit>(mesh, transform.model, animator.descriptorSets[0], false);
-        animator.shadowRenderUnit = std::make_unique<synmer::render::RenderUnit>(mesh, transform.model, animator.descriptorSets[0], false);
-        animator.renderID = gbuffer->AddUnit(animator.material, animator.renderUnit.get(), true);
-        if (animator.castsShadow)
-            if (auto *shadowPass = synmer::render::Renderer::GetShadowPass())
-                animator.shadowRenderID = shadowPass->AddUnit(animator.shadowRenderUnit.get(), true);
+        animator.OnTransformed(transform);
         animator.updatePose(0.0f);
         animator.PrepareIK();
         animator.SolveIK();
@@ -262,14 +248,13 @@ namespace synmer::component
 
     void SkeletonAnimator::OnTransformed(const synmer::common::Transform &transform)
     {
-        renderUnit->modelMatrix = transform.model;
-        shadowRenderUnit->modelMatrix = transform.model;
+        modelMatrix = transform.model;
     }
 
     void SkeletonAnimator::FillData(SkeletonAnimatorData &data) const
     {
         data.material.SetAsset(material);
-        data.mesh.SetAsset(renderUnit->mesh);
+        data.mesh.SetAsset(mesh);
         data.skeleton.SetAsset(skeleton);
         data.castsShadow = castsShadow;
         data.animations.clear();
@@ -292,19 +277,6 @@ namespace synmer::component
                     animationData.jointWeights[joint] = getPackedWeight(state.jointWeights, joint);
             }
             data.animations.push_back(std::move(animationData));
-        }
-    }
-
-    void SkeletonAnimator::Unload()
-    {
-        synmer::render::Renderer *renderer = synmer::render::Renderer::GetInstance();
-        renderer->GetGBufferPass()->RemoveUnit(material.get(), renderID);
-        if (castsShadow && shadowRenderID != 0)
-        {
-            synmer::render::ShadowPass *shadowPass = renderer->GetShadowPass();
-            if (shadowPass != nullptr)
-                shadowPass->RemoveUnit(shadowRenderID);
-            shadowRenderID = 0;
         }
     }
 
@@ -877,32 +849,30 @@ namespace synmer::component
 
     void SkeletonAnimator::updateSkinningMatrices()
     {
-        const synmer::render::Mesh &mesh = *(renderUnit->mesh);
         for (int i = 0; i < skinningMatrices.size(); ++i)
         {
-            int idx = mesh.joints[i];
-            skinningMatrices[i] = mesh.invBindMatrices.empty()
+            int idx = mesh->joints[i];
+            skinningMatrices[i] = mesh->invBindMatrices.empty()
                                       ? models[idx]
-                                      : models[idx] * mesh.invBindMatrices[i];
+                                      : models[idx] * mesh->invBindMatrices[i];
         }
     }
 
-    void SkeletonAnimator::Upload(uint32_t currentFrame)
+    void SkeletonAnimator::Upload(uint32_t currentFrame, bool usePreviousPose)
     {
         float *bufferp = (float *)(skeletonBuffers[currentFrame].data);
-        const size_t paletteSize = skinningMatrices.size() * sizeof(float) * 16;
-        float *previousPalette = bufferp + MAX_BONE_PER_SKELETON * 16;
-        if (renderUnit->motionHistoryValid)
+        if (usePreviousPose)
         {
+            const size_t paletteSize = skinningMatrices.size() * sizeof(glm::mat4);
+            float *previousPalette = bufferp + MAX_BONE_PER_SKELETON * 16;
             const uint32_t previousFrame = (currentFrame + synmer::render::MAX_FRAMES_IN_FLIGHT - 1) % synmer::render::MAX_FRAMES_IN_FLIGHT;
             std::memcpy(previousPalette, skeletonBuffers[previousFrame].data, paletteSize);
         }
         for (int i = 0; i < skinningMatrices.size(); ++i)
             for (int j = 0; j < 4; ++j)
                 ozz::math::StorePtrU(skinningMatrices[i].cols[j], bufferp + (i << 4) + (j << 2));
-        if (!renderUnit->motionHistoryValid)
-            std::memcpy(previousPalette, bufferp, paletteSize);
-        renderUnit->perUnitDescriptorSet = descriptorSets[currentFrame];
-        shadowRenderUnit->perUnitDescriptorSet = descriptorSets[currentFrame];
+        SYNMER_VK_CHECK(vmaFlushAllocation(synmer::render::RenderEnvironment::GetInstance()->vmaAllocator,
+                                           skeletonBuffers[currentFrame].vmaAllocation, 0, VK_WHOLE_SIZE),
+                        "Cannot flush skinning palette")
     }
 }

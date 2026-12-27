@@ -3,7 +3,7 @@
 
 #include <render/skybox.hpp>
 #include <render/gbuffer.hpp>
-#include <render/renderinfo.hpp>
+#include <render/pipeline.hpp>
 #include <render/subpass.hpp>
 #include <render/light_manager.hpp>
 #include <render/shadow_manager.hpp>

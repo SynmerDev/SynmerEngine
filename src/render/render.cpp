@@ -1,5 +1,5 @@
 #include <render/render.hpp>
-#include <component/skeleton_animator.hpp>
+#include <component/renderable_object.hpp>
 #include <entt/entity/registry.hpp>
 #include <logger.hpp>
 
@@ -122,6 +122,12 @@ namespace synmer::render
         hdrColorManager->OnWindowResize(*frameGraph, context);
     }
 
+    void Renderer::updateLods(entt::registry &registry, const glm::mat4 &viewProjection)
+    {
+        for (auto [entity, object] : registry.view<synmer::component::RenderableObject>().each())
+            object.selectedLod = object.mesh->SelectLod(viewProjection, object.modelMatrix, object.selectedLod);
+    }
+
     void Renderer::Update(entt::registry &registry)
     {
         uint32_t imageIndex = context->AcquireNextImage(currentFrame);
@@ -131,20 +137,21 @@ namespace synmer::render
         frameGraph->LogProfile(currentFrame);
 #endif
 
-        for (auto [entity, animator] : registry.view<synmer::component::SkeletonAnimator>().each())
-            animator.Upload(currentFrame);
-
-        const auto &camera = CameraManager::GetInstance()->PrepareFrame(camInfoBuffers[currentFrame], getTAAPass());
-        const auto viewProjection = camera.GetViewProjection();
-
-        if (auto it = subPassMap.find(GBUFFER_PASS); it != subPassMap.end())
-            static_cast<GBufferPass *>(subPasses[it->second].get())->UpdateLods(viewProjection);
-        if (auto *pass = GetTransparentPass())
-            pass->UpdateLods(viewProjection);
-        if (auto *pass = GetShadowPass())
-            pass->UpdateLods(viewProjection);
-
+        auto *taa = getTAAPass();
+        const auto &camera = CameraManager::GetInstance()->PrepareFrame(camInfoBuffers[currentFrame], taa);
         lightManager->Update(currentFrame);
+        updateLods(registry, camera.GetViewProjection());
+
+        // GBuffer uploads the current skinning palette used by the shadow pass.
+        if (auto it = subPassMap.find(GBUFFER_PASS); it != subPassMap.end())
+            static_cast<GBufferPass *>(subPasses[it->second].get())->Prepare(registry, currentFrame, taa != nullptr);
+        if (auto *pass = GetShadowPass())
+            pass->Prepare(registry, currentFrame);
+        if (auto *pass = GetTransparentPass())
+            pass->Prepare(registry);
+        if (auto it = subPassMap.find(DECAL_PASS); it != subPassMap.end())
+            static_cast<DecalPass *>(subPasses[it->second].get())->Prepare(registry);
+
         skyboxManager->Update(camera.viewPos.y);
         quadManager.Sync(currentFrame);
 

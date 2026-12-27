@@ -4,6 +4,7 @@
 #include <render/buffer.hpp>
 #include <binary_io.hpp>
 #include <render/render_common.hpp>
+#include <algorithm>
 #include <concepts>
 #include <cstring>
 #include <iostream>
@@ -113,30 +114,47 @@ namespace synmer::render
             return lod == 0 ? infos : lods[lod - 1].infos;
         }
 
-        void Render(VkCommandBuffer &commandBuffer, uint32_t lod = 0) const
+        uint32_t SelectLod(const glm::mat4 &viewProjection, const glm::mat4 &model, uint32_t selectedLod) const
         {
-            VkDeviceSize offset = 0;
-            vkCmdBindVertexBuffers(commandBuffer, 0, 1, &(vertexBuffer->buffer), &offset);
+            if (lods.empty())
+                return 0;
 
-            VkIndexType prevIndexType = VK_INDEX_TYPE_MAX_ENUM;
-            for (auto &info : GetLodInfos(lod))
+            const glm::mat4 mvp = viewProjection * model;
+            float minY = std::numeric_limits<float>::infinity();
+            float maxY = -std::numeric_limits<float>::infinity();
+            for (uint32_t corner = 0; corner < 8; ++corner)
             {
-                VkIndexType indexType = getIndexType(info);
-                if (indexType != prevIndexType)
-                {
-                    vkCmdBindIndexBuffer(commandBuffer, indexBuffer->buffer, 0, indexType);
-                    prevIndexType = indexType;
-                }
-
-                vkCmdDrawIndexed(commandBuffer, info.indexCnt, 1,
-                                 info.indexOffset / info.getIndexUnitSize(),
-                                 info.vertexOffset / info.getVertexUnitSize(), 0);
+                const glm::vec3 point((corner & 1) ? bounds.max.x : bounds.min.x,
+                                      (corner & 2) ? bounds.max.y : bounds.min.y,
+                                      (corner & 4) ? bounds.max.z : bounds.min.z);
+                const glm::vec4 clip = mvp * glm::vec4(point, 1.0f);
+                if (clip.w <= 0.0f || clip.z <= 0.0f)
+                    return 0;
+                const float y = clip.y / clip.w;
+                minY = std::min(minY, y);
+                maxY = std::max(maxY, y);
             }
+            const float screenHeightRatio = (maxY - minY) * 0.5f;
+            uint32_t next = selectedLod;
+            while (next > 0 && screenHeightRatio > lods[next - 1].lodSwitchThreshold * 1.1f)
+                --next;
+            while (next < lods.size() && screenHeightRatio < lods[next].lodSwitchThreshold * 0.9f)
+                ++next;
+            return next;
         }
 
+        void Render(VkCommandBuffer &commandBuffer, uint32_t lod = 0) const
+        {
+            VkIndexType indexType = VK_INDEX_TYPE_MAX_ENUM;
+            const auto &primitives = GetLodInfos(lod);
+            for (uint32_t i = 0; i < primitives.size(); ++i)
+                RenderPrimitive(commandBuffer, i, indexType, lod);
+        }
+
+        // Reset prevIndexType when switching meshes to bind both buffers.
         void RenderPrimitive(VkCommandBuffer &commandBuffer, uint32_t idx, VkIndexType &prevIndexType, uint32_t lod = 0) const
         {
-            if (idx == 0)
+            if (prevIndexType == VK_INDEX_TYPE_MAX_ENUM)
             {
                 VkDeviceSize offset = 0;
                 vkCmdBindVertexBuffers(commandBuffer, 0, 1, &(vertexBuffer->buffer), &offset);

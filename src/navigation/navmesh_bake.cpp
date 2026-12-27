@@ -192,16 +192,12 @@ namespace synmer::navmesh
                 const synmer::component::RenderableObject *renderable =
                     registry.try_get<synmer::component::RenderableObject>(entity);
                 const synmer::render::Mesh *mesh =
-                    renderable != nullptr && renderable->renderUnit != nullptr
-                        ? renderable->renderUnit->mesh.get()
-                        : nullptr;
+                    renderable ? renderable->mesh.get() : nullptr;
                 if (mesh == nullptr || mesh->infos.empty())
                 {
                     const synmer::component::SkeletonAnimator *animator =
                         registry.try_get<synmer::component::SkeletonAnimator>(entity);
-                    mesh = animator != nullptr && animator->renderUnit != nullptr
-                               ? animator->renderUnit->mesh.get()
-                               : nullptr;
+                    mesh = animator ? animator->mesh.get() : nullptr;
                 }
                 if (mesh != nullptr && !mesh->infos.empty())
                 {
@@ -677,7 +673,7 @@ namespace synmer::navmesh
             return std::unexpected("agent config: " + agentConfig.error());
 
         const synmer::render::AABB localBounds{region->center - region->halfExtent,
-                                           region->center + region->halfExtent};
+                                               region->center + region->halfExtent};
         const synmer::render::AABB worldBounds = localBounds.TransformBounds(transform->model);
 
         NavMeshBakeResult result;

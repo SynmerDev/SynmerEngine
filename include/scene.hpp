@@ -186,7 +186,7 @@ namespace synmer::common
         template <typename Component, typename Data>
         Result<void> addComponent(entt::entity entity, Data data);
         template <typename Component>
-        bool removeNativeComponent(entt::entity entity, bool waitForRendering);
+        bool removeNativeComponent(entt::entity entity, bool &waitForRendering);
 
         // Data resources are already resolved. Shared by scene instantiation and individual additions.
         template <typename Component, typename Data>
@@ -222,7 +222,7 @@ namespace synmer::common
         Result<void> instantiate(const SceneData &data, InstantiateOptions options);
         EntityMap instantiateSceneData(const SceneData &data, const InstantiateOptions &options);
         void loadScripts(const EntityMap &dataToRuntime, const SceneData &data);
-        void unloadEntityFromEngine(entt::entity entity);
+        void unloadEntityFromEngine(entt::entity entity, bool &waitForRendering);
         Result<SceneData> exportEntities(const std::vector<entt::entity> &entities) const; // scene.cpp
         void dispose();
 

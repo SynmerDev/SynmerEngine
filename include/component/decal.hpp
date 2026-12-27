@@ -72,60 +72,49 @@ namespace synmer::component
     class Decal
     {
     public:
+        Decal(Decal &&) noexcept = default;
+        Decal &operator=(Decal &&) noexcept = default;
+
         static synmer::common::Result<Decal> Create(const synmer::common::Transform &transform, const DecalData &data)
         {
-            auto *pass = synmer::render::Renderer::GetDecalPass();
+            synmer::render::Renderer::GetDecalPass();
             Decal decal;
-            decal.unit->material = data.material.Get();
+            decal.material = data.material.Get();
             decal.OnTransformed(transform);
-            decal.renderID = pass->AddUnit(decal.unit.get());
             return decal;
-        }
-
-        Decal(const Decal &) = delete;
-        Decal &operator=(const Decal &) = delete;
-        Decal(Decal &&other) noexcept = default;
-        Decal &operator=(Decal &&other) noexcept
-        {
-            if (this != &other)
-            {
-                if (unit)
-                    Unload();
-                unit = std::move(other.unit);
-                renderID = other.renderID;
-            }
-            return *this;
         }
 
         void OnTransformed(const synmer::common::Transform &transform)
         {
-            unit->model = transform.model;
-            unit->visible = glm::determinant(glm::mat3(transform.model)) != 0.0f;
-            if (unit->visible)
-                unit->worldToDecal = glm::inverse(transform.model);
+            model = transform.model;
+            visible = glm::determinant(glm::mat3(model)) != 0.0f;
+            if (visible)
+                worldToDecal = glm::inverse(model);
         }
 
-        const std::shared_ptr<synmer::render::Material> &GetMaterial() const { return unit->material; }
+        const std::shared_ptr<synmer::render::Material> &GetMaterial() const { return material; }
 
-        synmer::common::Result<void> SetMaterial(std::shared_ptr<synmer::render::Material> material)
+        synmer::common::Result<void> SetMaterial(std::shared_ptr<synmer::render::Material> value)
         {
-            if (material)
-            {
-                if (auto valid = synmer::render::DecalPass::ValidateMaterial(*material); !valid)
+            if (value)
+                if (auto valid = synmer::render::DecalPass::ValidateMaterial(*value); !valid)
                     return valid;
-                synmer::render::Renderer::GetDecalPass()->RegisterMaterial(material);
-            }
-            unit->material = std::move(material);
+            material = std::move(value);
             return {};
         }
 
-        void FillData(DecalData &data) const { data.material.SetAsset(unit->material); }
-        void Unload() { synmer::render::Renderer::GetDecalPass()->RemoveUnit(renderID); }
+        void FillData(DecalData &data) const { data.material.SetAsset(material); }
+
+        glm::mat4 model{1.0f};
+        glm::mat4 worldToDecal{1.0f};
+        bool visible = true;
+        uint64_t order = nextOrder++;
 
     private:
-        Decal() : unit(std::make_unique<synmer::render::DecalUnit>()) {}
+        Decal() = default;
 
-        std::unique_ptr<synmer::render::DecalUnit> unit;
-        synmer::ds::id64_t renderID;
+        // Alpha blending follows creation order even when ECS storage is compacted.
+        inline static uint64_t nextOrder = 0;
+        std::shared_ptr<synmer::render::Material> material;
     };
 }

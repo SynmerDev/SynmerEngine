@@ -1,5 +1,8 @@
 #include <render/gbuffer_pass.hpp>
 #include <render/camera_manager.hpp>
+#include <component/renderable_object.hpp>
+#include <component/skeleton_animator.hpp>
+#include <entt/entity/registry.hpp>
 #include <algorithm>
 #include <array>
 
@@ -57,8 +60,14 @@ namespace synmer::render
         sizeof(synmer::render::SkinVertex::jointIDs),
     };
 
-    void GBufferPass::createGraphicsPipeline(RenderInfo &renderInfo, bool isSkin)
+    GBufferPass::MaterialState &GBufferPass::getMaterial(const std::shared_ptr<Material> &material, bool isSkin)
     {
+        auto &cache = isSkin ? skinMaterials : materials;
+        auto [it, inserted] = cache.try_emplace(material.get(), material);
+        auto &state = it->second;
+        if (!inserted)
+            return state;
+
         VkPipelineRenderingCreateInfo pipelineRenderingCreateInfo{};
         pipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
         pipelineRenderingCreateInfo.pNext = nullptr;
@@ -85,12 +94,91 @@ namespace synmer::render
         pipelineInfo.pNext = &pipelineRenderingCreateInfo;
         pipelineInfo.pDepthStencilState = &depthStencil;
 
-        renderInfo.CreatePipeline(isSkin ? skinVertexAttributeSizes : noskinVertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        state.pipeline = std::make_unique<GraphicsPipeline>(material->shader, isSkin ? skinVertexAttributeSizes : noskinVertexAttributeSizes,
+                                                            VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        return state;
+    }
+
+    namespace
+    {
+        template <typename Component>
+        struct MotionHistory
+        {
+            uint64_t frame = 0;
+            synmer::common::AssetHandle mesh = 0;
+            uint32_t lod = 0;
+            uint32_t index = 0;
+        };
+
+        template <typename Component>
+        void removeHistory(entt::registry &registry, entt::entity entity)
+        {
+            registry.remove<MotionHistory<Component>>(entity);
+        }
+
+        template <typename Component>
+        void bindHistory(entt::registry &registry)
+        {
+            registry.storage<MotionHistory<Component>>();
+            registry.on_destroy<Component>().template connect<&removeHistory<Component>>();
+        }
+    }
+
+    void GBufferPass::BindMotionHistory(entt::registry &registry)
+    {
+        bindHistory<synmer::component::RenderableObject>(registry);
+        bindHistory<synmer::component::SkeletonAnimator>(registry);
+    }
+
+    void GBufferPass::Prepare(entt::registry &registry, uint32_t currentFrame, bool taaEnabled)
+    {
+        batch.Clear();
+        const Frustum frustum(CameraManager::GetInstance()->GetRenderViewProjection());
+        uint32_t modelCount = 1; // Slot zero marks invalid history.
+        const auto collect = [&]<typename Component>(entt::entity entity, Component &object, MeshDraw draw)
+        {
+            auto &state = getMaterial(object.material, draw.skeleton != VK_NULL_HANDLE);
+            uint32_t previous = 0;
+            if (taaEnabled && state.motion)
+            {
+                auto &history = registry.get_or_emplace<MotionHistory<Component>>(entity);
+                if (history.frame == frameNumber && history.mesh == draw.mesh->handle && history.lod == draw.lod)
+                    previous = history.index;
+                history = {frameNumber + 1, draw.mesh->handle, draw.lod, modelCount++};
+            }
+            batch.Add({&state, draw, previous});
+            return previous;
+        };
+
+        for (auto [entity, object] : registry.view<synmer::component::RenderableObject>().each())
+        {
+            if (object.material->renderMode != MaterialRenderMode::BLEND_MODE && object.IsVisible(frustum))
+                collect(entity, object, {object.mesh.get(), &object.modelMatrix, object.selectedLod, VK_NULL_HANDLE, object.textureIndices});
+        }
+
+        for (auto [entity, animator] : registry.view<synmer::component::SkeletonAnimator>().each())
+        {
+            const auto previous = collect(entity, animator, {animator.mesh.get(), &animator.modelMatrix, 0, animator.GetDescriptorSet(currentFrame)});
+            animator.Upload(currentFrame, previous != 0);
+        }
+
+        if (taaEnabled)
+        {
+            const uint32_t slot = static_cast<uint32_t>(++frameNumber % modelSlotCount);
+            auto *models = ensureModelBuffer(slot, modelCount);
+            // Indices refer to collection order and survive independent draw sorting.
+            for (size_t i = 0, index = 1; i < batch.Size(); ++i)
+                if (batch[i].state->motion)
+                    models[index++] = *batch[i].draw.model;
+            SYNMER_VK_CHECK(vmaFlushAllocation(RenderEnvironment::GetInstance()->vmaAllocator,
+                                               modelBuffers[slot]->vmaAllocation, 0, modelCount * sizeof(glm::mat4)),
+                            "Cannot flush model history")
+        }
+        batch.Sort(ByMaterialAndMesh{});
     }
 
     void GBufferPass::Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex)
     {
-        preparePreviousModelBuffer(currentFrame);
         VkRenderingAttachmentInfo colorAttachmentInfos[GBUFFER_CNT + 1] = {};
 
         for (int i = 0; i < GBUFFER_CNT; ++i)
@@ -135,37 +223,25 @@ namespace synmer::render
 
         vkCmdBeginRendering(commandBuffer, &renderingInfo);
 
-        const Frustum frustum(CameraManager::GetInstance()->GetRenderViewProjection());
-        uint32_t previousModelIndex = 0;
-        for (auto &kv : renderInfoMap)
+        const VkViewport viewport{0, 0, static_cast<float>(context->width), static_cast<float>(context->height), 0, 1};
+        vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
+        vkCmdSetScissor(commandBuffer, 0, 1, &renderingInfo.renderArea);
+
+        DrawSubmitter submitter(commandBuffer);
+        const auto previousSlot = frameNumber == 0 ? 0 : (frameNumber - 1) % modelSlotCount;
+        auto bind = [&](MaterialState &state)
         {
-            std::unique_ptr<RenderInfo> &renderInfo = kv.second;
-            vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderInfo->renderPipeline->pipeline);
-            VkViewport viewport{};
-            viewport.x = 0.0f;
-            viewport.y = 0.0f;
-            viewport.width = static_cast<float>(context->width);
-            viewport.height = static_cast<float>(context->height);
-            viewport.minDepth = 0.0f;
-            viewport.maxDepth = 1.0f;
-            vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-
-            VkRect2D scissor{};
-            scissor.offset = {0, 0};
-            scissor.extent = {context->width, context->height};
-            vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-
-            std::optional<uint32_t> motionIndex;
-            if (renderInfo->material->shader->descriptorSetInfoMap.contains(3))
-            {
-                motionIndex = previousModelIndex;
-                vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderInfo->renderPipeline->pipelineLayout,
-                                        3, 1, &previousModelDescriptorSets[currentFrame], 0, nullptr);
-            }
-            renderInfo->Render(commandBuffer, globalDescriptorSets[currentFrame], &frustum, motionIndex);
-            previousModelIndex += static_cast<uint32_t>(renderInfo->units.size());
-        }
-
+            submitter.BindMaterial(state, globalDescriptorSets[currentFrame]);
+            if (state.motion)
+                submitter.BindSet(3, previousModelDescriptorSets[previousSlot]);
+        };
+        auto draw = [&](const DrawItem &item)
+        {
+            if (item.state->motion)
+                submitter.Push(GBUFFER_PREVIOUS_MODEL_INDEX_OFFSET, item.previousModelIndex);
+            submitter.DrawMesh(item.draw, item.state->textures ? 2 : 1);
+        };
+        submitter.Submit(batch, bind, draw);
         vkCmdEndRendering(commandBuffer);
     }
 
@@ -179,35 +255,31 @@ namespace synmer::render
         SYNMER_VK_CHECK(vkCreateDescriptorSetLayout(globalLogicalDevice, &info, nullptr, &previousModelDescriptorInfo.layout),
                         "Failed to create GBuffer previous model descriptor layout!")
         previousModelDescriptorInfo.AddCnt(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1);
-        for (auto &set : previousModelDescriptorSets)
-            set = VulkanResourceManager::AllocateDescriptorSet(previousModelDescriptorInfo);
+        ensureModelBuffer(0, 1);
+        SYNMER_VK_CHECK(vmaFlushAllocation(RenderEnvironment::GetInstance()->vmaAllocator,
+                                           modelBuffers[0]->vmaAllocation, 0, sizeof(glm::mat4)),
+                        "Cannot flush initial model history")
     }
 
-    void GBufferPass::preparePreviousModelBuffer(uint32_t currentFrame)
+    glm::mat4 *GBufferPass::ensureModelBuffer(uint32_t slot, size_t count)
     {
-        size_t unitCount = 0;
-        for (const auto &[material, info] : renderInfoMap)
-            unitCount += info->units.size();
-        const size_t requiredSize = std::max(unitCount, size_t(1)) * sizeof(glm::mat4);
-        auto &buffer = previousModelBuffers[currentFrame];
+        auto &buffer = modelBuffers[slot];
+        const size_t requiredSize = count * sizeof(glm::mat4);
         if (!buffer || buffer->bufferSize < requiredSize)
         {
             const size_t capacity = buffer ? std::max(requiredSize, buffer->bufferSize * 2) : requiredSize;
             buffer = std::make_unique<HostCoherentBuffer>(capacity, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+            // Index zero produces invalid clip coordinates for new draws and disabled TAA.
+            static_cast<glm::mat4 *>(buffer->data)[0] = glm::mat4(0.0f);
+            auto &set = previousModelDescriptorSets[slot];
+            if (!set)
+                set = VulkanResourceManager::AllocateDescriptorSet(previousModelDescriptorInfo);
             auto bufferInfo = buffer->GetDescriptorBufferInfo();
             VkWriteDescriptorSet write{};
-            ConstructDescriptorSetWrite(write, previousModelDescriptorSets[currentFrame], 0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, &bufferInfo);
+            ConstructDescriptorSetWrite(write, set, 0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, &bufferInfo);
             vkUpdateDescriptorSets(globalLogicalDevice, 1, &write, 0, nullptr);
         }
-        auto *models = static_cast<glm::mat4 *>(buffer->data);
-        // Match RenderInfo's unit order, including culled units. Advance history once per frame.
-        for (auto &[material, info] : renderInfoMap)
-            for (auto &[id, unit] : info->units)
-            {
-                *models++ = unit->motionHistoryValid ? unit->previousModelMatrix : glm::mat4(0.0f);
-                unit->previousModelMatrix = unit->modelMatrix;
-                unit->motionHistoryValid = true;
-            }
+        return static_cast<glm::mat4 *>(buffer->data);
     }
 
     void GBufferPass::OnWindowResize(FrameGraph &frameGraph, RenderContext *ctx)

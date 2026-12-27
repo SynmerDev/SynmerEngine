@@ -150,7 +150,7 @@ C++ 输出为 `rootMotionDeltaPosition`、`rootMotionDeltaRotation`，C# 对应 
 
 CPU 为网格调色板的每一项计算 `models[mesh.joints[i]] * invBindMatrices[i]`；没有逆绑定矩阵时直接使用模型空间关节矩阵。`GetSkinningMatrices()` 返回组件内部矩阵的只读 span，调用者不应跨组件销毁持有它，其内容随动画求值更新。
 
-每个在途渲染帧拥有骨骼缓冲及 descriptor set。Renderer 在当前帧同步完成后遍历动画器组件池，调用 `SkeletonAnimator::Upload(currentFrame)` 上传当前调色板，并保留前一渲染帧的调色板供运动矢量计算。历史无效时用当前矩阵初始化历史。默认蒙皮顶点着色器按每顶点四个关节索引及权重变换位置和法线，阴影渲染使用相同的当前骨骼数据。姿态按固定步求值，当前未实现固定步之间的显示插值。
+每个在途渲染帧拥有骨骼缓冲及 descriptor set。当前帧同步完成后，`GBufferPass::Prepare` 遍历动画器组件池，调用 `SkeletonAnimator::Upload(currentFrame, usePreviousPose)` 上传当前调色板。仅当该绘制有有效的上一帧模型矩阵时，才复制上一渲染帧的骨骼调色板供运动矢量计算。历史下标为 0 时，内置蒙皮着色器跳过历史姿态读取。默认蒙皮顶点着色器按每顶点四个关节索引及权重变换位置和法线，阴影渲染使用相同的当前骨骼数据。姿态按固定步求值，当前未实现固定步之间的显示插值。
 
 ## 离线转换与能力边界
 

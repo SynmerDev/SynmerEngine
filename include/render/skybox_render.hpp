@@ -2,7 +2,9 @@
 #define SKYBOX_RENDER_H
 
 #include <render/skybox.hpp>
-#include <render/renderinfo.hpp>
+#include <render/pipeline.hpp>
+#include <render/material.hpp>
+#include <render/mesh.hpp>
 #include <render/subpass.hpp>
 #include <render/hdr_color.hpp>
 

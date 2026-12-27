@@ -1,22 +1,12 @@
 #pragma once
 
 #include <render/gbuffer.hpp>
-#include <render/material.hpp>
-#include <render/pipeline.hpp>
-#include <render/frustum.hpp>
+#include <render/draw_submitter.hpp>
 #include <render/subpass.hpp>
-#include <ds/id_allocator.hpp>
+#include <unordered_map>
 
 namespace synmer::render
 {
-    struct DecalUnit
-    {
-        std::shared_ptr<Material> material;
-        glm::mat4 model{1.0f};
-        glm::mat4 worldToDecal{1.0f};
-        bool visible = true;
-    };
-
     class DecalPass : public RenderPassBase
     {
     public:
@@ -28,9 +18,7 @@ namespace synmer::render
                   ResourceNodeIDMap &currentResourceNodeID) override;
         void Reset() override;
         static synmer::common::Result<void> ValidateMaterial(const Material &material);
-        void RegisterMaterial(const std::shared_ptr<Material> &material);
-        synmer::ds::id64_t AddUnit(DecalUnit *unit);
-        void RemoveUnit(synmer::ds::id64_t id) { units.erase(id); }
+        void Prepare(entt::registry &registry);
         void Render(TaskNode &, FrameGraph &, VkCommandBuffer commandBuffer,
                     uint32_t currentFrame, uint32_t imageIndex) override;
 
@@ -44,9 +32,16 @@ namespace synmer::render
         };
         GBuffer *gbuffer = nullptr;
         VkDescriptorSet depthDescriptorSets[MAX_FRAMES_IN_FLIGHT]{};
-        std::map<Material *, std::unique_ptr<MaterialState>> materials;
-        std::map<synmer::ds::id64_t, DecalUnit *> units;
-        synmer::ds::NaiveIDAllocator<synmer::ds::id64_t> allocator{1};
+        struct DrawItem
+        {
+            MaterialState *state;
+            const glm::mat4 *worldToDecal;
+            VkRect2D scissor;
+            uint64_t order;
+        };
+        std::unordered_map<Material *, MaterialState> materials;
+        DrawBatch<DrawItem> batch;
+        MaterialState &getMaterial(const std::shared_ptr<Material> &material);
         void updateDepthDescriptor(uint32_t frame);
         void onTransientResourcesReady(FrameGraph &, uint32_t frame);
         VkRect2D projectionScissor(const glm::mat4 &modelViewProjection) const;

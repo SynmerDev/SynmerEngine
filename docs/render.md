@@ -94,7 +94,26 @@ https://github.com/KhronosGroup/Vulkan-ValidationLayers/issues/7193#issuecomment
 
 `SceneManager::Init` 通过 `Renderer::BindRegistry` 将运行时 registry 传给 `CameraManager::BindRegistry`。`SceneManager::Reset` 调用 `Renderer::Reset`，后者等待渲染完成后调用 `CameraManager::Reset()`，清除当前相机选择、编辑器覆盖和帧同步状态，保留 registry 绑定。`SceneManager::Dispose` 在销毁 registry 前调用 `Renderer::BindRegistry(nullptr)` 解除绑定。
 
-渲染单元保存模型矩阵副本。灯光参数由 LightManager 持有，`LightManager::AddLight` 在注册时检查容量。单独移除 RenderableObject 或 SkeletonAnimator 时，场景系统在卸载前调用 `Renderer::WaitIdle()`，以免释放 GPU 仍在使用的缓冲区。
+`RenderableObject`、`SkeletonAnimator` 和 `Decal` 保存显示用的模型矩阵。`SceneTransformSystem` 通过 `OnTransformed` 同步显示变换，包括刚体插值结果。灯光参数由 `LightManager` 持有，`LightManager::AddLight` 在注册时检查容量。
+
+### 从场景收集绘制批次
+
+`Renderer::Update(registry)` 在相机和灯光更新后，使用未抖动的显示相机矩阵为所有 `RenderableObject` 更新 `selectedLod`，再依次调用已配置通道的 `Prepare`。GBuffer、阴影和透明通道共享这一结果。
+
+各通道直接遍历场景组件池，清空并复用自己的 `DrawBatch<DrawItem>`。批次借用的网格、模型矩阵、图元纹理索引和骨骼描述符集必须在本帧命令录制完成前保持有效。
+
+| 通道 | 收集与提交规则 |
+| --- | --- |
+| GBuffer | 收集不透明和裁剪材质的 `RenderableObject` 以及 `SkeletonAnimator`。静态网格按相机视锥剔除，蒙皮网格的绑定姿态包围盒不足以覆盖动画姿态，直接加入批次。按材质管线状态和网格排序。 |
+| Shadow | 收集开启投影的非混合物体和骨骼动画器。复用 GBuffer 上传的骨骼数据，保留相机视锥外的投影物体。批次排序一次，各级联、聚光灯和点光源各面分别筛选可见下标。 |
+| Transparent | 收集可见的混合材质物体，按模型原点的视空间 Z 从远到近排序，同深度按实体 ID 排序。 |
+| Decal | 筛选有材质、变换可逆且投影区域可见的贴花，按创建顺序混合。 |
+
+`DrawView<DrawItem>` 引用一个批次。`Filter` 按批次顺序重建下标，`Sort` 只调整视图内的顺序。批次清空或重新排序后须重新筛选视图。阴影通道每次录制一层，逐层复用同一个视图的存储。
+
+通道的 `Render` 设置附件、视口等状态，再调用 `DrawSubmitter::Submit` 录制批次或视图。提交器在相邻绘制的管线或材质状态变化时重新绑定，网格和索引类型决定顶点与索引缓冲的切换。材质管线和描述符集由通道按需创建并缓存。
+
+单独移除 `RenderableObject`、`SkeletonAnimator` 或替换已有网格时，会等待 GPU 完成资源使用。按帧处理实体销毁请求时，整批实体在第一次释放这两类组件前共用一次等待。
 
 ### 创建与注册失败
 
@@ -125,6 +144,16 @@ const auto &camera = cameras->GetCameraInfo();
 `Renderer::Update(registry)` 等待当前帧资源可用后，调用 `CameraManager::PrepareFrame` 更新相机缓冲。切换显示相机时重置 TAA 历史。相机参数或姿态变化后，管理器通过 `NeedsSync()` 通知灯光系统同步各在途帧的方向光阴影数据。
 
 LOD、方向光阴影和编辑器拾取使用未抖动的显示相机。启用 TAA 时，每帧上传的 `CameraUniform` 包含抖动后的投影及其逆矩阵、上一帧未抖动的视图投影矩阵。GBuffer、贴花和透明通道在 `PrepareFrame` 后通过 `GetRenderViewProjection()` 读取与当前帧绘制一致的矩阵。
+
+## TAA 的对象历史
+
+启用 TAA 时，GBuffer 为支持运动矢量的绘制在场景 registry 中保存渲染私有的 `MotionHistory<Component>`。静态网格和骨骼动画器各自记录上次参与绘制的帧号、网格资源句柄、LOD 和矩阵下标。移除对应组件时同步清理历史。历史数据只用于运行时渲染，场景导出和脚本组件目录不包含它。
+
+GBuffer 在剔除后按收集顺序写入当前帧的模型矩阵，下一帧通过 set 3、binding 0 的 SSBO 读取。矩阵下标与批次排序相互独立。当前模型矩阵通过 push constants 的字节 0 至 63 传入，字节 64 处的 `previousModelIndex` 指向上一帧的矩阵，材质和图元常量从字节 80 开始。首次绘制、上一帧缺席、网格句柄或 LOD 变化时，下标为 0，表示该绘制没有有效历史。
+
+历史缓冲按 `MAX_FRAMES_IN_FLIGHT + 1` 个槽位轮换。第 N 帧写入的槽位供第 N+1 帧读取，复用时 `FrameGraph::Sync` 已等待该读取帧完成。关闭 TAA 时跳过对象历史更新和矩阵列表上传，保留下标 0 的零矩阵及运动附件以兼容 GBuffer 着色器布局。
+
+贴花和半透明物体的颜色参与 TAA 合成，重投影沿用 GBuffer 的深度与运动信息。独立移动的贴花和半透明表面可能出现拖影。
 
 ## Deferred Rendering
 

@@ -220,7 +220,7 @@ namespace synmer::common
     }
 
     template <typename Component>
-    bool SceneManager::removeNativeComponent(entt::entity entity, bool waitForRendering)
+    bool SceneManager::removeNativeComponent(entt::entity entity, bool &waitForRendering)
     {
         if constexpr (std::is_empty_v<Component>)
         {
@@ -240,10 +240,13 @@ namespace synmer::common
             // These components can own buffers still referenced by submitted work.
             if constexpr (std::is_same_v<Component, synmer::component::RenderableObject> || std::is_same_v<Component, synmer::component::SkeletonAnimator>)
                 if (waitForRendering)
+                {
                     synmer::render::Renderer::WaitIdle();
+                    waitForRendering = false;
+                }
             if constexpr (requires { component->Unload(entity); })
                 component->Unload(entity);
-            else
+            else if constexpr (requires { component->Unload(); })
                 component->Unload();
         }
         registry.remove<Component>(entity);
@@ -258,8 +261,9 @@ namespace synmer::common
             return std::unexpected("Transform cannot be removed");
         if (type == ComponentType::Script)
             return std::unexpected("dynamic script removal is not supported");
+        bool waitForRendering = true;
         auto remove = [&]<typename Component>()
-        { return removeNativeComponent<Component>(entity, true); };
+        { return removeNativeComponent<Component>(entity, waitForRendering); };
         if (!VisitSceneComponent(type, remove, []
                                  { return false; }))
             return std::unexpected("component does not exist");
@@ -272,10 +276,10 @@ namespace synmer::common
         return {};
     }
 
-    void SceneManager::unloadEntityFromEngine(entt::entity entity)
+    void SceneManager::unloadEntityFromEngine(entt::entity entity, bool &waitForRendering)
     {
         auto remove = [&]<typename Component>()
-        { removeNativeComponent<Component>(entity, false); };
+        { removeNativeComponent<Component>(entity, waitForRendering); };
         ForEachJointType(remove);
         ForEachNonJointComponent(remove);
     }

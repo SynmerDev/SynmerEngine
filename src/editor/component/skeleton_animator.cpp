@@ -72,9 +72,7 @@ namespace synmer::editor
         const synmer::common::AssetHandle materialHandle =
             animator.material == nullptr ? 0 : animator.material->handle;
         const synmer::common::AssetHandle meshHandle =
-            animator.renderUnit == nullptr || animator.renderUnit->mesh == nullptr
-                ? 0
-                : animator.renderUnit->mesh->handle;
+            animator.mesh->handle;
         const synmer::common::AssetHandle skeletonHandle =
             animator.skeleton == nullptr ? 0 : animator.skeleton->handle;
 

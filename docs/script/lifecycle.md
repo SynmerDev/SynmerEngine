@@ -1,13 +1,13 @@
 # 组件与系统的生命周期
 
-C++ 原生组件和 C# EntityScript 共用同一生命周期：从 Data 创建并注册、导出当前 Data、Start、Update / FixedUpdate / LateUpdate、Unload。组件负责局部行为，系统负责所有权、实体有效性和调用时机。
+C++ 原生组件和 C# EntityScript 共用同一生命周期：从 Data 创建、导出当前 Data、Start、Update / FixedUpdate / LateUpdate、卸载。组件负责局部行为，系统负责所有权、实体有效性和调用时机。
 
 ## 1. 系统和组件的关系
 
 - `SceneManager` 持有运行时 registry，统一创建、增删组件、分派生命周期和延迟回收实体。引擎与编辑器共用其 Start / Update / FixedUpdate / LateUpdate 入口，由这些入口分派场景组件（含脚本）。场景系统读取 EngineState，决定组件生命周期的调用时机。
 - C# `SceneManager` 持有脚本对象和分发列表，在脚本构造并加载字段后完成注册。脚本用 `ScriptState` 枚举记录生命周期，C++ `ScriptManager` 负责互操作桥接。
 - `Engine::UpdateSimulation(deltaTime, accumulator)` 统一调度场景更新、固定步长物理模拟和音频更新；引擎与编辑器共用该入口，各自持有累积时间。渲染由各自的帧循环调用。
-- Render、Physics 等子系统持有注册的渲染单元、物理体等资源。组件创建期间完成注册，Unload 撤销注册；Start 表示开始运行。
+- 3D 渲染通道从 registry 收集网格、骨骼动画器和贴花。物理体等需要注册的资源由组件在创建期间注册，在 Unload 时注销。Start 表示开始运行。
 - 系统遍历 registry 或已注册脚本，保证所属实体、组件有效。外部调用（编辑器、C# 原生接口、异步请求）在入口验证实体与组件。
 - 原生组件按需实现 `Start()`、`Update(float deltaTime)`、`FixedUpdate(float deltaTime)`、`LateUpdate(float deltaTime)`，场景系统在编译期筛选钩子。C# 的固定更新钩子为 `FixedUpdate(float deltaTime)`，其余生命周期钩子为无参，均默认空实现，按覆盖掩码注册更新；覆盖识别匹配方法名及参数类型。
 - 结构修改只允许在主线程安全阶段进行，不能在遍历受影响组件池或上传渲染数据时修改结构。实体销毁和脚本提交的预制体实例化使用队列。
@@ -16,11 +16,11 @@ C++ 原生组件和 C# EntityScript 共用同一生命周期：从 Data 创建�
 
 ### 原生组件
 
-场景实例化和动态添加共用 `SceneManager::addPreparedComponent`。调用前须完成 Data 校验和资源解析。组件目录中的每种类型都提供静态 `Create`，接收对应的 Data 和所需的实体、Transform 或 registry。持有实例数据的组件返回 `Result<组件类型>`，成功后才移入 registry。`FillData` 导出当前状态，`Unload` 从子系统注销。
+场景实例化和动态添加共用 `SceneManager::addPreparedComponent`。调用前须完成 Data 校验和资源解析。组件目录中的每种类型都提供静态 `Create`，接收对应的 Data 和所需的实体、Transform 或 registry。持有实例数据的组件返回 `Result<组件类型>`，成功后才移入 registry。`FillData` 导出当前状态，需要从子系统注销的组件实现 `Unload`。
 
 灯光组件是空标签，`Create` 返回 `Result<void>`，注册成功后才写入标签。导出和卸载使用静态 `FillData(entity, data)` 和 `Unload(entity)`。Transform 是必需组件，由实体及变换系统管理，不允许单独删除。
 
-原生运行时组件禁止复制；移动转移注册句柄，保持所属实体和生命周期状态。移动赋值释放目标原有资源，只能在安全结构修改阶段使用。组件删除前由系统调用 Unload；Reset 使用独立清理路径。
+原生运行时组件禁止复制；移动转移注册句柄，保持所属实体和生命周期状态。移动赋值释放目标原有资源，只能在安全结构修改阶段使用。组件删除前由系统调用已实现的 Unload 钩子；Reset 使用独立清理路径。
 
 ### C# 脚本
 
@@ -58,7 +58,7 @@ Start 内发出的实例化请求若发生在正在处理的实例化批次内�
 
 ### 空实体和组件增删
 
-`CreateEntity(name, pos, scl, rot, isStatic)` 创建带 GameObject / Transform 的实体。`AddComponent(entity, ComponentType)` 和相应 Data 重载返回 `Result<void>`。组件的 `Create` 返回错误时，`AddComponent` 将错误传给调用方，registry 中不会新增该组件。创建成功后，运行时立即调用新组件的 Start，编辑时由进入运行的全场景 Start 统一启动。`RemoveComponent` 先 Unload，再删除组件。
+`CreateEntity(name, pos, scl, rot, isStatic)` 创建带 GameObject / Transform 的实体。`AddComponent(entity, ComponentType)` 和相应 Data 重载返回 `Result<void>`。组件的 `Create` 返回错误时，`AddComponent` 将错误传给调用方，registry 中不会新增该组件。创建成功后，运行时立即调用新组件的 Start，编辑时由进入运行的全场景 Start 统一启动。`RemoveComponent` 在删除组件前调用其提供的 Unload 钩子。
 
 接口拒绝无效、待销毁实体和管理器退出期间的修改，也拒绝重复添加、删除不存在的组件。SkeletonAnimator 要求使用提供网格、材质和骨骼的数据重载。Script 的动态增删尚未接入这些接口；C# 的实体操作接口为异步 InstantiatePrefab、DestroyEntity、IsPendingDestroy。
 
@@ -106,7 +106,7 @@ DestroyEntity 立即收集并标记当前子树，层级和资源保留至帧边
 
 脚本通过 DestroyEntity 请求系统销毁所属实体；脚本自身资源统一在 Unload 中释放。Unload 是用户可重写的生命周期回调，直接调用它不会注销脚本或销毁实体。独立移除脚本须由系统提供接口，目前尚未接入。
 
-原生清理统一调用组件 Unload，再删除 registry 中的组件，清理父实体引用，最后销毁实体。移除刚体/传感器时在 BodyID 仍可查询时清理对应托管物理回调。重新添加物理组件后须重新获取 C# 包装对象和订阅回调。
+原生清理调用组件提供的 Unload 钩子，再删除 registry 中的组件，清理父实体引用，最后销毁实体。移除刚体/传感器时在 BodyID 仍可查询时清理对应托管物理回调。重新添加物理组件后须重新获取 C# 包装对象和订阅回调。
 
 Dispose 场景时停止接受创建、清空实例化队列、循环处理所有剩余销毁请求，再清理残留托管脚本与物理监听。
 
@@ -118,7 +118,7 @@ Reset 是批量系统复位，不逐个执行 Unload。系统直接清空注册�
 - C# 导出函数表：生命周期：Load、Start、StartAll、Update、FixedUpdate、LateUpdate、Unload、UnloadEntities、Reset；组件回调：UnregisterComponentCallbacks；脚本查询：HasScripts、GetScriptList；数据读写：GetScriptData、SetScriptData、GetEntityScriptsData。原生与托管程序集必须一起构建部署。
 - Camera、Transform 和 SkeletonAnimator 使用紧凑存储，删除组件可能移动同池中的其他组件。需要跨结构修改访问组件时，保存实体句柄并重新查询。
 - 变换应通过 SceneTransformSystem 修改，使子节点、渲染、阴影和 UI 同步。直接修改 Transform 只影响组件本身。
-- 单独移除 RenderableObject 或 SkeletonAnimator 时，场景系统会等待 GPU 完成资源使用，再卸载组件。
+- 场景系统在移除 RenderableObject 或 SkeletonAnimator 前等待 GPU 完成资源使用。批量销毁实体时只需等待一次。
 - 尚未实现：C# 创建空实体、动态增删组件和异步实例化结果。
 
 ## 7. 脚本状态查询与字段编辑

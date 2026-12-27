@@ -109,8 +109,8 @@ namespace synmer::editor
         std::vector<glm::mat4> joints;
         for (auto [entity, renderable] : scene.registry.view<synmer::component::RenderableObject>().each())
         {
-            if (!scene.IsPendingDestroy(entity) && renderable.renderUnit->IsVisible(frustum))
-                draws.push_back({entity, renderable.renderUnit->mesh.get(), renderable.renderUnit->modelMatrix, false, 0, renderable.renderUnit->selectedLod});
+            if (!scene.IsPendingDestroy(entity) && renderable.IsVisible(frustum))
+                draws.push_back({entity, renderable.mesh.get(), renderable.modelMatrix, false, 0, renderable.selectedLod});
         }
         for (auto [entity, animator] : scene.registry.view<synmer::component::SkeletonAnimator>().each())
         {
@@ -118,7 +118,7 @@ namespace synmer::editor
                 continue;
             const auto pose = animator.GetSkinningMatrices();
             const uint32_t offset = static_cast<uint32_t>(joints.size());
-            draws.push_back({entity, animator.renderUnit->mesh.get(), animator.renderUnit->modelMatrix, true, offset});
+            draws.push_back({entity, animator.mesh.get(), animator.modelMatrix, true, offset});
             joints.resize(joints.size() + pose.size());
             for (size_t i = 0; i < pose.size(); ++i)
                 joints[offset + i] = synmer::math::ToGlm(pose[i]);

@@ -3,8 +3,9 @@
 
 #include <render/gbuffer.hpp>
 #include <render/hdr_color.hpp>
-#include <render/renderinfo.hpp>
+#include <render/draw_submitter.hpp>
 #include <render/subpass.hpp>
+#include <unordered_map>
 
 namespace synmer::render
 {
@@ -35,61 +36,53 @@ namespace synmer::render
 
         void Reset() override
         {
-            renderInfoMap.clear();
+            batch.Clear();
+            materials.clear();
+            skinMaterials.clear();
         }
 
-        void RegisterMaterial(std::shared_ptr<Material> &material, bool isSkin = false)
-        {
-            auto &rMap = renderInfoMap;
-            Material *matp = material.get();
-            if (rMap.find(matp) != rMap.end())
-                return;
-
-            RenderInfo *info = new RenderInfo(material);
-            createGraphicsPipeline(*info, isSkin);
-            rMap[matp] = std::move(std::unique_ptr<RenderInfo>(info));
-            // return id;
-        }
-
-        synmer::ds::id64_t AddUnit(std::shared_ptr<Material> &material, RenderUnit *unit, bool isSkin = false)
-        {
-            RegisterMaterial(material, isSkin);
-            return renderInfoMap[material.get()]->AddUnit(unit);
-        }
-
-        void RemoveUnit(Material *material, synmer::ds::id64_t id)
-        {
-            renderInfoMap[material]->RemoveUnit(id);
-            // TODO renderInfoMap[material].size() == 0
-        }
-
-        void UpdateLods(const glm::mat4 &viewProjection)
-        {
-            for (auto &[material, info] : renderInfoMap)
-                for (auto &[id, unit] : info->units)
-                    unit->UpdateLod(viewProjection);
-        }
-
+        static void BindMotionHistory(entt::registry &registry);
+        void Prepare(entt::registry &registry, uint32_t currentFrame, bool taaEnabled);
         void Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex) override;
         void OnWindowResize(FrameGraph &frameGraph, RenderContext *ctx) override;
 
     private:
         HDRColorManager *hdrColorManager;
         uint32_t hdrColorImageIndex;
-        std::map<Material *, std::unique_ptr<RenderInfo>> renderInfoMap;
+
+        struct MaterialState : MeshMaterial
+        {
+            explicit MaterialState(const std::shared_ptr<Material> &material)
+                : MeshMaterial(material), motion(material->shader->descriptorSetInfoMap.contains(3)) {}
+            bool motion;
+        };
+
+        struct DrawItem
+        {
+            MaterialState *state;
+            MeshDraw draw;
+            uint32_t previousModelIndex;
+        };
+
+        DrawBatch<DrawItem> batch;
+        std::unordered_map<Material *, MaterialState> materials;
+        std::unordered_map<Material *, MaterialState> skinMaterials;
         GBuffer *gbuffer;
         synmer::ds::id32_t gbufferTaskNodeID;
 
+        // A slot is read one frame after it is written. Reuse it only after that reader's fence.
+        static constexpr uint32_t modelSlotCount = MAX_FRAMES_IN_FLIGHT + 1;
+        uint64_t frameNumber = 0;
         DescriptorSetInfo previousModelDescriptorInfo;
-        VkDescriptorSet previousModelDescriptorSets[MAX_FRAMES_IN_FLIGHT]{};
-        std::unique_ptr<HostCoherentBuffer> previousModelBuffers[MAX_FRAMES_IN_FLIGHT];
+        VkDescriptorSet previousModelDescriptorSets[modelSlotCount]{};
+        std::unique_ptr<HostCoherentBuffer> modelBuffers[modelSlotCount];
 
         void initPreviousModelResources();
-        void preparePreviousModelBuffer(uint32_t currentFrame);
+        glm::mat4 *ensureModelBuffer(uint32_t slot, size_t count);
         void constructFrameGraph(FrameGraph &frameGraph,
                                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
-        void createGraphicsPipeline(RenderInfo &renderInfo, bool isSkin);
+        MaterialState &getMaterial(const std::shared_ptr<Material> &material, bool isSkin);
         void onTransientResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame);
     };
 }

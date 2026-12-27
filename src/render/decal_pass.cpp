@@ -1,6 +1,7 @@
 #include <render/decal_pass.hpp>
 #include <render/camera_manager.hpp>
-#include <asset/asset_manager.hpp>
+#include <component/decal.hpp>
+#include <entt/entity/registry.hpp>
 
 namespace synmer::render
 {
@@ -84,19 +85,19 @@ namespace synmer::render
 
     void DecalPass::Reset()
     {
-        units.clear();
+        batch.Clear();
         materials.clear();
-        allocator = synmer::ds::NaiveIDAllocator<synmer::ds::id64_t>(1);
     }
 
-    void DecalPass::RegisterMaterial(const std::shared_ptr<Material> &material)
+    DecalPass::MaterialState &DecalPass::getMaterial(const std::shared_ptr<Material> &material)
     {
-        if (materials.contains(material.get()))
-            return;
-        auto state = std::make_unique<MaterialState>();
-        state->material = material;
-        state->textures = material->shader->CreateDescriptorSet(2);
-        material->UpdateDescriptorSet(state->textures);
+        auto [it, inserted] = materials.try_emplace(material.get());
+        auto &state = it->second;
+        if (!inserted)
+            return state;
+        state.material = material;
+        state.textures = material->shader->CreateDescriptorSet(2);
+        material->UpdateDescriptorSet(state.textures);
         const VkFormat formats[] = {gbufferFormats[0], gbufferFormats[2]};
         VkPipelineRenderingCreateInfo rendering{VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
         rendering.colorAttachmentCount = 2;
@@ -122,17 +123,8 @@ namespace synmer::render
         pipeline.pNext = &rendering;
         pipeline.pColorBlendState = &blend;
         pipeline.pRasterizationState = &raster;
-        state->pipeline = std::make_unique<GraphicsPipeline>(material->shader, std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, pipeline);
-        materials.emplace(material.get(), std::move(state));
-    }
-
-    synmer::ds::id64_t DecalPass::AddUnit(DecalUnit *unit)
-    {
-        if (unit->material)
-            RegisterMaterial(unit->material);
-        const auto id = allocator.Alloc();
-        units.emplace(id, unit);
-        return id;
+        state.pipeline = std::make_unique<GraphicsPipeline>(material->shader, std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, pipeline);
+        return state;
     }
 
     void DecalPass::updateDepthDescriptor(uint32_t frame)
@@ -167,9 +159,27 @@ namespace synmer::render
         return {{lo.x, lo.y}, {static_cast<uint32_t>(hi.x - lo.x), static_cast<uint32_t>(hi.y - lo.y)}};
     }
 
+    void DecalPass::Prepare(entt::registry &registry)
+    {
+        batch.Clear();
+        const auto &viewProjection = CameraManager::GetInstance()->GetRenderViewProjection();
+        const Frustum frustum(viewProjection);
+        const AABB bounds{glm::vec3(-0.5f), glm::vec3(0.5f)};
+        for (auto [entity, decal] : registry.view<synmer::component::Decal>().each())
+        {
+            if (!decal.GetMaterial() || !decal.visible || !frustum.Intersects(bounds, decal.model))
+                continue;
+            const VkRect2D scissor = projectionScissor(viewProjection * decal.model);
+            if (scissor.extent.width && scissor.extent.height)
+                batch.Add({&getMaterial(decal.GetMaterial()), &decal.worldToDecal, scissor, decal.order});
+        }
+        batch.Sort([](const DrawItem &a, const DrawItem &b)
+                   { return a.order < b.order; });
+    }
+
     void DecalPass::Render(TaskNode &, FrameGraph &, VkCommandBuffer commandBuffer, uint32_t frame, uint32_t)
     {
-        if (units.empty())
+        if (!batch.Size())
             return;
         VkRenderingAttachmentInfo attachments[2]{};
         for (uint32_t i = 0; i < 2; ++i)
@@ -188,31 +198,22 @@ namespace synmer::render
         vkCmdBeginRendering(commandBuffer, &rendering);
         const VkViewport viewport{0, 0, static_cast<float>(context->width), static_cast<float>(context->height), 0, 1};
         vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-        const auto &viewProjection = CameraManager::GetInstance()->GetRenderViewProjection();
-        const Frustum frustum(viewProjection);
-        const AABB bounds{glm::vec3(-0.5f), glm::vec3(0.5f)};
-        for (auto &[id, unit] : units)
+        DrawSubmitter submitter(commandBuffer);
+        auto bind = [&](MaterialState &state)
         {
-            if (!unit->material || !unit->visible || !frustum.Intersects(bounds, unit->model))
-                continue;
-            const VkRect2D scissor = projectionScissor(viewProjection * unit->model);
-            if (scissor.extent.width == 0 || scissor.extent.height == 0)
-                continue;
-            auto &state = *materials.at(unit->material.get());
-            state.pipeline->Bind(commandBuffer);
             const VkDescriptorSet sets[] = {globalDescriptorSets[frame], depthDescriptorSets[frame], state.textures};
             vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, state.pipeline->pipelineLayout, 0, 3, sets, 0, nullptr);
-            struct Constants
-            {
-                glm::mat4 worldToDecal;
-                glm::vec4 tint;
-                glm::vec4 surface;
-            } constants{unit->worldToDecal, glm::vec4(1.0f), glm::vec4(0, 1, 0, 0)};
-            vkCmdPushConstants(commandBuffer, state.pipeline->pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(constants), &constants);
+            submitter.Push(64, glm::vec4(1.0f));
+            submitter.Push(80, glm::vec4(0, 1, 0, 0));
             state.material->SetPushConstants(commandBuffer, state.pipeline->pipelineLayout);
-            vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
+        };
+        auto draw = [&](const DrawItem &item)
+        {
+            submitter.Push(0, *item.worldToDecal);
+            vkCmdSetScissor(commandBuffer, 0, 1, &item.scissor);
             vkCmdDraw(commandBuffer, 3, 1, 0, 0);
-        }
+        };
+        submitter.Submit(batch, bind, draw);
         vkCmdEndRendering(commandBuffer);
     }
 }

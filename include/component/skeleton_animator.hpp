@@ -328,8 +328,8 @@ namespace synmer::component
         std::shared_ptr<synmer::render::Material> material;
         std::shared_ptr<synmer::anim::Skeleton> skeleton;
         std::vector<AnimationState> animations;
-        std::unique_ptr<synmer::render::RenderUnit> renderUnit;
-        std::unique_ptr<synmer::render::RenderUnit> shadowRenderUnit;
+        std::shared_ptr<const synmer::render::Mesh> mesh;
+        glm::mat4 modelMatrix{1.0f};
         bool castsShadow;
 
         glm::vec3 rootMotionDeltaPosition{0.0f};
@@ -350,9 +350,8 @@ namespace synmer::component
 
         void FillData(SkeletonAnimatorData &data) const;
 
-        void Unload();
-
-        void Upload(uint32_t currentFrame);
+        void Upload(uint32_t currentFrame, bool usePreviousPose);
+        VkDescriptorSet GetDescriptorSet(uint32_t currentFrame) const { return descriptorSets[currentFrame]; }
 
         void Start();
 
@@ -433,8 +432,6 @@ namespace synmer::component
         void releaseDescriptorSets();
 
         std::vector<Notification> notifications;
-        synmer::ds::id64_t renderID;
-        synmer::ds::id64_t shadowRenderID;
 
         static glm::vec3 sampleRootMotionPosition(const synmer::anim::Animation &animation, float ratio);
 
@@ -462,7 +459,6 @@ namespace synmer::component
         ozz::vector<ozz::math::SoaTransform> blendedLocals;
         ozz::vector<ozz::math::Float4x4> models;
         ozz::vector<ozz::math::Float4x4> skinningMatrices;
-        // Owns all frame sets; both render units borrow the current frame's handle.
         std::vector<VkDescriptorSet> descriptorSets;
         std::vector<synmer::render::HostCoherentBuffer> skeletonBuffers;
     };

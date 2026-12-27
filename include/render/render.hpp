@@ -232,6 +232,8 @@ namespace synmer::render
         static void BindRegistry(entt::registry *registry)
         {
             CameraManager::BindRegistry(registry);
+            if (registry && instance->getTAAPass())
+                GBufferPass::BindMotionHistory(*registry);
         }
 
         static void Reset();
@@ -330,6 +332,7 @@ namespace synmer::render
         }
 
         void initDescriptorSet();
+        void updateLods(entt::registry &registry, const glm::mat4 &viewProjection);
         void constructFrameGraph(std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void cleanup();

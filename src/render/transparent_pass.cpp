@@ -1,7 +1,8 @@
 #include <render/transparent_pass.hpp>
 #include <render/camera_manager.hpp>
 #include <asset/asset_manager.hpp>
-#include <algorithm>
+#include <component/renderable_object.hpp>
+#include <entt/entity/registry.hpp>
 
 namespace synmer::render
 {
@@ -13,8 +14,14 @@ namespace synmer::render
                                      ShadowManager *shadowManager, HDRColorManager *hdrColorManager)
         : RenderPassBase(TRANSPARENT_PASS, ctx, globalDescriptorSets),
           lightManager(lightManager), skyboxManager(skyboxManager), shadowManager(shadowManager),
-          hdrColorManager(hdrColorManager), unitAllocator(1), taskNodeID(0)
+          hdrColorManager(hdrColorManager), taskNodeID(0)
     {
+    }
+
+    TransparentPass::~TransparentPass()
+    {
+        for (auto set : environmentDescriptorSets)
+            VulkanResourceManager::FreeDescriptorSet(set);
     }
 
     void TransparentPass::Init(int subpassID, FrameGraph &frameGraph,
@@ -25,6 +32,7 @@ namespace synmer::render
         auto brdfLUTResult = synmer::common::AssetManager::LoadTexture2D(synmer::common::BUILTIN_TEXTURE_BRDF_LUT_ID);
         SYNMER_FATAL_IF(!brdfLUTResult, "{}", brdfLUTResult.error())
         brdfLUT = std::move(*brdfLUTResult);
+        initEnvironmentDescriptorSets();
         constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
     }
 
@@ -39,8 +47,6 @@ namespace synmer::render
             "transparent", RENDER_TASK,
             std::bind(&TransparentPass::Render, this, std::placeholders::_1, std::placeholders::_2,
                       std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
-        frameGraph.AddTransientReadyCallback(
-            std::bind(&TransparentPass::onTransientResourcesReady, this, std::placeholders::_1, std::placeholders::_2));
 
         frameGraph.AddTaskNodeResourceRef(
             taskNodeID, hdrColorManager->GetResourceNodeID(hdrColorImageIndex), outputNodeID,
@@ -95,33 +101,15 @@ namespace synmer::render
         hdrColorManager->UpdateResourceNode(hdrColorImageIndex, outputNodeID);
     }
 
-    void TransparentPass::registerMaterial(std::shared_ptr<Material> &material)
+    MeshMaterial &TransparentPass::getMaterial(const std::shared_ptr<Material> &material)
     {
-        Material *key = material.get();
-        if (materialStates.contains(key))
-            return;
-        SYNMER_FATAL_IF(material->renderMode != MaterialRenderMode::BLEND_MODE,
-                        "Non-blend material registered with transparent pass")
-
-        auto state = std::make_unique<MaterialState>();
-        state->material = material;
-        if (!material->textures.empty())
-        {
-            state->commonDescriptorSet = material->shader->CreateDescriptorSet(1);
-            material->UpdateDescriptorSet(state->commonDescriptorSet);
-        }
-        for (uint32_t frame = 0; frame < MAX_FRAMES_IN_FLIGHT; ++frame)
-        {
-            state->environmentDescriptorSets[frame] = material->shader->CreateDescriptorSet(3);
-            // Registration can happen after the frame graph's initial ready callbacks,
-            // including when rebuilding a scene after Reset. These LUTs already exist.
-            updateEnvironmentDescriptorSet(*state, frame);
-        }
-        createGraphicsPipeline(*state);
-        materialStates[key] = std::move(state);
+        auto [it, inserted] = materialStates.try_emplace(material.get(), material);
+        if (inserted)
+            createGraphicsPipeline(it->second);
+        return it->second;
     }
 
-    void TransparentPass::createGraphicsPipeline(MaterialState &state)
+    void TransparentPass::createGraphicsPipeline(MeshMaterial &state)
     {
         VkPipelineRenderingCreateInfo renderingInfo{};
         renderingInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
@@ -168,62 +156,62 @@ namespace synmer::render
             VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
     }
 
-    synmer::ds::id64_t TransparentPass::AddUnit(std::shared_ptr<Material> &material, RenderUnit *unit)
+    void TransparentPass::initEnvironmentDescriptorSets()
     {
-        registerMaterial(material);
-        const synmer::ds::id64_t id = unitAllocator.Alloc();
-        units[id] = {material.get(), unit};
-        return id;
+        constexpr uint32_t bindingCount = 3;
+        constexpr auto descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        VkDescriptorSetLayoutBinding bindings[bindingCount];
+        for (uint32_t binding = 0; binding < bindingCount; ++binding)
+            bindings[binding] = {binding, descriptorType, 1, VK_SHADER_STAGE_ALL, nullptr};
+        VkDescriptorSetLayoutCreateInfo info{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
+        info.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
+        info.bindingCount = bindingCount;
+        info.pBindings = bindings;
+        SYNMER_VK_CHECK(vkCreateDescriptorSetLayout(globalLogicalDevice, &info, nullptr, &environmentDescriptorInfo.layout),
+                        "Failed to create transparent environment descriptor layout!")
+        environmentDescriptorInfo.AddCnt(descriptorType, bindingCount);
+
+        for (uint32_t frame = 0; frame < MAX_FRAMES_IN_FLIGHT; ++frame)
+        {
+            auto &set = environmentDescriptorSets[frame];
+            set = VulkanResourceManager::AllocateDescriptorSet(environmentDescriptorInfo);
+            CubeMap *irradiance = skyboxManager->GetSkyIrradianceLUT(frame);
+            CubeMap *specular = skyboxManager->GetSkySpecularLUT(frame);
+            VkDescriptorImageInfo imageInfos[bindingCount] = {
+                {irradiance->sampler, irradiance->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+                {specular->sampler, specular->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+                {brdfLUT->textureSampler, brdfLUT->textureImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}};
+            VkWriteDescriptorSet writes[bindingCount];
+            for (uint32_t binding = 0; binding < bindingCount; ++binding)
+                ConstructDescriptorSetWrite(writes[binding], set, binding, descriptorType, &imageInfos[binding]);
+            vkUpdateDescriptorSets(globalLogicalDevice, bindingCount, writes, 0, nullptr);
+        }
     }
 
-    void TransparentPass::RemoveUnit(synmer::ds::id64_t id)
+    void TransparentPass::Prepare(entt::registry &registry)
     {
-        units.erase(id);
-    }
-
-    void TransparentPass::updateEnvironmentDescriptorSet(MaterialState &state, uint32_t currentFrame)
-    {
-        VkDescriptorSet descriptorSet = state.environmentDescriptorSets[currentFrame];
-        CubeMap *irradiance = skyboxManager->GetSkyIrradianceLUT(currentFrame);
-        CubeMap *specular = skyboxManager->GetSkySpecularLUT(currentFrame);
-        VkDescriptorImageInfo imageInfos[3] = {
-            {irradiance->sampler, irradiance->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-            {specular->sampler, specular->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-            {brdfLUT->textureSampler, brdfLUT->textureImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}};
-        VkWriteDescriptorSet writes[3];
-        for (uint32_t binding = 0; binding < 3; ++binding)
-            ConstructDescriptorSetWrite(writes[binding], descriptorSet, binding,
-                                        VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &imageInfos[binding]);
-        vkUpdateDescriptorSets(globalLogicalDevice, 3, writes, 0, nullptr);
-    }
-
-    void TransparentPass::onTransientResourcesReady(FrameGraph &, uint32_t currentFrame)
-    {
-        for (auto &entry : materialStates)
-            updateEnvironmentDescriptorSet(*entry.second, currentFrame);
+        batch.Clear();
+        auto *cameras = CameraManager::GetInstance();
+        const Frustum frustum(cameras->GetRenderViewProjection());
+        const auto &view = cameras->GetCameraInfo().view;
+        for (auto [entity, object] : registry.view<synmer::component::RenderableObject>().each())
+        {
+            if (object.material->renderMode != MaterialRenderMode::BLEND_MODE || !object.IsVisible(frustum))
+                continue;
+            batch.Add({&getMaterial(object.material),
+                       {object.mesh.get(), &object.modelMatrix, object.selectedLod, VK_NULL_HANDLE, object.textureIndices},
+                       (view * object.modelMatrix[3]).z,
+                       entity});
+        }
+        batch.Sort([](const DrawItem &a, const DrawItem &b)
+                   { return a.viewDepth == b.viewDepth ? a.entity < b.entity : a.viewDepth < b.viewDepth; });
     }
 
     void TransparentPass::Render(TaskNode &, FrameGraph &, VkCommandBuffer commandBuffer,
                                  uint32_t currentFrame, uint32_t)
     {
-        if (units.empty())
+        if (!batch.Size())
             return;
-
-        std::vector<SortedUnit> sorted;
-        sorted.reserve(units.size());
-        auto *cameras = CameraManager::GetInstance();
-        const Frustum frustum(cameras->GetRenderViewProjection());
-        const auto &view = cameras->GetCameraInfo().view;
-        for (auto &entry : units)
-        {
-            if (!entry.second.unit->IsVisible(frustum))
-                continue;
-            const glm::vec4 worldOrigin = entry.second.unit->modelMatrix[3];
-            sorted.push_back({&entry.second, (view * worldOrigin).z});
-        }
-        std::stable_sort(sorted.begin(), sorted.end(),
-                         [](const SortedUnit &a, const SortedUnit &b)
-                         { return a.viewDepth < b.viewDepth; });
 
         VkRenderingAttachmentInfo colorAttachment{};
         colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
@@ -255,38 +243,20 @@ namespace synmer::render
         vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
         vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
 
-        Material *boundMaterial = nullptr;
-        for (const SortedUnit &draw : sorted)
+        DrawSubmitter submitter(commandBuffer);
+        auto bind = [&](MeshMaterial &state)
         {
-            MaterialState &state = *materialStates.at(draw.entry->material);
-            if (boundMaterial != draw.entry->material)
-            {
-                state.pipeline->Bind(commandBuffer);
-                vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                        state.pipeline->pipelineLayout, 0, 1,
-                                        &globalDescriptorSets[currentFrame], 0, nullptr);
-                if (state.commonDescriptorSet != VK_NULL_HANDLE)
-                    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                            state.pipeline->pipelineLayout, 1, 1,
-                                            &state.commonDescriptorSet, 0, nullptr);
-                VkDescriptorSet shadowSet = shadowManager->GetDeferredLightingDescriptorSet(currentFrame);
-                vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                        state.pipeline->pipelineLayout, 2, 1, &shadowSet, 0, nullptr);
-                vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                        state.pipeline->pipelineLayout, 3, 1,
-                                        &state.environmentDescriptorSets[currentFrame], 0, nullptr);
-                state.material->SetPushConstants(commandBuffer, state.pipeline->pipelineLayout);
-                const glm::uvec4 forwardInfo{
-                    lightManager->GetLightCnt(LightType::DIRECTIONAL_LIGHT),
-                    context->width, context->height,
-                    state.material->blendMode == MaterialBlendMode::PREMULTIPLIED_ALPHA ? 1u : 0u};
-                vkCmdPushConstants(commandBuffer, state.pipeline->pipelineLayout, VK_SHADER_STAGE_ALL,
-                                   112, sizeof(forwardInfo), &forwardInfo);
-                boundMaterial = draw.entry->material;
-            }
-            draw.entry->unit->Render(commandBuffer, state.pipeline->pipelineLayout,
-                                     state.commonDescriptorSet != VK_NULL_HANDLE ? 4 : 1);
-        }
+            submitter.BindMaterial(state, globalDescriptorSets[currentFrame]);
+            submitter.BindSet(2, shadowManager->GetDeferredLightingDescriptorSet(currentFrame));
+            submitter.BindSet(3, environmentDescriptorSets[currentFrame]);
+            const glm::uvec4 forwardInfo{
+                lightManager->GetLightCnt(LightType::DIRECTIONAL_LIGHT),
+                context->width, context->height,
+                state.material->blendMode == MaterialBlendMode::PREMULTIPLIED_ALPHA ? 1u : 0u};
+            submitter.Push(112, forwardInfo);
+        };
+        submitter.Submit(batch, bind, [&](const DrawItem &item)
+                         { submitter.DrawMesh(item.draw); });
         vkCmdEndRendering(commandBuffer);
     }
 }

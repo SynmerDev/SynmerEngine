@@ -23,7 +23,11 @@ namespace synmer::render
 
         bool Intersects(const AABB &bounds, const glm::mat4 &model) const
         {
-            const AABB world = bounds.TransformBounds(model);
+            return Intersects(bounds.TransformBounds(model));
+        }
+
+        bool Intersects(const AABB &world) const
+        {
             const glm::vec3 center = (world.min + world.max) * 0.5f;
             const glm::vec3 extent = (world.max - world.min) * 0.5f;
             for (const glm::vec4 &plane : planes)
