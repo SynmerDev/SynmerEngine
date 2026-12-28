@@ -27,7 +27,7 @@ namespace synmer::render
     private:
         struct PipelineState
         {
-            std::unique_ptr<GraphicsPipeline> pipeline;
+            std::unique_ptr<Pipeline> pipeline;
         };
 
         struct DrawItem

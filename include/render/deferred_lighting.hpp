@@ -60,7 +60,7 @@ namespace synmer::render
         HDRColorManager *hdrColorManager;
         ShadowManager *shadowManager;
         VkDescriptorSet lightingDescriptorSets[MAX_FRAMES_IN_FLIGHT];
-        std::unique_ptr<GraphicsPipeline> renderPipeline;
+        std::unique_ptr<Pipeline> renderPipeline;
         std::shared_ptr<ShaderModuleSet> lightingShader;
         std::shared_ptr<Texture2D> brdfLUT;
         std::shared_ptr<Texture2D> defaultOcclusionTexture;

@@ -66,7 +66,7 @@ namespace synmer::editor
         shaders[1] = std::move(*skinShaderResult);
     }
 
-    synmer::render::GraphicsPipeline &EntityPicker::getPipeline(bool skinned, uint32_t stride)
+    synmer::render::Pipeline &EntityPicker::getPipeline(bool skinned, uint32_t stride)
     {
         auto [it, inserted] = pipelines.try_emplace({skinned, stride});
         if (!inserted)
@@ -95,8 +95,8 @@ namespace synmer::editor
         info.pNext = &rendering;
         info.pVertexInputState = &vertexInput;
         info.pDepthStencilState = &depth;
-        it->second = std::make_unique<synmer::render::GraphicsPipeline>(shaders[skinned],
-                                                                        std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, info);
+        it->second = std::make_unique<synmer::render::Pipeline>(
+            shaders[skinned], std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, info);
         return *it->second;
     }
 

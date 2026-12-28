@@ -67,7 +67,7 @@ namespace synmer::render
         pipelineInfo.pDepthStencilState = &depthStencil;
 
         std::vector<uint32_t> vertexAttributeSizes = {sizeof(glm::vec3)};
-        renderPipeline = std::make_unique<GraphicsPipeline>(skyboxMaterial->shader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        renderPipeline = std::make_unique<Pipeline>(skyboxMaterial->shader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
     }
 
     const std::vector<glm::vec3> skyboxVertices = {

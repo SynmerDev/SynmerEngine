@@ -24,8 +24,7 @@ namespace synmer::render
 
         auto lightCullingShaderResult = synmer::common::AssetManager::LoadComputeShader(synmer::common::BUILTIN_COMPUTE_SHADER_LIGHTCULL_ID);
         SYNMER_FATAL_IF(!lightCullingShaderResult, "{}", lightCullingShaderResult.error())
-        auto lightCullingShader = std::move(*lightCullingShaderResult);
-        lightCullingTask = std::make_unique<ComputePipeline>(lightCullingShader);
+        lightCullingTask = std::make_unique<Pipeline>(std::move(*lightCullingShaderResult));
 
         for (int i = 0; i < (int)LightType::LIGHT_TYPE_CNT; ++i)
             for (int j = 0; j < MAX_FRAMES_IN_FLIGHT; ++j)

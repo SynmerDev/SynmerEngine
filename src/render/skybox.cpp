@@ -97,16 +97,13 @@ namespace synmer::render
 
         auto atmosphereLUTShaderResult = synmer::common::AssetManager::LoadComputeShaderUnique(synmer::common::BUILTIN_COMPUTE_SHADER_ATMOSPHERE_LUT_ID);
         SYNMER_FATAL_IF(!atmosphereLUTShaderResult, "{}", atmosphereLUTShaderResult.error())
-        std::shared_ptr<ShaderModuleSet> atmosphereLUTShader = std::move(*atmosphereLUTShaderResult);
-        atmosphereLUTGenerationPipeline = std::make_unique<ComputePipeline>(std::move(atmosphereLUTShader));
+        atmosphereLUTGenerationPipeline = std::make_unique<Pipeline>(std::move(*atmosphereLUTShaderResult));
         auto skyLUTShaderResult = synmer::common::AssetManager::LoadComputeShaderUnique(synmer::common::BUILTIN_COMPUTE_SHADER_SKYLUT_ID);
         SYNMER_FATAL_IF(!skyLUTShaderResult, "{}", skyLUTShaderResult.error())
-        std::shared_ptr<ShaderModuleSet> skyLUTShader = std::move(*skyLUTShaderResult);
-        skyLUTGenerationPipeline = std::make_unique<ComputePipeline>(std::move(skyLUTShader));
+        skyLUTGenerationPipeline = std::make_unique<Pipeline>(std::move(*skyLUTShaderResult));
         auto iblLUTShaderResult = synmer::common::AssetManager::LoadComputeShaderUnique(synmer::common::BUILTIN_COMPUTE_SHADER_IBL_LUT_ID);
         SYNMER_FATAL_IF(!iblLUTShaderResult, "{}", iblLUTShaderResult.error())
-        std::shared_ptr<ShaderModuleSet> iblLUTShader = std::move(*iblLUTShaderResult);
-        iblLUTGenerationPipeline = std::make_unique<ComputePipeline>(std::move(iblLUTShader));
+        iblLUTGenerationPipeline = std::make_unique<Pipeline>(std::move(*iblLUTShaderResult));
 
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
         {
@@ -144,8 +141,8 @@ namespace synmer::render
     {
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
         {
-            skyLUTDescriptorSets[i] = skyLUTGenerationPipeline->shader->CreateDescriptorSet(0);
-            skyIBLDescriptorSets[i] = iblLUTGenerationPipeline->shader->CreateDescriptorSet(0);
+            skyLUTDescriptorSets[i] = skyLUTGenerationPipeline->CreateDescriptorSet(0);
+            skyIBLDescriptorSets[i] = iblLUTGenerationPipeline->CreateDescriptorSet(0);
         }
 
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
@@ -179,7 +176,7 @@ namespace synmer::render
 
     void SkyboxManager::generateAtmosphereLUTs()
     {
-        VkDescriptorSet descriptorSet = atmosphereLUTGenerationPipeline->shader->CreateDescriptorSet(0);
+        VkDescriptorSet descriptorSet = atmosphereLUTGenerationPipeline->CreateDescriptorSet(0);
         VkDescriptorBufferInfo parameterInfo = atmosphereParamBuffer->GetDescriptorBufferInfo();
         VkDescriptorImageInfo transmittanceSampleInfo{
             transmittanceLUT->textureSampler, transmittanceLUT->textureImageView, VK_IMAGE_LAYOUT_GENERAL};

@@ -58,7 +58,7 @@ namespace synmer::editor
         pipelineInfo.pColorBlendState = &blendState;
 
         static const std::vector<uint32_t> vertexAttrSizes = {sizeof(glm::vec3)};
-        pipeline = std::make_unique<synmer::render::GraphicsPipeline>(
+        pipeline = std::make_unique<synmer::render::Pipeline>(
             shader, vertexAttrSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
     }
 

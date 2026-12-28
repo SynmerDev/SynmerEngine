@@ -123,7 +123,7 @@ namespace synmer::render
         pipeline.pNext = &rendering;
         pipeline.pColorBlendState = &blend;
         pipeline.pRasterizationState = &raster;
-        state.pipeline = std::make_unique<GraphicsPipeline>(material->shader, std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, pipeline);
+        state.pipeline = std::make_unique<Pipeline>(material->shader, std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, pipeline);
         return state;
     }
 

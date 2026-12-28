@@ -99,17 +99,13 @@ namespace synmer::render
         depthStencil.depthBoundsTestEnable = VK_FALSE;
         depthStencil.stencilTestEnable = VK_FALSE;
 
-        VkGraphicsPipelineCreateInfo ssaoPipelineInfo{};
-        ssaoPipelineInfo.pNext = &pipelineRenderingCreateInfo;
-        ssaoPipelineInfo.pDepthStencilState = &depthStencil;
-
-        VkGraphicsPipelineCreateInfo blurPipelineInfo{};
-        blurPipelineInfo.pNext = &pipelineRenderingCreateInfo;
-        blurPipelineInfo.pDepthStencilState = &depthStencil;
+        VkGraphicsPipelineCreateInfo pipelineInfo{};
+        pipelineInfo.pNext = &pipelineRenderingCreateInfo;
+        pipelineInfo.pDepthStencilState = &depthStencil;
 
         std::vector<uint32_t> vertexAttributeSizes;
-        renderPipeline = std::make_unique<GraphicsPipeline>(ssaoShader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, ssaoPipelineInfo);
-        blurPipeline = std::make_unique<GraphicsPipeline>(ssaoBlurShader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, blurPipelineInfo);
+        renderPipeline = std::make_unique<Pipeline>(ssaoShader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        blurPipeline = std::make_unique<Pipeline>(ssaoBlurShader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
     }
 
     void SSAOPass::Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex)
@@ -126,7 +122,7 @@ namespace synmer::render
     }
 
     void SSAOPass::renderFullscreen(VkCommandBuffer commandBuffer, uint32_t currentFrame, VkImageView outputImageView,
-                                    GraphicsPipeline *pipeline, VkDescriptorSet descriptorSet, const float clearValue)
+                                    Pipeline *pipeline, VkDescriptorSet descriptorSet, const float clearValue)
     {
         VkRenderingAttachmentInfo colorAttachmentInfo{};
         colorAttachmentInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;

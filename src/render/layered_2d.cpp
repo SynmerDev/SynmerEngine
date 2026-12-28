@@ -209,7 +209,7 @@ namespace synmer::render
         pipelineInfo.pNext = &renderingInfo;
         pipelineInfo.pDepthStencilState = &depthStencil;
         pipelineInfo.pColorBlendState = &blendState;
-        state.pipeline = std::make_unique<GraphicsPipeline>(
+        state.pipeline = std::make_unique<Pipeline>(
             state.material->shader, std::vector<uint32_t>{sizeof(QuadID)}, VK_VERTEX_INPUT_RATE_INSTANCE, pipelineInfo);
     }
 

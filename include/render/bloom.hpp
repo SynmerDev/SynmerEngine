@@ -38,7 +38,7 @@ namespace synmer::render
 
     private:
         VkDescriptorSet bloomDescriptorSets[MAX_FRAMES_IN_FLIGHT];
-        std::unique_ptr<GraphicsPipeline> renderPipeline;
+        std::unique_ptr<Pipeline> renderPipeline;
         std::shared_ptr<ShaderModuleSet> bloomShader;
         HDRColorManager *hdrColorManager;
         synmer::ds::id32_t bloomTaskNodeID;

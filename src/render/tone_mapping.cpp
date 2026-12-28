@@ -57,7 +57,7 @@ namespace synmer::render
         pipelineInfo.pDepthStencilState = &depthStencil;
 
         std::vector<uint32_t> vertexAttributeSizes;
-        renderPipeline = std::make_unique<GraphicsPipeline>(toneMappingShader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        renderPipeline = std::make_unique<Pipeline>(toneMappingShader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
     }
 
     void ToneMappingPass::Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex)

@@ -2,9 +2,11 @@
 
 namespace synmer::render
 {
-    void GraphicsPipeline::createPipeline(const std::vector<uint32_t> &vertexAttributeSizes,
-                                          VkVertexInputRate vertexInputRate,
-                                          VkGraphicsPipelineCreateInfo &pipelineInfo)
+    Pipeline::Pipeline(std::shared_ptr<ShaderModuleSet> shaderSet,
+                       const std::vector<uint32_t> &vertexAttributeSizes,
+                       VkVertexInputRate vertexInputRate,
+                       VkGraphicsPipelineCreateInfo pipelineInfo)
+        : shader(std::move(shaderSet)), bindPoint(VK_PIPELINE_BIND_POINT_GRAPHICS)
     {
         std::vector<VkDynamicState> dynamicStates = {
             VK_DYNAMIC_STATE_VIEWPORT,
@@ -127,7 +129,6 @@ namespace synmer::render
         pipelineInfo.pViewportState = &viewportState;
         pipelineInfo.pRasterizationState = &rasterizer;
         pipelineInfo.pMultisampleState = &multisampling;
-        // pipelineInfo.pDepthStencilState = &depthStencil;
         pipelineInfo.pColorBlendState = &colorBlending;
         if (pipelineInfo.pDynamicState == nullptr)
             pipelineInfo.pDynamicState = &dynamicState;
@@ -136,7 +137,8 @@ namespace synmer::render
         SYNMER_VK_CHECK(vkCreateGraphicsPipelines(globalLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline), "Failed to create graphics pipeline!")
     }
 
-    void ComputePipeline::createPipeline()
+    Pipeline::Pipeline(std::shared_ptr<ShaderModuleSet> shaderSet)
+        : shader(std::move(shaderSet)), bindPoint(VK_PIPELINE_BIND_POINT_COMPUTE)
     {
         VkComputePipelineCreateInfo pipelineInfo{};
         pipelineInfo.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
@@ -144,5 +146,21 @@ namespace synmer::render
         pipelineInfo.stage = shader->stageCreateInfos[0];
 
         SYNMER_VK_CHECK(vkCreateComputePipelines(globalLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline), "Failed to create compute pipeline!")
+    }
+
+    void Pipeline::Dispatch(VkCommandBuffer commandBuffer, const std::vector<VkDescriptorSet> &descriptorSets,
+                            const void *constants, glm::ivec3 dim3) const
+    {
+        SYNMER_FATAL_IF(bindPoint != VK_PIPELINE_BIND_POINT_COMPUTE, "Dispatch requires a compute pipeline")
+        Bind(commandBuffer);
+        const VkPipelineLayout layout = GetPipelineLayout();
+        vkCmdBindDescriptorSets(commandBuffer, bindPoint, layout, 0, descriptorSets.size(), descriptorSets.data(), 0, nullptr);
+        if (constants)
+        {
+            SYNMER_FATAL_IF(shader->pushConstantRangeMap.empty(), "Compute shader has no push constants")
+            const auto &range = shader->pushConstantRangeMap.begin()->second;
+            vkCmdPushConstants(commandBuffer, layout, range.stageFlags, range.offset, range.size, constants);
+        }
+        vkCmdDispatch(commandBuffer, dim3.x, dim3.y, dim3.z);
     }
 }

@@ -131,7 +131,7 @@ namespace synmer::render
         VkGraphicsPipelineCreateInfo info{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO};
         info.pNext = &rendering;
         info.pDepthStencilState = &depth;
-        pipeline = std::make_unique<GraphicsPipeline>(shader, std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, info);
+        pipeline = std::make_unique<Pipeline>(shader, std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, info);
     }
 
     void TAAPass::onTransientResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame)

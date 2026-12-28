@@ -86,8 +86,8 @@ namespace synmer::render
     private:
         VkDescriptorSet ssaoDescriptorSets[MAX_FRAMES_IN_FLIGHT];
         VkDescriptorSet ssaoBlurDescriptorSets[MAX_FRAMES_IN_FLIGHT];
-        std::unique_ptr<GraphicsPipeline> renderPipeline;
-        std::unique_ptr<GraphicsPipeline> blurPipeline;
+        std::unique_ptr<Pipeline> renderPipeline;
+        std::unique_ptr<Pipeline> blurPipeline;
         std::shared_ptr<ShaderModuleSet> ssaoShader;
         std::shared_ptr<ShaderModuleSet> ssaoBlurShader;
         GBuffer *gbuffer;
@@ -109,7 +109,7 @@ namespace synmer::render
         void onSSAORawResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame);
         void onSSAOBlurResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame);
         void renderFullscreen(VkCommandBuffer commandBuffer, uint32_t currentFrame, VkImageView outputImageView,
-                              GraphicsPipeline *pipeline, VkDescriptorSet descriptorSet, const float clearValue);
+                              Pipeline *pipeline, VkDescriptorSet descriptorSet, const float clearValue);
         void createImageView(FrameGraph &frameGraph, uint32_t currentFrame);
         void cleanupImageViews();
     };

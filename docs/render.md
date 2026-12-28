@@ -1,10 +1,6 @@
 ## 总述
 
-三部分：
-
-- 资源管理：frame graph 实现，声明每个 pass 输入输出的资源，创建并维护资源
-- 材质管理：SPIRV reflect，解析材质，根据材质所需创建 pipeline 和 descriptor set
-- 二者之间整合，把资源绑定到对应的 ds 上
+`FrameGraph` 根据各个 Pass 声明的输入和输出管理资源与同步。`ShaderModuleSet` 通过 SPIRV-Reflect 获取着色器的资源布局。各个 Pass 和管理器创建 `Pipeline`，并在录制命令时绑定实际资源。
 
 ### 使用 Vulkan 特性
 
@@ -28,9 +24,12 @@ https://github.com/KhronosGroup/SPIRV-Cross/issues/2171#issuecomment-1607198720
 
 ### 资源管理及绑定
 
-- pipeline 资源：包括 pipeline、pipeline layout 和若干 descriptor set，对应一个 json 配置文件，其中指定了对应的 shader，管线属性和管线对应的 descriptor set，push constant 的值、大小和偏移量
-- material：包括若干 descriptor set，对应一个 json 配置文件，其中制定了对应的 shader，texture 及其对应的 descriptor set（可以是 material 特有的或管线对应的），push constant 的值、大小和偏移量
-- mesh: 包括顶点和索引数组，push constant 的值、大小和偏移量
+`ShaderModuleSet::Create` 根据 SPIR-V 反射结果创建描述符集布局和 `VkPipelineLayout`。`synmer::render::Pipeline` 持有着色器集合的共享引用，独占一个 `VkPipeline`。使用同一着色器集合的管线通过 `GetPipelineLayout()` 取得相同的布局。
+
+- 图形管线使用 `Pipeline(shader, vertexAttributeSizes, vertexInputRate, pipelineInfo)`。Pass 通过 `VkGraphicsPipelineCreateInfo` 指定附件格式和深度、混合等状态。管线在配置副本上补全默认状态。调用 `Bind(commandBuffer)` 后，由 Pass 或 `DrawSubmitter` 绑定描述符集、提交推送常量并绘制。
+- 计算管线使用 `Pipeline(shader)`。调用 `Dispatch(commandBuffer, descriptorSets, dim3)` 时，管线自动绑定自身和从 set 0 开始的描述符集，再按 `dim3` 指定的工作组数量执行。需要推送常量时使用 `Dispatch(commandBuffer, descriptorSets, constants, dim3)`，数据须匹配着色器的推送常量块。对图形管线调用 `Dispatch`，或向未声明推送常量块的计算着色器传入非空常量指针，都会触发致命错误。
+
+`Material` 保存着色器、纹理、绑定信息和推送常量数据。例如 `GBufferPass` 按材质分别缓存普通网格和蒙皮网格的管线与材质绑定。`SkyboxManager` 通过 `Pipeline::CreateDescriptorSet(0)` 分配 LUT 计算所需的描述符集。
 
 ## Frame Graph 备忘
 

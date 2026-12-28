@@ -70,9 +70,9 @@ namespace synmer::render
         SkyLUTPushConstants lutParameters{};
         bool hasLUTParameters = false;
         std::array<bool, MAX_FRAMES_IN_FLIGHT> lutNeedsUpdate{};
-        std::unique_ptr<ComputePipeline> skyLUTGenerationPipeline;
-        std::unique_ptr<ComputePipeline> iblLUTGenerationPipeline;
-        std::unique_ptr<ComputePipeline> atmosphereLUTGenerationPipeline;
+        std::unique_ptr<Pipeline> skyLUTGenerationPipeline;
+        std::unique_ptr<Pipeline> iblLUTGenerationPipeline;
+        std::unique_ptr<Pipeline> atmosphereLUTGenerationPipeline;
         std::unique_ptr<DeviceBuffer> atmosphereParamBuffer;
         std::unique_ptr<Texture2D> transmittanceLUT;
         std::unique_ptr<Texture2D> scatteringLUT;

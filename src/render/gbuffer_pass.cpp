@@ -94,8 +94,9 @@ namespace synmer::render
         pipelineInfo.pNext = &pipelineRenderingCreateInfo;
         pipelineInfo.pDepthStencilState = &depthStencil;
 
-        state.pipeline = std::make_unique<GraphicsPipeline>(material->shader, isSkin ? skinVertexAttributeSizes : noskinVertexAttributeSizes,
-                                                            VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        state.pipeline = std::make_unique<Pipeline>(
+            material->shader, isSkin ? skinVertexAttributeSizes : noskinVertexAttributeSizes,
+            VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
         return state;
     }
 

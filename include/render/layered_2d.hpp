@@ -95,7 +95,7 @@ namespace synmer::render
         }
 
         std::shared_ptr<Material> material;
-        std::unique_ptr<GraphicsPipeline> pipeline;
+        std::unique_ptr<Pipeline> pipeline;
         VkDescriptorSet commonDescriptorSet = VK_NULL_HANDLE;
     };
 

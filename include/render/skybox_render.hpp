@@ -32,7 +32,7 @@ namespace synmer::render
 
     private:
         VkDescriptorSet skyBoxDescriptorSets[MAX_FRAMES_IN_FLIGHT];
-        std::unique_ptr<GraphicsPipeline> renderPipeline;
+        std::unique_ptr<Pipeline> renderPipeline;
         std::unique_ptr<Mesh> skyboxMesh;
         std::shared_ptr<Material> skyboxMaterial;
         SkyboxManager *skyboxManager;

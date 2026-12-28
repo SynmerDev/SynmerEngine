@@ -30,7 +30,7 @@ namespace synmer::render
         HDRColorManager *hdrColorManager;
         TAAConfig config;
         std::shared_ptr<ShaderModuleSet> shader;
-        std::unique_ptr<GraphicsPipeline> pipeline;
+        std::unique_ptr<Pipeline> pipeline;
         VkDescriptorSet descriptorSets[MAX_FRAMES_IN_FLIGHT]{};
         VkImage historyImage = VK_NULL_HANDLE;
         VmaAllocation historyAllocation = VK_NULL_HANDLE;

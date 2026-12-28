@@ -60,7 +60,7 @@ namespace synmer::render
         pipelineInfo.pDepthStencilState = &depthStencil;
 
         std::vector<uint32_t> vertexAttributeSizes;
-        renderPipeline = std::make_unique<GraphicsPipeline>(bloomShader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        renderPipeline = std::make_unique<Pipeline>(bloomShader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
     }
 
     void BloomPass::Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex)

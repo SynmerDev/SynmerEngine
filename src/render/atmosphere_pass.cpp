@@ -100,7 +100,7 @@ namespace synmer::render
         VkGraphicsPipelineCreateInfo pipelineInfo{};
         pipelineInfo.pNext = &renderingCreateInfo;
         pipelineInfo.pDepthStencilState = &depthStencil;
-        pipeline = std::make_unique<GraphicsPipeline>(
+        pipeline = std::make_unique<Pipeline>(
             shader, std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
     }
 

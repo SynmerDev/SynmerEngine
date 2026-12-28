@@ -23,9 +23,9 @@ namespace synmer::editor
     private:
         VkFormat depthFormat;
         std::shared_ptr<synmer::render::ShaderModuleSet> shaders[2];
-        std::map<std::pair<bool, uint32_t>, std::unique_ptr<synmer::render::GraphicsPipeline>> pipelines;
+        std::map<std::pair<bool, uint32_t>, std::unique_ptr<synmer::render::Pipeline>> pipelines;
 
-        synmer::render::GraphicsPipeline &getPipeline(bool skinned, uint32_t stride);
+        synmer::render::Pipeline &getPipeline(bool skinned, uint32_t stride);
     };
 }
 

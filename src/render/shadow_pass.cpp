@@ -115,8 +115,9 @@ namespace synmer::render
         auto shader = synmer::common::AssetManager::LoadVertFragShader(
             isSkin ? synmer::common::BUILTIN_VFSHADER_SHADOW_SKIN_ID : synmer::common::BUILTIN_VFSHADER_SHADOW_ID);
         SYNMER_FATAL_IF(!shader, "{}", shader.error())
-        state.pipeline = std::make_unique<GraphicsPipeline>(*shader, isSkin ? shadowSkinVertexAttributeSizes : shadowVertexAttributeSizes,
-                                                            VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        state.pipeline = std::make_unique<Pipeline>(
+            std::move(*shader), isSkin ? shadowSkinVertexAttributeSizes : shadowVertexAttributeSizes,
+            VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
     }
 
     void ShadowPass::Prepare(entt::registry &registry, uint32_t currentFrame)

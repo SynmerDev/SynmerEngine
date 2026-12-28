@@ -6,30 +6,22 @@
 
 namespace synmer::render
 {
-    class GraphicsPipeline
+    class Pipeline
     {
     public:
-        VkPipeline pipeline = VK_NULL_HANDLE;
+        Pipeline(std::shared_ptr<ShaderModuleSet> shaderSet,
+                 const std::vector<uint32_t> &vertexAttributeSizes,
+                 VkVertexInputRate vertexInputRate,
+                 VkGraphicsPipelineCreateInfo pipelineInfo);
 
-        GraphicsPipeline() = default;
+        explicit Pipeline(std::shared_ptr<ShaderModuleSet> shaderSet);
 
-        GraphicsPipeline(std::shared_ptr<ShaderModuleSet> &shader,
-                         const std::vector<uint32_t> &vertexAttributeSizes,
-                         VkVertexInputRate vertexInputRate,
-                         VkGraphicsPipelineCreateInfo &pipelineInfo) : shader(shader)
+        Pipeline(const Pipeline &) = delete;
+        Pipeline &operator=(const Pipeline &) = delete;
+
+        ~Pipeline()
         {
-            createPipeline(vertexAttributeSizes, vertexInputRate, pipelineInfo);
-        }
-
-        ~GraphicsPipeline()
-        {
-            if (pipeline != VK_NULL_HANDLE)
-                vkDestroyPipeline(globalLogicalDevice, pipeline, nullptr);
-        }
-
-        void Bind(VkCommandBuffer commandBuffer)
-        {
-            vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+            vkDestroyPipeline(globalLogicalDevice, pipeline, nullptr);
         }
 
         VkPipelineLayout GetPipelineLayout() const
@@ -37,66 +29,33 @@ namespace synmer::render
             return shader->pipelineLayout;
         }
 
-    private:
-        std::shared_ptr<ShaderModuleSet> shader;
-        void createPipeline(const std::vector<uint32_t> &vertexAttributeSizes,
-                            VkVertexInputRate vertexInputRate,
-                            VkGraphicsPipelineCreateInfo &pipelineInfo);
-    };
-
-    class ComputePipeline
-    {
-    public:
-        std::shared_ptr<ShaderModuleSet> shader;
-
-        ComputePipeline() = default;
-
-        ComputePipeline(std::shared_ptr<ShaderModuleSet> &shader) : shader(shader)
+        VkDescriptorSet CreateDescriptorSet(uint32_t setID) const
         {
-            createPipeline();
+            return shader->CreateDescriptorSet(setID);
         }
 
-        ComputePipeline(std::shared_ptr<ShaderModuleSet> &&shader) : shader(std::move(shader))
-        {
-            createPipeline();
-        }
-
-        ~ComputePipeline()
-        {
-            if (pipeline != VK_NULL_HANDLE)
-                vkDestroyPipeline(globalLogicalDevice, pipeline, nullptr);
-        }
-
-        VkPipelineLayout GetPipelineLayout() const
-        {
-            return shader->pipelineLayout;
-        }
-
-        void Dispatch(VkCommandBuffer commandBuffer, const std::vector<VkDescriptorSet> &descriptorSets, glm::ivec3 dim3)
-        {
-            vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
-            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, GetPipelineLayout(), 0, descriptorSets.size(), descriptorSets.data(), 0, 0);
-            vkCmdDispatch(commandBuffer, dim3.x, dim3.y, dim3.z);
-        }
-
-        void Dispatch(VkCommandBuffer commandBuffer, const std::vector<VkDescriptorSet> &descriptorSets, void *constants, glm::ivec3 dim3)
-        {
-            vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
-            const VkPipelineLayout layout = GetPipelineLayout();
-            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, descriptorSets.size(), descriptorSets.data(), 0, 0);
-            vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_ALL, 0, shader->pushConstantRangeMap.begin()->second.size, constants);
-            vkCmdDispatch(commandBuffer, dim3.x, dim3.y, dim3.z);
-        }
-
-        void CreateDescriptorSets(std::vector<VkDescriptorSet> &descriptorSets)
+        void CreateDescriptorSets(std::vector<VkDescriptorSet> &descriptorSets) const
         {
             shader->CreateDescriptorSets(descriptorSets);
         }
 
-    private:
-        VkPipeline pipeline = VK_NULL_HANDLE;
+        void Bind(VkCommandBuffer commandBuffer) const
+        {
+            vkCmdBindPipeline(commandBuffer, bindPoint, pipeline);
+        }
 
-        void createPipeline();
+        void Dispatch(VkCommandBuffer commandBuffer, const std::vector<VkDescriptorSet> &descriptorSets, glm::ivec3 dim3) const
+        {
+            Dispatch(commandBuffer, descriptorSets, nullptr, dim3);
+        }
+
+        void Dispatch(VkCommandBuffer commandBuffer, const std::vector<VkDescriptorSet> &descriptorSets,
+                      const void *constants, glm::ivec3 dim3) const;
+
+    private:
+        std::shared_ptr<ShaderModuleSet> shader;
+        VkPipelineBindPoint bindPoint;
+        VkPipeline pipeline = VK_NULL_HANDLE;
     };
 }
 

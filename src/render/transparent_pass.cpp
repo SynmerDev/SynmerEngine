@@ -151,7 +151,7 @@ namespace synmer::render
         pipelineInfo.pNext = &renderingInfo;
         pipelineInfo.pDepthStencilState = &depthStencil;
         pipelineInfo.pColorBlendState = &blendState;
-        state.pipeline = std::make_unique<GraphicsPipeline>(
+        state.pipeline = std::make_unique<Pipeline>(
             state.material->shader, transparentVertexAttributeSizes,
             VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
     }

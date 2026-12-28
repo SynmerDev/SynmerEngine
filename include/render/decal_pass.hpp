@@ -27,7 +27,7 @@ namespace synmer::render
         {
             ~MaterialState();
             std::shared_ptr<Material> material;
-            std::unique_ptr<GraphicsPipeline> pipeline;
+            std::unique_ptr<Pipeline> pipeline;
             VkDescriptorSet textures = VK_NULL_HANDLE;
         };
         GBuffer *gbuffer = nullptr;

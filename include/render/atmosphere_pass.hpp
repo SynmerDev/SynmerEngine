@@ -27,7 +27,7 @@ namespace synmer::render
         SkyboxManager *skyboxManager;
         HDRColorManager *hdrColorManager;
         std::shared_ptr<ShaderModuleSet> shader;
-        std::unique_ptr<GraphicsPipeline> pipeline;
+        std::unique_ptr<Pipeline> pipeline;
         VkDescriptorSet descriptorSets[MAX_FRAMES_IN_FLIGHT];
         synmer::ds::id32_t taskNodeID;
         uint32_t inputHDRColorImageIndex;
