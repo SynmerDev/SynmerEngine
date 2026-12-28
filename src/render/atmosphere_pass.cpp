@@ -124,6 +124,7 @@ namespace synmer::render
 
         vkCmdBeginRendering(commandBuffer, &renderingInfo);
         pipeline->Bind(commandBuffer);
+        const VkPipelineLayout layout = pipeline->GetPipelineLayout();
 
         VkViewport viewport{0.0f, 0.0f, static_cast<float>(context->width), static_cast<float>(context->height), 0.0f, 1.0f};
         vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
@@ -132,9 +133,9 @@ namespace synmer::render
 
         VkDescriptorSet sets[2] = {globalDescriptorSets[currentFrame], descriptorSets[currentFrame]};
         vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                pipeline->pipelineLayout, 0, 2, sets, 0, nullptr);
+                                layout, 0, 2, sets, 0, nullptr);
         const AtmospherePushConstants &pushConstants = skyboxManager->GetAtmospherePushConstants();
-        vkCmdPushConstants(commandBuffer, pipeline->pipelineLayout, VK_SHADER_STAGE_ALL,
+        vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_ALL,
                            0, sizeof(AtmospherePushConstants), &pushConstants);
         vkCmdDraw(commandBuffer, 3, 1, 0, 0);
         vkCmdEndRendering(commandBuffer);

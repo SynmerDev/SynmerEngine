@@ -149,6 +149,7 @@ namespace synmer::render
 
         vkCmdBeginRendering(commandBuffer, &renderingInfo);
         pipeline->Bind(commandBuffer);
+        const VkPipelineLayout layout = pipeline->GetPipelineLayout();
 
         VkViewport viewport{};
         viewport.x = 0.0f;
@@ -166,9 +167,9 @@ namespace synmer::render
 
         VkDescriptorSet descriptorSets[2] = {globalDescriptorSets[currentFrame], descriptorSet};
         vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                pipeline->pipelineLayout, 0, 2, descriptorSets, 0, nullptr);
+                                layout, 0, 2, descriptorSets, 0, nullptr);
 
-        vkCmdPushConstants(commandBuffer, pipeline->pipelineLayout, VK_SHADER_STAGE_ALL,
+        vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_ALL,
                            0, sizeof(SSAOConfig), &constants);
         vkCmdDraw(commandBuffer, 3, 1, 0, 0);
 

@@ -201,11 +201,12 @@ namespace synmer::render
         DrawSubmitter submitter(commandBuffer);
         auto bind = [&](MaterialState &state)
         {
+            const VkPipelineLayout layout = state.pipeline->GetPipelineLayout();
             const VkDescriptorSet sets[] = {globalDescriptorSets[frame], depthDescriptorSets[frame], state.textures};
-            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, state.pipeline->pipelineLayout, 0, 3, sets, 0, nullptr);
+            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 3, sets, 0, nullptr);
             submitter.Push(64, glm::vec4(1.0f));
             submitter.Push(80, glm::vec4(0, 1, 0, 0));
-            state.material->SetPushConstants(commandBuffer, state.pipeline->pipelineLayout);
+            state.material->SetPushConstants(commandBuffer, layout);
         };
         auto draw = [&](const DrawItem &item)
         {

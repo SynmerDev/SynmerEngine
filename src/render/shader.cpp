@@ -48,10 +48,22 @@ namespace synmer::render
         const auto &limits = RenderEnvironment::GetInstance()->physicalDeviceProperties.limits;
         if (!set->descriptorSetInfoMap.empty() && set->descriptorSetInfoMap.rbegin()->first >= limits.maxBoundDescriptorSets)
             return std::unexpected("shader descriptor set index exceeds the device limit");
+        std::vector<VkPushConstantRange> pushConstantRanges;
+        pushConstantRanges.reserve(set->pushConstantRangeMap.size());
         for (const auto &[name, range] : set->pushConstantRangeMap)
+        {
             if (range.offset > limits.maxPushConstantsSize || range.size > limits.maxPushConstantsSize - range.offset)
                 return std::unexpected("push constant block '" + name + "' exceeds the device limit");
-        set->constructDescriptorSetLayout();
+            pushConstantRanges.push_back(range);
+        }
+
+        const auto descriptorSetLayouts = set->constructDescriptorSetLayouts();
+        VkPipelineLayoutCreateInfo layoutInfo{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
+        layoutInfo.setLayoutCount = descriptorSetLayouts.size();
+        layoutInfo.pSetLayouts = descriptorSetLayouts.data();
+        layoutInfo.pushConstantRangeCount = pushConstantRanges.size();
+        layoutInfo.pPushConstantRanges = pushConstantRanges.data();
+        SYNMER_VK_CHECK(vkCreatePipelineLayout(globalLogicalDevice, &layoutInfo, nullptr, &set->pipelineLayout), "Failed to create pipeline layout!")
         return set;
     }
 
@@ -120,12 +132,13 @@ namespace synmer::render
         }
     }
 
-    void ShaderModuleSet::constructDescriptorSetLayout()
+    std::vector<VkDescriptorSetLayout> ShaderModuleSet::constructDescriptorSetLayouts()
     {
         if (descriptorSetInfoMap.empty())
-            return;
+            return {};
 
         const uint32_t maxSet = descriptorSetInfoMap.rbegin()->first;
+        std::vector<VkDescriptorSetLayout> layouts(maxSet + 1);
         for (uint32_t setID = 0; setID <= maxSet; ++setID)
         {
             DescriptorSetInfo &descriptorSetInfo = descriptorSetInfoMap.try_emplace(setID).first->second;
@@ -160,8 +173,9 @@ namespace synmer::render
                                                         &layoutInfo,
                                                         nullptr,
                                                         &(descriptorSetInfo.layout)),
-                         "Failed to create descriptor set layout!")
-            descriptorSetLayouts.push_back(descriptorSetInfo.layout);
+                            "Failed to create descriptor set layout!")
+            layouts[setID] = descriptorSetInfo.layout;
         }
+        return layouts;
     }
 }

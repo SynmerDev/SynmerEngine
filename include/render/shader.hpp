@@ -70,38 +70,37 @@ namespace synmer::render
         std::vector<VkPipelineShaderStageCreateInfo> stageCreateInfos;
         std::map<uint32_t, DescriptorSetInfo> descriptorSetInfoMap;
         std::map<uint32_t, std::vector<VkDescriptorSetLayoutBinding>> bindingInfoMap;
-        std::vector<VkDescriptorSetLayout> descriptorSetLayouts;
         std::map<std::string, VkPushConstantRange> pushConstantRangeMap;
+        VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
 
-        ShaderModuleSet() {}
+        ShaderModuleSet() = default;
 
         ShaderModuleSet(const ShaderModuleSet &) = delete;
         ShaderModuleSet &operator=(const ShaderModuleSet &) = delete;
 
         ShaderModuleSet(ShaderModuleSet &&ano)
         {
-            if (this == &ano)
-                return;
-            modules = std::move(ano.modules);
-            stageCreateInfos = std::move(ano.stageCreateInfos);
-            descriptorSetInfoMap = std::move(ano.descriptorSetInfoMap);
-            bindingInfoMap = std::move(ano.bindingInfoMap);
-            descriptorSetLayouts = std::move(ano.descriptorSetLayouts);
-            pushConstantRangeMap = std::move(ano.pushConstantRangeMap);
+            *this = std::move(ano);
         }
 
         ShaderModuleSet &operator=(ShaderModuleSet &&ano)
         {
             if (this == &ano)
                 return *this;
+            dispose();
+            pipelineLayout = std::exchange(ano.pipelineLayout, VK_NULL_HANDLE);
             modules = std::move(ano.modules);
             stageCreateInfos = std::move(ano.stageCreateInfos);
             descriptorSetInfoMap = std::move(ano.descriptorSetInfoMap);
             bindingInfoMap = std::move(ano.bindingInfoMap);
-            descriptorSetLayouts = std::move(ano.descriptorSetLayouts);
             pushConstantRangeMap = std::move(ano.pushConstantRangeMap);
 
             return *this;
+        }
+
+        ~ShaderModuleSet()
+        {
+            dispose();
         }
 
         static synmer::common::Result<std::unique_ptr<ShaderModuleSet>> Create(
@@ -123,7 +122,13 @@ namespace synmer::render
     private:
         synmer::common::Result<void> constructDescriptorSetInfo(SpvReflectShaderModule &reflectInfo);
         void constructPushConstant(SpvReflectShaderModule &reflectInfo);
-        void constructDescriptorSetLayout();
+        std::vector<VkDescriptorSetLayout> constructDescriptorSetLayouts();
+
+        void dispose()
+        {
+            if (pipelineLayout != VK_NULL_HANDLE)
+                vkDestroyPipelineLayout(globalLogicalDevice, pipelineLayout, nullptr);
+        }
     };
 }
 

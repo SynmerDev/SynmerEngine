@@ -117,21 +117,6 @@ namespace synmer::render
             colorBlending.pAttachments = colorBlendAttachments.data();
         }
 
-        /////////////////////////////////////////////////////////////////////////////
-        VkPipelineLayoutCreateInfo pipelineLayoutInfo{};
-        pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-        pipelineLayoutInfo.setLayoutCount = shader->descriptorSetLayouts.size();
-        pipelineLayoutInfo.pSetLayouts = shader->descriptorSetLayouts.data();
-        std::vector<VkPushConstantRange> pushConstantRanges(shader->pushConstantRangeMap.size());
-        int i = 0;
-        for (auto &kv : shader->pushConstantRangeMap)
-            pushConstantRanges[i++] = kv.second;
-        pipelineLayoutInfo.pushConstantRangeCount = pushConstantRanges.size();
-        pipelineLayoutInfo.pPushConstantRanges = pushConstantRanges.data();
-
-        SYNMER_VK_CHECK(vkCreatePipelineLayout(globalLogicalDevice, &pipelineLayoutInfo, nullptr, &(pipelineLayout)), "Failed to create graphics pipeline layout!")
-        /////////////////////////////////////////////////////////////////////////////
-
         pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
         pipelineInfo.stageCount = shader->stageCreateInfos.size();
         pipelineInfo.pStages = shader->stageCreateInfos.data();
@@ -146,30 +131,16 @@ namespace synmer::render
         pipelineInfo.pColorBlendState = &colorBlending;
         if (pipelineInfo.pDynamicState == nullptr)
             pipelineInfo.pDynamicState = &dynamicState;
-        pipelineInfo.layout = pipelineLayout;
+        pipelineInfo.layout = GetPipelineLayout();
 
         SYNMER_VK_CHECK(vkCreateGraphicsPipelines(globalLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline), "Failed to create graphics pipeline!")
     }
 
     void ComputePipeline::createPipeline()
     {
-        VkPipelineLayoutCreateInfo pipelineLayoutInfo{};
-        pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-        pipelineLayoutInfo.setLayoutCount = shader->descriptorSetLayouts.size();
-        pipelineLayoutInfo.pSetLayouts = shader->descriptorSetLayouts.data();
-        std::vector<VkPushConstantRange> pushConstantRanges(shader->pushConstantRangeMap.size());
-        int i = 0;
-        for (auto &kv : shader->pushConstantRangeMap)
-            pushConstantRanges[i++] = kv.second;
-
-        pipelineLayoutInfo.pushConstantRangeCount = pushConstantRanges.size();
-        pipelineLayoutInfo.pPushConstantRanges = pushConstantRanges.data();
-
-        SYNMER_VK_CHECK(vkCreatePipelineLayout(globalLogicalDevice, &pipelineLayoutInfo, nullptr, &(pipelineLayout)), "Failed to create compute pipeline layout!")
-
         VkComputePipelineCreateInfo pipelineInfo{};
         pipelineInfo.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-        pipelineInfo.layout = pipelineLayout;
+        pipelineInfo.layout = GetPipelineLayout();
         pipelineInfo.stage = shader->stageCreateInfos[0];
 
         SYNMER_VK_CHECK(vkCreateComputePipelines(globalLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline), "Failed to create compute pipeline!")

@@ -62,7 +62,7 @@ namespace synmer::render
                 {
                     bound = item.state;
                     bound->pipeline->Bind(commandBuffer);
-                    layout = bound->pipeline->pipelineLayout;
+                    layout = bound->pipeline->GetPipelineLayout();
                     bindState(*bound);
                 }
                 draw(item);

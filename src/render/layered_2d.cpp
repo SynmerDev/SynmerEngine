@@ -480,14 +480,15 @@ namespace synmer::render
 
         const glm::vec2 viewportSize(static_cast<float>(context->width), static_cast<float>(context->height));
         const Layered2DMaterialState *boundMaterialState = nullptr;
+        VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
         VkDescriptorSet boundRendererSet = VK_NULL_HANDLE;
         for (const UnitState *draw : sorted)
         {
             const Layered2DMaterialState &state = *draw->materialState;
-            const VkPipelineLayout pipelineLayout = state.pipeline->pipelineLayout;
             if (boundMaterialState != &state)
             {
                 state.pipeline->Bind(commandBuffer);
+                pipelineLayout = state.pipeline->GetPipelineLayout();
                 if (state.commonDescriptorSet != VK_NULL_HANDLE)
                     vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
                                             pipelineLayout, 1, 1, &state.commonDescriptorSet, 0, nullptr);

@@ -86,6 +86,7 @@ namespace synmer::render
 
         vkCmdBeginRendering(commandBuffer, &renderingInfo);
         renderPipeline->Bind(commandBuffer);
+        const VkPipelineLayout layout = renderPipeline->GetPipelineLayout();
 
         VkViewport viewport{};
         viewport.x = 0.0f;
@@ -102,10 +103,10 @@ namespace synmer::render
         vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
 
         vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                renderPipeline->pipelineLayout, 0, 1,
+                                layout, 0, 1,
                                 &bloomDescriptorSets[currentFrame], 0, nullptr);
 
-        vkCmdPushConstants(commandBuffer, renderPipeline->pipelineLayout, VK_SHADER_STAGE_ALL,
+        vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_ALL,
                            0, sizeof(BloomConfig), &constants);
         vkCmdDraw(commandBuffer, 3, 1, 0, 0);
 

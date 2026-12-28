@@ -207,6 +207,7 @@ namespace synmer::render
 
         vkCmdBeginRendering(commandBuffer, &renderingInfo);
         renderPipeline->Bind(commandBuffer);
+        const VkPipelineLayout layout = renderPipeline->GetPipelineLayout();
 
         VkViewport viewport{};
         viewport.x = 0.0f;
@@ -226,12 +227,12 @@ namespace synmer::render
                                              shadowManager->GetDeferredLightingDescriptorSet(currentFrame)};
 
         vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                renderPipeline->pipelineLayout, 0, 3, descriptorSets, 0, nullptr);
+                                layout, 0, 3, descriptorSets, 0, nullptr);
 
         DeferredLightingConstants constants{
             lightManager->GetLightCnt(LightType::DIRECTIONAL_LIGHT),
             ssaoImageViewGetter ? 1u : 0u};
-        vkCmdPushConstants(commandBuffer, renderPipeline->pipelineLayout, VK_SHADER_STAGE_ALL, 0,
+        vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_ALL, 0,
                            sizeof(DeferredLightingConstants), &constants);
         vkCmdDraw(commandBuffer, 3, 1, 0, 0);
         vkCmdEndRendering(commandBuffer);

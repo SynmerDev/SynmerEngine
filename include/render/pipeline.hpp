@@ -9,8 +9,7 @@ namespace synmer::render
     class GraphicsPipeline
     {
     public:
-        VkPipeline pipeline;
-        VkPipelineLayout pipelineLayout;
+        VkPipeline pipeline = VK_NULL_HANDLE;
 
         GraphicsPipeline() = default;
 
@@ -25,15 +24,17 @@ namespace synmer::render
         ~GraphicsPipeline()
         {
             if (pipeline != VK_NULL_HANDLE)
-            {
                 vkDestroyPipeline(globalLogicalDevice, pipeline, nullptr);
-                vkDestroyPipelineLayout(globalLogicalDevice, pipelineLayout, nullptr);
-            }
         }
 
         void Bind(VkCommandBuffer commandBuffer)
         {
             vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+        }
+
+        VkPipelineLayout GetPipelineLayout() const
+        {
+            return shader->pipelineLayout;
         }
 
     private:
@@ -62,22 +63,28 @@ namespace synmer::render
 
         ~ComputePipeline()
         {
-            vkDestroyPipeline(globalLogicalDevice, pipeline, nullptr);
-            vkDestroyPipelineLayout(globalLogicalDevice, pipelineLayout, nullptr);
+            if (pipeline != VK_NULL_HANDLE)
+                vkDestroyPipeline(globalLogicalDevice, pipeline, nullptr);
+        }
+
+        VkPipelineLayout GetPipelineLayout() const
+        {
+            return shader->pipelineLayout;
         }
 
         void Dispatch(VkCommandBuffer commandBuffer, const std::vector<VkDescriptorSet> &descriptorSets, glm::ivec3 dim3)
         {
             vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
-            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout, 0, descriptorSets.size(), descriptorSets.data(), 0, 0);
+            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, GetPipelineLayout(), 0, descriptorSets.size(), descriptorSets.data(), 0, 0);
             vkCmdDispatch(commandBuffer, dim3.x, dim3.y, dim3.z);
         }
 
         void Dispatch(VkCommandBuffer commandBuffer, const std::vector<VkDescriptorSet> &descriptorSets, void *constants, glm::ivec3 dim3)
         {
             vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
-            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout, 0, descriptorSets.size(), descriptorSets.data(), 0, 0);
-            vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, 0, shader->pushConstantRangeMap.begin()->second.size, constants);
+            const VkPipelineLayout layout = GetPipelineLayout();
+            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, descriptorSets.size(), descriptorSets.data(), 0, 0);
+            vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_ALL, 0, shader->pushConstantRangeMap.begin()->second.size, constants);
             vkCmdDispatch(commandBuffer, dim3.x, dim3.y, dim3.z);
         }
 
@@ -87,8 +94,7 @@ namespace synmer::render
         }
 
     private:
-        VkPipelineLayout pipelineLayout;
-        VkPipeline pipeline;
+        VkPipeline pipeline = VK_NULL_HANDLE;
 
         void createPipeline();
     };

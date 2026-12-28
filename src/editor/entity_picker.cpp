@@ -196,10 +196,11 @@ namespace synmer::editor
                 const auto &meshInfo = draw.mesh->GetLodInfos(draw.lod)[primitive];
                 auto &pipeline = getPipeline(draw.skinned, static_cast<uint32_t>(meshInfo.getVertexUnitSize()));
                 pipeline.Bind(command);
+                const VkPipelineLayout layout = pipeline.GetPipelineLayout();
                 if (draw.skinned)
-                    vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.pipelineLayout,
+                    vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS, layout,
                                             0, 1, &poseSet, 0, nullptr);
-                vkCmdPushConstants(command, pipeline.pipelineLayout, VK_SHADER_STAGE_ALL, 0,
+                vkCmdPushConstants(command, layout, VK_SHADER_STAGE_ALL, 0,
                                    offsetof(PickingConstants, jointOffset) + sizeof(uint32_t), &constants);
                 draw.mesh->RenderPrimitive(command, primitive, indexType, draw.lod);
             }

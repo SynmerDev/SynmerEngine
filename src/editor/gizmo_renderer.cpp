@@ -111,6 +111,7 @@ namespace synmer::editor
         PushConstants pc;
         pc.viewProj = viewProj;
         pipeline->Bind(commandBuffer);
+        const VkPipelineLayout layout = pipeline->GetPipelineLayout();
 
         VkBuffer vkBuf = vertexBuffers[currentFrame]->buffer;
         VkDeviceSize offset = 0;
@@ -118,7 +119,7 @@ namespace synmer::editor
         for (const auto &batch : batches)
         {
             pc.color = batch.color;
-            vkCmdPushConstants(commandBuffer, pipeline->pipelineLayout,
+            vkCmdPushConstants(commandBuffer, layout,
                                VK_SHADER_STAGE_ALL, 0, sizeof(PushConstants), &pc);
             vkCmdDraw(commandBuffer, batch.vertexCount, 1, batch.firstVertex, 0);
         }

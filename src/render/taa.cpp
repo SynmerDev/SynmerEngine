@@ -183,8 +183,9 @@ namespace synmer::render
         vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
         vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
         pipeline->Bind(commandBuffer);
+        const VkPipelineLayout layout = pipeline->GetPipelineLayout();
         VkDescriptorSet sets[] = {globalDescriptorSets[currentFrame], descriptorSets[currentFrame]};
-        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline->pipelineLayout, 0, 2, sets, 0, nullptr);
+        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 2, sets, 0, nullptr);
         struct Constants
         {
             float historyWeight;
@@ -193,7 +194,7 @@ namespace synmer::render
             float padding;
             glm::vec2 jitterUV;
         } constants{config.historyWeight, config.depthThreshold, resolveHistoryValid ? 1u : 0u, 0.0f, jitterUV};
-        vkCmdPushConstants(commandBuffer, pipeline->pipelineLayout, VK_SHADER_STAGE_ALL, 0, sizeof(constants), &constants);
+        vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_ALL, 0, sizeof(constants), &constants);
         vkCmdDraw(commandBuffer, 3, 1, 0, 0);
         vkCmdEndRendering(commandBuffer);
     }
