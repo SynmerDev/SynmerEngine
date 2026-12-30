@@ -6,6 +6,7 @@
 #include <render/mesh.hpp>
 #include <render/pipeline.hpp>
 #include <entt/entity/fwd.hpp>
+#include <initializer_list>
 
 namespace synmer::render
 {
@@ -56,30 +57,39 @@ namespace synmer::render
     public:
         explicit DrawSubmitter(VkCommandBuffer commandBuffer) : commandBuffer(commandBuffer) {}
 
-        void Submit(const auto &draws, auto bindState, auto draw)
+        void Submit(const auto &draws, auto onPipelineBound, auto onMaterialChanged, auto onDraw)
         {
-            decltype(draws[0].state) bound = nullptr;
+            const Pipeline *boundPipeline = nullptr;
+            decltype(draws[0].state) boundState = nullptr;
             for (size_t i = 0; i < draws.Size(); ++i)
             {
                 const auto &item = draws[i];
-                if (bound != item.state)
+                if (boundState != item.state)
                 {
-                    const auto *pipeline = item.state->GetPipeline();
-                    if (!bound || bound->GetPipeline() != pipeline)
+                    boundState = item.state;
+                    const auto *pipeline = boundState->GetPipeline();
+                    if (boundPipeline != pipeline)
                     {
+                        boundPipeline = pipeline;
                         pipeline->Bind(commandBuffer);
                         layout = pipeline->GetPipelineLayout();
+                        onPipelineBound(*boundState);
                     }
-                    bound = item.state;
-                    bindState(*bound);
+                    onMaterialChanged(*boundState);
                 }
-                draw(item);
+                onDraw(item);
             }
+        }
+
+        void BindSets(uint32_t first, std::initializer_list<VkDescriptorSet> sets) const
+        {
+            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, first,
+                                    static_cast<uint32_t>(sets.size()), sets.begin(), 0, nullptr);
         }
 
         void BindSet(uint32_t index, VkDescriptorSet set) const
         {
-            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, index, 1, &set, 0, nullptr);
+            BindSets(index, {set});
         }
 
         void Push(uint32_t offset, const auto &value) const
@@ -87,11 +97,10 @@ namespace synmer::render
             vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_ALL, offset, sizeof(value), &value);
         }
 
-        void BindMaterial(const MeshMaterial &state, VkDescriptorSet global) const
+        void BindMaterial(const MeshMaterial &state, uint32_t textureSet = 1) const
         {
-            BindSet(0, global);
             if (state.textures)
-                BindSet(1, state.textures);
+                BindSet(textureSet, state.textures);
             state.material->SetPushConstants(commandBuffer, layout);
         }
 
@@ -109,7 +118,7 @@ namespace synmer::render
             for (uint32_t i = 0; i < primitives.size(); ++i)
             {
                 if (!draw.textureIndices.empty())
-                    Push(GBUFFER_MATERIAL_CONSTANT_OFFSET, draw.textureIndices[i]);
+                    Push(MESH_MATERIAL_CONSTANT_OFFSET, draw.textureIndices[i]);
                 mesh->RenderPrimitive(commandBuffer, i, indexType, draw.lod);
             }
         }

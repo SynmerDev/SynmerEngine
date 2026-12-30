@@ -10,12 +10,13 @@
 
 ### 渲染系统
 - [x] 相机单独拆一个系统出来
+- [x] 不同material可能共享相同的pipeline，要拆一个单独的共享Pipeline出来
+- [x] 统一batcher：排序、剔除、合批、vulkan状态绑定、提交
+- [ ] 实例化渲染方案
 - [ ] 解决 TAA 耦合，包括动画状态上传（希望能从GBuffer Pass里摘出来）
 - [ ] 渲染资源回收时细粒度等待，现在WaitIdle粒度太粗了
-- [ ] 不同material可能共享相同的pipeline，要拆一个单独的共享Pipeline出来
 - [ ] 统一错误处理流程
 - [ ] franegraph debug
-- [ ] 统一batcher：排序、剔除、合批、vulkan状态绑定、提交
 - [ ] 统一vulkan封装
 - [ ] 单个pass基础构件：pipeline构建、渲染资源、framegraph构建、item增删改能力、使用batcher的提交
 - [ ] 向C#脚本开放渲染能力（向特定插入点插入pass）

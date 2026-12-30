@@ -470,23 +470,19 @@ namespace
     std::string VertexShaderSource(bool transparent)
     {
         std::string source = "#version 450\n#extension GL_GOOGLE_include_directive : enable\n";
-        source += transparent ? "#include \"camera.glsl\"\n" : "#include \"gbuffer_motion_vertex.glsl\"\n";
-        source += R"(
+        source += transparent ? R"(#include "camera.glsl"
+#include "forward_pbr_constants.glsl"
+)"
+                              : R"(#include "gbuffer_motion_vertex.glsl"
 layout(push_constant) uniform PushConstants {
     layout(offset = 0) mat4 model;
-)";
-        source += transparent ? R"(    layout(offset = 64) vec4 baseColorFactor;
-    layout(offset = 80) vec4 materialFactors;
-    layout(offset = 96) vec4 emissiveAlpha;
-    layout(offset = 112) uvec4 forwardInfo;
-)"
-                              : R"(    layout(offset = 64) uint previousModelIndex;
+    layout(offset = 64) uint previousModelIndex;
     layout(offset = 80) vec4 baseColorFactor;
     layout(offset = 96) vec4 materialFactors;
     layout(offset = 112) vec4 emissiveAlpha;
+} constants;
 )";
-        source += R"(} constants;
-layout(location = 0) in vec3 inPosition;
+        source += R"(layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
 layout(location = 2) in vec4 inTangent;
 layout(location = 3) in vec2 inTexCoord;
@@ -563,13 +559,7 @@ void main() {
 #include "light.glsl"
 #include "shadow.glsl"
 #include "forward_pbr.glsl"
-layout(push_constant) uniform PushConstants {
-    layout(offset = 0) mat4 model;
-    layout(offset = 64) vec4 baseColorFactor;
-    layout(offset = 80) vec4 materialFactors;
-    layout(offset = 96) vec4 emissiveAlpha;
-    layout(offset = 112) uvec4 forwardInfo;
-} constants;
+#include "forward_pbr_constants.glsl"
 layout(location = 0) in vec3 vViewPos;
 layout(location = 1) in vec2 vTexCoord;
 layout(location = 2) in mat3 vTBN;
@@ -1052,7 +1042,7 @@ bool Converter::ExportMaterial(int materialIndex, uint64_t &out)
                                               (materialIndex >= 0 ? std::to_string(materialIndex)
                                                                   : std::string("default"))
                                         : material.name));
-    const uint32_t materialOffset = material.alphaMode == "BLEND" ? 64 : synmer::render::GBUFFER_MATERIAL_CONSTANT_OFFSET;
+    constexpr uint32_t materialOffset = synmer::render::MESH_MATERIAL_CONSTANT_OFFSET;
     assets.push_back({{"type", ASSET_MATERIAL},
                       {"id", out},
                       {"name", materialName},

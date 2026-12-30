@@ -188,19 +188,23 @@ namespace synmer::render
 
         DrawSubmitter submitter(commandBuffer);
         const auto previousSlot = frameNumber == 0 ? 0 : (frameNumber - 1) % modelSlotCount;
-        auto bind = [&](MaterialState &state)
+        auto onPipelineBound = [&](const MaterialState &state)
         {
-            submitter.BindMaterial(state, globalDescriptorSets[currentFrame]);
+            submitter.BindSet(0, globalDescriptorSets[currentFrame]);
             if (state.motion)
                 submitter.BindSet(3, previousModelDescriptorSets[previousSlot]);
         };
-        auto draw = [&](const DrawItem &item)
+        auto onMaterialChanged = [&](const MaterialState &state)
+        {
+            submitter.BindMaterial(state);
+        };
+        auto onDraw = [&](const DrawItem &item)
         {
             if (item.state->motion)
                 submitter.Push(GBUFFER_PREVIOUS_MODEL_INDEX_OFFSET, item.previousModelIndex);
             submitter.DrawMesh(item.draw, item.state->textures ? 2 : 1);
         };
-        submitter.Submit(batch, bind, draw);
+        submitter.Submit(batch, onPipelineBound, onMaterialChanged, onDraw);
         vkCmdEndRendering(commandBuffer);
     }
 

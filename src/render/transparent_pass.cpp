@@ -196,18 +196,22 @@ namespace synmer::render
         vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
 
         DrawSubmitter submitter(commandBuffer);
-        auto bind = [&](MeshMaterial &state)
+        auto onPipelineBound = [&](const MeshMaterial &state)
         {
-            submitter.BindMaterial(state, globalDescriptorSets[currentFrame]);
-            submitter.BindSet(2, shadowManager->GetDeferredLightingDescriptorSet(currentFrame));
-            submitter.BindSet(3, environmentDescriptorSets[currentFrame]);
+            submitter.BindSet(0, globalDescriptorSets[currentFrame]);
+            submitter.BindSets(2, {shadowManager->GetDeferredLightingDescriptorSet(currentFrame),
+                                   environmentDescriptorSets[currentFrame]});
             const glm::uvec4 forwardInfo{
                 lightManager->GetLightCnt(LightType::DIRECTIONAL_LIGHT),
                 context->width, context->height,
-                state.material->pipeline->blendMode == BlendMode::PREMULTIPLIED_ALPHA ? 1u : 0u};
-            submitter.Push(112, forwardInfo);
+                state.GetPipeline()->blendMode == BlendMode::PREMULTIPLIED_ALPHA ? 1u : 0u};
+            submitter.Push(TRANSPARENT_FORWARD_INFO_OFFSET, forwardInfo);
         };
-        submitter.Submit(batch, bind, [&](const DrawItem &item)
+        auto onMaterialChanged = [&](const MeshMaterial &state)
+        {
+            submitter.BindMaterial(state);
+        };
+        submitter.Submit(batch, onPipelineBound, onMaterialChanged, [&](const DrawItem &item)
                          { submitter.DrawMesh(item.draw); });
         vkCmdEndRendering(commandBuffer);
     }

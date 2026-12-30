@@ -169,22 +169,23 @@ namespace synmer::render
         const VkViewport viewport{0, 0, static_cast<float>(context->width), static_cast<float>(context->height), 0, 1};
         vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
         DrawSubmitter submitter(commandBuffer);
-        auto bind = [&](MeshMaterial &state)
+        auto onPipelineBound = [&](const MeshMaterial &)
         {
-            const VkPipelineLayout layout = state.material->pipeline->GetPipelineLayout();
-            const VkDescriptorSet sets[] = {globalDescriptorSets[frame], depthDescriptorSets[frame], state.textures};
-            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 3, sets, 0, nullptr);
+            submitter.BindSets(0, {globalDescriptorSets[frame], depthDescriptorSets[frame]});
+        };
+        auto onMaterialChanged = [&](const MeshMaterial &state)
+        {
             submitter.Push(64, glm::vec4(1.0f));
             submitter.Push(80, glm::vec4(0, 1, 0, 0));
-            state.material->SetPushConstants(commandBuffer, layout);
+            submitter.BindMaterial(state, 2);
         };
-        auto draw = [&](const DrawItem &item)
+        auto onDraw = [&](const DrawItem &item)
         {
             submitter.Push(0, *item.worldToDecal);
             vkCmdSetScissor(commandBuffer, 0, 1, &item.scissor);
             vkCmdDraw(commandBuffer, 3, 1, 0, 0);
         };
-        submitter.Submit(batch, bind, draw);
+        submitter.Submit(batch, onPipelineBound, onMaterialChanged, onDraw);
         vkCmdEndRendering(commandBuffer);
     }
 }

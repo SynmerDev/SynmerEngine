@@ -120,12 +120,12 @@ namespace synmer::render
             vkCmdSetScissor(commandBuffer, 0, 1, &rendering.renderArea);
 
             DrawSubmitter submitter(commandBuffer);
-            auto bind = [&](PipelineState &)
+            auto onPipelineBound = [&](const PipelineState &)
             {
                 submitter.BindSet(0, shadowManager->GetShadowPassDescriptorSet(currentFrame));
                 submitter.Push(sizeof(glm::mat4), glm::uvec2(index, type));
             };
-            submitter.Submit(visible, bind, [&](const DrawItem &item)
+            submitter.Submit(visible, onPipelineBound, [](const PipelineState &) {}, [&](const DrawItem &item)
                              { submitter.DrawMesh(item.draw); });
             vkCmdEndRendering(commandBuffer);
         };

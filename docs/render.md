@@ -145,7 +145,15 @@ https://github.com/KhronosGroup/Vulkan-ValidationLayers/issues/7193#issuecomment
 
 `DrawView<DrawItem>` 引用一个批次。`Filter` 按批次顺序重建下标，`Sort` 只调整视图内的顺序。批次清空或重新排序后须重新筛选视图。阴影通道每次录制一层，逐层复用同一个视图的存储。
 
-通道的 `Render` 设置附件、视口等状态，再调用 `DrawSubmitter::Submit` 录制批次或视图。相邻绘制共享管线时，提交器复用管线绑定。切换材质时重新绑定材质资源并提交推送常量。各通道按需缓存材质描述符集，网格和索引类型决定顶点与索引缓冲的切换。
+通道的 `Render` 设置附件、视口等状态，再调用 `DrawSubmitter::Submit(draws, onPipelineBound, onMaterialChanged, onDraw)` 按批次或视图的顺序录制命令。每次 `Submit` 独立跟踪管线和材质状态，首项依次执行三个回调。
+
+- `onPipelineBound(state)` 在提交器绑定管线并取得布局后执行。相邻绘制使用同一 `Pipeline` 实例时复用公共描述符集。GBuffer 按需绑定历史矩阵，透明通道绑定阴影和环境纹理，贴花通道绑定深度纹理。
+- `onMaterialChanged(state)` 在提交器检测到材质状态变化时执行，由通道绑定纹理并提交材质常量。贴花先恢复色调和表面参数的默认值，再应用当前材质提供的字段。阴影通道使用空回调。
+- `onDraw(item)` 为每个绘制项录制绘制命令，提交模型矩阵、骨骼描述符集或贴花裁剪区域等数据。网格和索引类型决定顶点与索引缓冲的切换。
+
+透明通道的推送常量中，`mat4 model` 占字节 0～63，`uvec4 forwardInfo` 占字节 64～79。通道在绑定管线时提交 `forwardInfo`，四个分量依次是方向光数量、视口宽度、视口高度和预乘 Alpha 标志。透明材质的每项 `pushConstantInfos` 都必须从偏移 80 或更高位置开始，否则 `RenderableObject::Create` 和 `RenderableObject::SetMaterial` 返回错误。
+
+`gltf_scene_conv` 为 GBuffer 和透明 PBR 材质生成相同的参数偏移，`baseColorFactor`、`materialFactors`、`emissiveAlpha` 分别从字节 80、96、112 开始。透明 PBR 的顶点和片元着色器共用 [forward_pbr_constants.glsl](../builtin_assets/shader/forward_pbr_constants.glsl)。
 
 单独移除 `RenderableObject`、`SkeletonAnimator` 或替换已有网格时，会等待 GPU 完成资源使用。按帧处理实体销毁请求时，整批实体在第一次释放这两类组件前共用一次等待。
 
@@ -183,7 +191,7 @@ LOD、方向光阴影和编辑器拾取使用未抖动的显示相机。启用 T
 
 启用 TAA 时，GBuffer 为支持运动矢量的绘制在场景 registry 中保存渲染私有的 `MotionHistory<Component>`。静态网格和骨骼动画器各自记录上次参与绘制的帧号、网格资源句柄、LOD 和矩阵下标。移除对应组件时同步清理历史。历史数据只用于运行时渲染，场景导出和脚本组件目录不包含它。
 
-GBuffer 在剔除后按收集顺序写入当前帧的模型矩阵，下一帧通过 set 3、binding 0 的 SSBO 读取。矩阵下标与批次排序相互独立。当前模型矩阵通过 push constants 的字节 0 至 63 传入，字节 64 处的 `previousModelIndex` 指向上一帧的矩阵，材质和图元常量从字节 80 开始。首次绘制、上一帧缺席、网格句柄或 LOD 变化时，下标为 0，表示该绘制没有有效历史。
+GBuffer 在剔除后按收集顺序写入当前帧的模型矩阵，下一帧通过 set 3、binding 0 的 SSBO 读取。矩阵下标与批次排序相互独立。当前模型矩阵通过 push constants 的字节 0～63 传入，字节 64～67 的 `uint previousModelIndex` 指向上一帧的矩阵。材质的 `vec4` 参数或图元的 `uvec4` 纹理索引按 16 字节对齐，从字节 80 开始。首次绘制、上一帧缺席、网格句柄或 LOD 变化时，下标为 0，表示该绘制没有有效历史。
 
 历史缓冲按 `MAX_FRAMES_IN_FLIGHT + 1` 个槽位轮换。第 N 帧写入的槽位供第 N+1 帧读取，复用时 `FrameGraph::Sync` 已等待该读取帧完成。关闭 TAA 时跳过对象历史更新和矩阵列表上传，保留下标 0 的零矩阵及运动附件以兼容 GBuffer 着色器布局。
 

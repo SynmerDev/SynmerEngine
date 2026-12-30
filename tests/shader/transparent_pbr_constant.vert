@@ -1,14 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : enable
 #include "camera.glsl"
-
-layout(push_constant) uniform PushConstants {
-    layout(offset = 0) mat4 model;
-    layout(offset = 64) vec4 baseColorFactor;
-    layout(offset = 80) vec4 materialFactors;
-    layout(offset = 96) vec4 emissiveAlpha;
-    layout(offset = 112) uvec4 forwardInfo;
-} constants;
+#include "forward_pbr_constants.glsl"
 
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
