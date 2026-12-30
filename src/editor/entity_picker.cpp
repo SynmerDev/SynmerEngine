@@ -72,31 +72,19 @@ namespace synmer::editor
         if (!inserted)
             return *it->second;
 
-        VkVertexInputBindingDescription binding{0, stride, VK_VERTEX_INPUT_RATE_VERTEX};
-        VkVertexInputAttributeDescription attributes[] = {
-            {0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0},
-            {1, 0, VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(synmer::render::SkinVertex, weights)},
-            {2, 0, VK_FORMAT_R32G32B32A32_UINT, offsetof(synmer::render::SkinVertex, jointIDs)}};
-        VkPipelineVertexInputStateCreateInfo vertexInput{VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
-        vertexInput.vertexBindingDescriptionCount = 1;
-        vertexInput.pVertexBindingDescriptions = &binding;
-        vertexInput.vertexAttributeDescriptionCount = skinned ? 3 : 1;
-        vertexInput.pVertexAttributeDescriptions = attributes;
-
-        VkPipelineDepthStencilStateCreateInfo depth{VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO};
-        depth.depthTestEnable = VK_TRUE;
-        depth.depthWriteEnable = VK_TRUE;
-        depth.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
-        VkPipelineRenderingCreateInfo rendering{VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
-        rendering.colorAttachmentCount = 1;
-        rendering.pColorAttachmentFormats = &idFormat;
-        rendering.depthAttachmentFormat = depthFormat;
-        VkGraphicsPipelineCreateInfo info{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO};
-        info.pNext = &rendering;
-        info.pVertexInputState = &vertexInput;
-        info.pDepthStencilState = &depth;
-        it->second = std::make_unique<synmer::render::Pipeline>(
-            shaders[skinned], std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, info);
+        synmer::render::PipelineConfig config;
+        config.colorFormats = {idFormat};
+        config.depthFormat = depthFormat;
+        config.depthTest = true;
+        config.depthWrite = true;
+        config.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
+        config.vertexStride = stride;
+        config.attributeOffsets = {0};
+        if (skinned)
+            config.attributeOffsets = {0, offsetof(synmer::render::SkinVertex, weights), offsetof(synmer::render::SkinVertex, jointIDs)};
+        auto created = synmer::render::Pipeline::Create(shaders[skinned], config);
+        SYNMER_FATAL_IF(!created, "{}", created.error())
+        it->second = std::move(*created);
         return *it->second;
     }
 

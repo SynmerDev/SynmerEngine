@@ -53,6 +53,11 @@ namespace synmer::common
         return validateAsset(handle, GetComputeShaderAssetReadOnly);
     }
 
+    Result<void> AssetManager::ValidatePipeline(AssetHandle handle)
+    {
+        return validateAsset(handle, GetPipelineAssetReadOnly);
+    }
+
     Result<void> AssetManager::ValidateMaterial(AssetHandle handle)
     {
         return validateAsset(handle, GetMaterialAssetReadOnly);
@@ -97,14 +102,28 @@ namespace synmer::common
         return {};
     }
 
+    Result<void> AssetManager::checkAsset(const PipelineAsset *pipeline) const
+    {
+        if (!pipeline)
+            return std::unexpected("pipeline not found");
+        if (pipeline->val)
+            return {};
+        return pipeline->isCompute ? ValidateComputeShader(pipeline->shader) : ValidateVertFragShader(pipeline->shader);
+    }
+
     Result<void> AssetManager::checkAsset(const MaterialAsset *material) const
     {
         if (!material)
             return std::unexpected("material not found");
         if (material->val)
             return {};
-        if (auto result = ValidateVertFragShader(material->shader); !result)
-            return std::unexpected("shader: " + result.error());
+        auto pipeline = GetPipelineAssetReadOnly(material->pipeline);
+        if (!pipeline)
+            return std::unexpected("pipeline: " + pipeline.error());
+        if (*pipeline && (*pipeline)->isCompute)
+            return std::unexpected("material requires a graphics pipeline");
+        if (auto result = checkAsset(*pipeline); !result)
+            return std::unexpected("pipeline " + std::to_string(material->pipeline) + ": " + result.error());
         for (auto texture : material->textures)
             if (auto result = ValidateTexture2D(texture); !result)
                 return std::unexpected("texture: " + result.error());
@@ -503,23 +522,67 @@ namespace synmer::common
             return loaded; });
     }
 
-    static Result<std::unique_ptr<synmer::render::Material>> loadMaterial(const MaterialAsset &asset)
+    static Result<std::unique_ptr<synmer::render::Pipeline>> loadPipeline(const PipelineAsset &asset)
+    {
+        auto shader = asset.isCompute ? AssetManager::LoadComputeShader(asset.shader) : AssetManager::LoadVertFragShader(asset.shader);
+        if (!shader)
+            return std::unexpected("pipeline " + std::to_string(asset.id) + ": " + shader.error());
+        auto pipeline = synmer::render::Pipeline::Create(std::move(*shader), asset.GetConfig());
+        if (!pipeline)
+            return std::unexpected("pipeline " + std::to_string(asset.id) + ": " + pipeline.error());
+        return pipeline;
+    }
+
+    Result<std::unique_ptr<synmer::render::Pipeline>> AssetManager::LoadPipelineUnique(const AssetHandle hdl)
+    {
+        auto result = GetPipelineAssetReadOnly(hdl);
+        if (!result)
+            return std::unexpected("pipeline " + std::to_string(hdl) + ": " + result.error());
+        auto *asset = *result;
+        if (!asset)
+            return std::unexpected("pipeline " + std::to_string(hdl) + ": asset not found");
+        return loadPipeline(*asset);
+    }
+
+    Result<std::shared_ptr<synmer::render::Pipeline>> AssetManager::LoadPipeline(const AssetHandle hdl)
+    {
+        auto result = getAssetForLoad(getPipelineAsset(hdl));
+        if (!result)
+            return std::unexpected("pipeline " + std::to_string(hdl) + ": " + result.error());
+        auto *asset = *result;
+        if (!asset)
+            return std::unexpected("pipeline " + std::to_string(hdl) + ": asset not found");
+        return loadFromCacheOrUpdate(*asset, [&]
+                                     { return loadPipeline(*asset); });
+    }
+
+    Result<std::unique_ptr<synmer::render::Material>> loadMaterial(const MaterialAsset &asset, bool waitAsync)
     {
         auto mat = std::make_unique<synmer::render::Material>(asset.id);
+        const auto context = "material " + std::to_string(asset.id) + ": ";
+        auto loadTexture = waitAsync ? AssetManager::WaitAsyncLoadTexture2D : AssetManager::LoadTexture2D;
+        std::string error;
         for (size_t i = 0; i < asset.textures.size(); ++i)
         {
-            auto texture = AssetManager::LoadTexture2D(asset.textures[i]);
-            if (!texture)
-                return std::unexpected("material " + std::to_string(asset.id) + ": textures[" +
-                                       std::to_string(i) + "]: " + texture.error());
-            mat->textures.push_back(std::move(*texture));
+            auto texture = loadTexture(asset.textures[i]);
+            if (texture)
+                mat->textures.push_back(std::move(*texture));
+            else if (error.empty())
+            {
+                error = context + "textures[" + std::to_string(i) + "]: " + texture.error();
+                if (!waitAsync)
+                    return std::unexpected(error);
+            }
         }
-        auto shader = AssetManager::LoadVertFragShader(asset.shader);
-        if (!shader)
-            return std::unexpected("material " + std::to_string(asset.id) + ": shader: " + shader.error());
-        mat->shader = std::move(*shader);
-        mat->renderMode = asset.renderMode;
-        mat->blendMode = asset.blendMode;
+        // Finish all acquired dependencies even if one texture failed.
+        auto pipeline = waitAsync ? AssetManager::WaitAsyncLoadPipeline(asset.pipeline) : AssetManager::LoadPipeline(asset.pipeline);
+        if (!error.empty())
+            return std::unexpected(error);
+        if (!pipeline)
+            return std::unexpected(context + pipeline.error());
+        if ((*pipeline)->isCompute)
+            return std::unexpected("material " + std::to_string(asset.id) + " requires a graphics pipeline");
+        mat->pipeline = std::move(*pipeline);
         mat->textureBindingInfos = asset.textureBindingInfos;
         mat->pushConstantInfos = asset.pushConstantInfos;
         mat->pushConstantData = asset.pushConstantData;

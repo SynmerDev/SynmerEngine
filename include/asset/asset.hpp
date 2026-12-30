@@ -5,6 +5,7 @@
 #include <asset/catalog.hpp>
 #include <common.hpp>
 #include <functional>
+#include <optional>
 #include <memory>
 #include <atomic>
 #include <utility>
@@ -64,8 +65,32 @@ namespace synmer::common
 
     const AssetHandle BUILTIN_VFSHADER_DECAL_ID = 15;
     const AssetHandle BUILTIN_VFSHADER_TAA_ID = 16;
+
+    const AssetHandle BUILTIN_PIPELINE_DEFAULT_ID = 1;
+    const AssetHandle BUILTIN_PIPELINE_SKYBOX_ID = 2;
+    const AssetHandle BUILTIN_PIPELINE_DEFAULT_MULTI_ID = 3;
+    const AssetHandle BUILTIN_PIPELINE_DEFAULT_SKIN_ID = 4;
+    const AssetHandle BUILTIN_PIPELINE_DEFERRED_LIGHTING_ID = 5;
+    const AssetHandle BUILTIN_PIPELINE_TEXT_ID = 6;
+    const AssetHandle BUILTIN_PIPELINE_SHADOW_ID = 7;
+    const AssetHandle BUILTIN_PIPELINE_SHADOW_SKIN_ID = 8;
+    const AssetHandle BUILTIN_PIPELINE_TONE_MAPPING_ID = 9;
+    const AssetHandle BUILTIN_PIPELINE_BLOOM_ID = 10;
+    const AssetHandle BUILTIN_PIPELINE_SSAO_ID = 11;
+    const AssetHandle BUILTIN_PIPELINE_SSAO_BLUR_ID = 12;
+    const AssetHandle BUILTIN_PIPELINE_ATMOSPHERE_ID = 13;
+    const AssetHandle BUILTIN_PIPELINE_UI_IMAGE_ID = 14;
+    const AssetHandle BUILTIN_PIPELINE_DECAL_ID = 15;
+    const AssetHandle BUILTIN_PIPELINE_TAA_ID = 16;
+    const AssetHandle BUILTIN_PIPELINE_SKYLUT_ID = 17;
+    const AssetHandle BUILTIN_PIPELINE_LIGHTCULL_ID = 18;
+    const AssetHandle BUILTIN_PIPELINE_IBL_LUT_ID = 19;
+    const AssetHandle BUILTIN_PIPELINE_ATMOSPHERE_LUT_ID = 20;
+
     const AssetHandle BUILTIN_MATERIAL_DEFAULT_ID = 1;
     const AssetHandle BUILTIN_MATERIAL_SKYBOX_ID = 2;
+    const AssetHandle BUILTIN_MATERIAL_TEXT_ID = 3;
+    const AssetHandle BUILTIN_MATERIAL_UI_IMAGE_ID = 4;
 
     const AssetHandle BUILTIN_FONT_ARIAL_ID = 1;
     const AssetHandle BUILTIN_PHYSICS_SHAPE_BOX_ID = 1;
@@ -396,38 +421,99 @@ namespace synmer::common
         }
     };
 
+    class PipelineAsset : public Asset<ASSET_PIPELINE, PipelineAsset, synmer::render::Pipeline>
+    {
+    public:
+        AssetHandle shader = 0;
+        bool isCompute = false;
+        synmer::render::PassType pass = synmer::render::GBUFFER_PASS;
+        bool skinned = false;
+        std::optional<synmer::render::BlendMode> blendMode;
+        std::optional<VkCullModeFlags> cullMode;
+        std::optional<bool> depthTest;
+        std::optional<bool> depthWrite;
+
+        PipelineAsset() = default;
+
+        PipelineAsset(AssetHandle id, const nlohmann::json &json)
+            : Asset(id, json), shader(json["shader"]), isCompute(json.value("isCompute", false))
+        {
+            using synmer::render::BlendMode;
+            if (isCompute)
+            {
+                pass = synmer::render::CUSTOM_RENDERER;
+                return;
+            }
+            pass = synmer::render::ParsePipelinePass(json["pass"].get_ref<const std::string &>());
+            skinned = json.value("skinned", false);
+            if (auto mode = json.find("blendMode"); mode != json.end())
+                blendMode = *mode == "additive" ? BlendMode::ADDITIVE : *mode == "premultipliedAlpha" ? BlendMode::PREMULTIPLIED_ALPHA
+                                                                                                      : BlendMode::ALPHA;
+            if (auto mode = json.find("cullMode"); mode != json.end())
+                cullMode = *mode == "none" ? VK_CULL_MODE_NONE : *mode == "front" ? VK_CULL_MODE_FRONT_BIT
+                                                                                  : VK_CULL_MODE_BACK_BIT;
+            if (auto value = json.find("depthTest"); value != json.end())
+                depthTest = value->get<bool>();
+            if (auto value = json.find("depthWrite"); value != json.end())
+                depthWrite = value->get<bool>();
+        }
+
+        void writeJSON(nlohmann::json &json) const
+        {
+            using synmer::render::BlendMode;
+            json["shader"] = shader;
+            if (isCompute)
+            {
+                json["isCompute"] = true;
+                return;
+            }
+            json["pass"] = synmer::render::GetPipelinePassName(pass);
+            if (skinned)
+                json["skinned"] = true;
+            if (blendMode)
+                json["blendMode"] = *blendMode == BlendMode::ADDITIVE ? "additive" : *blendMode == BlendMode::PREMULTIPLIED_ALPHA ? "premultipliedAlpha"
+                                                                                                                                  : "alpha";
+            if (cullMode)
+                json["cullMode"] = *cullMode == VK_CULL_MODE_NONE ? "none" : *cullMode == VK_CULL_MODE_FRONT_BIT ? "front"
+                                                                                                                 : "back";
+            if (depthTest)
+                json["depthTest"] = *depthTest;
+            if (depthWrite)
+                json["depthWrite"] = *depthWrite;
+        }
+
+        synmer::render::PipelineConfig GetConfig() const
+        {
+            if (isCompute)
+                return {.isCompute = true};
+            auto config = synmer::render::PipelineConfig::ForPass(pass, skinned);
+            config.blendMode = blendMode.value_or(config.blendMode);
+            config.cullMode = cullMode.value_or(config.cullMode);
+            config.depthTest = depthTest.value_or(config.depthTest);
+            config.depthWrite = depthWrite.value_or(config.depthWrite);
+            return config;
+        }
+
+        AssetType GetShaderType() const
+        {
+            return isCompute ? ASSET_COMPUTE_SHADER : ASSET_VF_SHADER;
+        }
+    };
+
     class MaterialAsset : public Asset<ASSET_MATERIAL, MaterialAsset, synmer::render::Material>
     {
     public:
-        AssetHandle shader;
+        AssetHandle pipeline = 0;
         std::vector<AssetHandle> textures;
         std::shared_ptr<std::vector<synmer::render::TextureBindingInfo>> textureBindingInfos;
         std::shared_ptr<std::vector<synmer::render::PushConstantInfo>> pushConstantInfos;
         std::shared_ptr<std::vector<std::unique_ptr<uint32_t[]>>> pushConstantData;
-        synmer::render::MaterialRenderMode renderMode;
-        synmer::render::MaterialBlendMode blendMode;
 
-        MaterialAsset()
-            : renderMode(synmer::render::MaterialRenderMode::OPAQUE_MODE),
-              blendMode(synmer::render::MaterialBlendMode::ALPHA) {}
+        MaterialAsset() = default;
 
         MaterialAsset(AssetHandle id, const nlohmann::json &json)
-            : shader(json["shader"]), Asset(id, json),
-              renderMode(synmer::render::MaterialRenderMode::OPAQUE_MODE),
-              blendMode(synmer::render::MaterialBlendMode::ALPHA)
+            : Asset(id, json), pipeline(json["pipeline"])
         {
-            const std::string renderModeName = json.value("renderMode", "opaque");
-            if (renderModeName == "cutoff")
-                renderMode = synmer::render::MaterialRenderMode::CUTOFF_MODE;
-            else if (renderModeName == "blend")
-                renderMode = synmer::render::MaterialRenderMode::BLEND_MODE;
-
-            const std::string blendModeName = json.value("blendMode", "alpha");
-            if (blendModeName == "premultipliedAlpha")
-                blendMode = synmer::render::MaterialBlendMode::PREMULTIPLIED_ALPHA;
-            else if (blendModeName == "additive")
-                blendMode = synmer::render::MaterialBlendMode::ADDITIVE;
-
             auto &texs = json["textures"];
             for (auto &tex : texs)
                 textures.push_back(tex);
@@ -518,13 +604,7 @@ namespace synmer::common
                 }
             }
 
-            const char *renderModeName = renderMode == synmer::render::MaterialRenderMode::CUTOFF_MODE ? "cutoff" : renderMode == synmer::render::MaterialRenderMode::BLEND_MODE ? "blend"
-                                                                                                                                                                         : "opaque";
-            const char *blendModeName = blendMode == synmer::render::MaterialBlendMode::PREMULTIPLIED_ALPHA ? "premultipliedAlpha" : blendMode == synmer::render::MaterialBlendMode::ADDITIVE ? "additive"
-                                                                                                                                                                                      : "alpha";
-            json["shader"] = shader;
-            json["renderMode"] = renderModeName;
-            json["blendMode"] = blendModeName;
+            json["pipeline"] = pipeline;
             json["textures"] = textures;
             json["bindingInfos"] = std::move(bindingInfosJSON);
             json["pushConstantInfos"] = std::move(pushConstantInfosJSON);

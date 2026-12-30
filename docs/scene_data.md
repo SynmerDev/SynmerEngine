@@ -158,7 +158,11 @@ PrepareSceneData 按当前阶段执行展开和资源解析，Ready 数据直接
 
 `resolveSceneAssets` 逐个调用有资源依赖的组件的 `ValidateAssets()` 和 `ConstructAssetLoadBatch(LoadBatch&) const`。Canvas 和 UI 节点递归收集子节点依赖。全部预检通过后才发起批量加载。等待并确认所有结果成功后，`ResolveAssets(const BatchResult&)` 填充引用并执行兼容性检查。收集到解析期间引用须保持不变，批量结果须包含收集的所有未解析引用。已解析引用和空的可选引用保持原值。
 
-`AssetManager::ValidateMesh(handle)`、`ValidateMaterial(handle)` 等接口只读检查资源记录和文件。材质验证进一步检查 shader 和各纹理依赖，顶点/片元 shader 验证分别检查两个文件，错误包含相应的依赖上下文。文件存在检查不保证资源内容可被解码，实际加载仍可能失败。Mesh、纹理、材质、骨骼、动画、字体、顶点/片元 shader 和 compute shader 的共享及独占加载接口返回 `Result`，成功值非空。文件读取、纹理文件解析、SPIR-V 反射、shader 阶段不匹配及跨阶段 descriptor 类型或数量冲突会向上传播；材质传播纹理和 shader 依赖错误，错误包含资源 ID、文件路径或依赖位置。缓存只发布完整加载的资源；异步失败由后续 `AsyncLoadXXX` 或 `AsyncBatchLoad` 发起重试，已成功加载的独立纹理保留在缓存中。组件通过 `ResolveAssets` 将批量加载结果写回 `AssetRef`；独立加载路径通过 `LoadAssets()` 调用 `AssetManager::LoadXXX(handle)` 并写回引用。
+`AssetManager::ValidateMesh(handle)`、`ValidateMaterial(handle)` 和 `ValidatePipeline(handle)` 等接口只读检查资源记录和文件。材质预检检查纹理和图形管线，管线预检根据 `isCompute` 检查计算着色器或顶点/片元着色器。文件存在检查不保证资源内容可被解码，实际加载仍可能失败。文件读取、纹理解析、SPIR-V 反射、着色器阶段或描述符冲突、管线创建等错误通过 `Result` 返回，包含资源 ID、路径或依赖位置。
+
+`AsyncBatchLoad` 将材质展开为纹理和管线，再将管线展开为着色器。同一批次中相同类型和句柄的请求只提交一次。管线任务排在对应着色器的工作队列中，使用完成的着色器创建管线。`WaitAsyncBatchLoad` 返回的 `BatchResult::pipelines` 和 `materials` 分别保存管线与材质的加载结果。取消整个批次时将展开后的批次传给 `CancelAsyncBatchLoad`。其他批次仍在使用的依赖会继续加载。
+
+缓存只发布完整加载的资源。异步失败后可通过 `AsyncLoadXXX` 或 `AsyncBatchLoad` 重试，已成功加载的独立依赖保留在缓存中。组件通过 `ResolveAssets` 将批量加载结果写回 `AssetRef`，独立加载路径通过 `LoadAssets()` 调用 `AssetManager::LoadXXX(handle)` 并写回引用。
 
 缓存数据通过 `Clone()` 复制为可修改的 SceneData，再调用 PrepareSceneData。ReloadSceneData 清除自身及传递依赖缓存，并立即重建指定资源；其他受影响资源在下次请求时重建。缓存失效由调用方显式触发，旧 shared_ptr 持有的快照继续有效。InvalidateSceneData 在读取所有受影响的资源记录成功后才清理缓存和依赖关系；读取失败返回错误并保留原缓存及依赖关系，ReloadSceneData 将该错误传给调用方。
 
@@ -192,7 +196,7 @@ Instantiate 接受 Ready 数据，要求脚本数据已经在读取或导出入�
 
 每次实例化创建独立的实体和组件状态。分配实体前的检查失败时，`Instantiate` 返回错误。批量创建阶段没有回滚机制，原生组件的 `Create` 或 `ScriptManager::Load` 返回错误时，引擎记录错误并退出。Start 的调用规则见 [组件与系统的生命周期](script/lifecycle.md)，其外部副作用由脚本负责。
 
-场景格式、引用、脚本编码和缺失资源在数据读取、展开及资源解析期间校验。C# 脚本创建异常遵循未处理异常行为。Mesh 文件读取和二进制格式校验、纹理文件读取及解码、shader 文件读取及反射和接口合并、骨骼和动画文件打开及类型标签检查、字体文件读取及 FreeType 加载失败通过 Result 返回。音频资源记录和路径错误、音频文件读取失败、解码接口返回的错误及零帧结果通过 Result 返回。GPU 资源创建失败会使引擎退出。引擎必需的内置资源加载失败由调用方终止运行。
+场景格式、引用、脚本编码和缺失资源在数据读取、展开及资源解析期间校验。C# 脚本创建异常遵循未处理异常行为。Mesh 文件读取和二进制格式校验、纹理文件读取及解码、shader 文件读取及反射和接口合并、骨骼和动画文件打开及类型标签检查、字体文件读取及 FreeType 加载失败通过 Result 返回。音频资源记录和路径错误、音频文件读取失败、解码接口返回的错误及零帧结果通过 Result 返回。Vulkan 管线创建失败通过 `Result` 返回。使用 `SYNMER_VK_CHECK` 的 GPU 资源创建操作失败时引擎退出。引擎必需的内置资源加载失败由调用方终止运行。
 
 数据实体到运行时实体的映射仅用于实例化内部，完成后释放。销毁通过 DestroyEntity 发起延迟销毁请求，按当前子树规则回收，具体顺序见 [组件与系统的生命周期](script/lifecycle.md)。
 

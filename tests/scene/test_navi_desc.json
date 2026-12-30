@@ -47,11 +47,19 @@
     "fragPath": "tests/shader/material_constant_frag.spv"
   },
   {
+    "type": 13,
+    "id": 2100,
+    "name": "Navigation colors pipeline",
+    "path": "",
+    "pass": "gbuffer",
+    "shader": 2100
+  },
+  {
     "type": 4,
     "id": 2100,
     "name": "Walk blue",
     "path": "",
-    "shader": 2100,
+    "pipeline": 2100,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
@@ -93,7 +101,7 @@
     "id": 2101,
     "name": "Cost amber",
     "path": "",
-    "shader": 2100,
+    "pipeline": 2100,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
@@ -135,7 +143,7 @@
     "id": 2102,
     "name": "Restricted purple",
     "path": "",
-    "shader": 2100,
+    "pipeline": 2100,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
@@ -177,7 +185,7 @@
     "id": 2103,
     "name": "Island cyan",
     "path": "",
-    "shader": 2100,
+    "pipeline": 2100,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
@@ -219,7 +227,7 @@
     "id": 2104,
     "name": "Obstacle red",
     "path": "",
-    "shader": 2100,
+    "pipeline": 2100,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
@@ -261,7 +269,7 @@
     "id": 2105,
     "name": "Link pink",
     "path": "",
-    "shader": 2100,
+    "pipeline": 2100,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
@@ -303,7 +311,7 @@
     "id": 2106,
     "name": "Agent white",
     "path": "",
-    "shader": 2100,
+    "pipeline": 2100,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [

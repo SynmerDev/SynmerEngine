@@ -13,6 +13,8 @@ namespace synmer::render
     class TAAPass : public RenderPassBase
     {
     public:
+        static void SetPipelineDefaults(PipelineConfig &config, const RenderContext &context);
+
         TAAPass(RenderContext *ctx, VkDescriptorSet *sets, HDRColorManager *hdr,
                 const TAAConfig &config);
         ~TAAPass() override;
@@ -29,7 +31,6 @@ namespace synmer::render
     private:
         HDRColorManager *hdrColorManager;
         TAAConfig config;
-        std::shared_ptr<ShaderModuleSet> shader;
         std::unique_ptr<Pipeline> pipeline;
         VkDescriptorSet descriptorSets[MAX_FRAMES_IN_FLIGHT]{};
         VkImage historyImage = VK_NULL_HANDLE;
@@ -49,7 +50,6 @@ namespace synmer::render
 
         void createHistory();
         void cleanupImages();
-        void createPipeline();
         void storeHistory(FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame);
         void constructFrameGraph(FrameGraph &frameGraph,
                                  std::map<std::string, synmer::ds::id32_t> &blackboard,

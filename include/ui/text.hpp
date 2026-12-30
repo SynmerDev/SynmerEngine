@@ -134,6 +134,8 @@ namespace synmer::ui
                     return std::unexpected(loaded.error());
                 font.Resolve(std::move(*loaded));
             }
+            if (material.Get() && material.Get()->pipeline->pass != synmer::render::LAYERED_2D_RENDERER)
+                return std::unexpected("text material requires a layered 2D pipeline");
             return UINodeData::LoadAssets();
         }
 
@@ -143,6 +145,8 @@ namespace synmer::ui
                 material.Resolve(*loaded.materials.at(material.Handle()));
             if (!font.Get())
                 font.Resolve(*loaded.fonts.at(font.Handle()));
+            if (material.Get() && material.Get()->pipeline->pass != synmer::render::LAYERED_2D_RENDERER)
+                return std::unexpected("text material requires a layered 2D pipeline");
             return UINodeData::ResolveAssets(loaded);
         }
 

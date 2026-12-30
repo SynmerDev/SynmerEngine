@@ -31,11 +31,8 @@ namespace synmer::editor
         };
 
         synmer::render::RenderContext *context;
-        std::shared_ptr<synmer::render::ShaderModuleSet> shader;
         std::unique_ptr<synmer::render::Pipeline> pipeline;
         std::unique_ptr<synmer::render::HostCoherentBuffer> vertexBuffers[synmer::render::MAX_FRAMES_IN_FLIGHT];
-
-        void createGraphicsPipeline();
     };
 }
 

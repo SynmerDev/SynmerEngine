@@ -22,7 +22,8 @@ namespace synmer::editor
                 (void)decal->SetMaterial(nullptr);
             ShowAssetIterationResult(synmer::common::AssetManager::IterateMaterialAsset([&](const synmer::common::MaterialAsset &candidate)
                                                                                     {
-                if (candidate.shader != synmer::common::BUILTIN_VFSHADER_DECAL_ID)
+                auto *pipeline = ShowAssetReadResult(synmer::common::AssetManager::GetPipelineAssetReadOnly(candidate.pipeline));
+                if (!pipeline || pipeline->pass != synmer::render::DECAL_PASS)
                     return;
                 const bool selected = candidate.id == handle;
                 const std::string name = std::to_string(candidate.id) + "  " + candidate.name;

@@ -142,6 +142,46 @@ namespace synmer::common
         return {};
     }
 
+    Result<void> AssetManager::AsyncLoadPipeline(AssetHandle handle)
+    {
+        LoadBatch batch{{ASSET_PIPELINE, {handle}}};
+        return AsyncBatchLoad(batch);
+    }
+
+    Result<std::shared_ptr<synmer::render::Pipeline>> AssetManager::WaitAsyncLoadPipeline(AssetHandle handle)
+    {
+        auto found = getPipelineAsset(handle);
+        if (!found)
+            return std::unexpected(found.error());
+        if (!*found)
+            return std::unexpected("pipeline " + std::to_string(handle) + ": asset not found");
+        return waitAsyncLoad(**found);
+    }
+
+    Result<void> AssetManager::CancelAsyncLoadPipeline(AssetHandle handle, bool wait)
+    {
+        return cancelDependentLoad(getPipelineAsset(handle), wait);
+    }
+
+    Result<std::shared_ptr<synmer::render::Pipeline>> AssetManager::waitAsyncLoad(PipelineAsset &asset)
+    {
+        if (asset.loadState == AssetLoadState::Loading)
+        {
+            if (asset.isCompute)
+                (void)WaitAsyncLoadComputeShader(asset.shader);
+            else
+                (void)WaitAsyncLoadVertFragShader(asset.shader);
+        }
+        else if (asset.loadState == AssetLoadState::Cancelled)
+        {
+            if (asset.isCompute)
+                finishCancelled(getComputeShaderAsset(asset.shader));
+            else
+                finishCancelled(getVFShaderAsset(asset.shader));
+        }
+        return waitAsyncLoad<PipelineAsset>(asset);
+    }
+
     Result<void> AssetManager::AsyncLoadMaterial(AssetHandle handle)
     {
         LoadBatch batch{{ASSET_MATERIAL, {handle}}};
@@ -160,65 +200,19 @@ namespace synmer::common
 
     Result<void> AssetManager::CancelAsyncLoadMaterial(AssetHandle handle, bool wait)
     {
-        auto found = getMaterialAsset(handle);
-        if (!found)
-            return std::unexpected(found.error());
-        if (!*found)
-            return std::unexpected("material not found");
-        if ((*found)->loadState != AssetLoadState::Loading)
-        {
-            if (wait && (*found)->loadState == AssetLoadState::Cancelled)
-                (void)WaitAsyncLoadMaterial(handle);
-            return {};
-        }
-        LoadBatch batch{{ASSET_MATERIAL, {handle}}};
-        if (auto result = expandLoadBatch(batch); !result)
-            return std::unexpected(result.error());
-        return CancelAsyncBatchLoad(batch, wait);
+        return cancelDependentLoad(getMaterialAsset(handle), wait);
     }
 
     Result<std::shared_ptr<synmer::render::Material>> AssetManager::waitAsyncLoad(MaterialAsset &asset)
     {
         if (asset.loadState == AssetLoadState::Cancelled)
         {
-            auto finishCancelled = [](auto found)
-            {
-                if (found && *found && (*found)->loadState == AssetLoadState::Cancelled)
-                    cancelAsyncLoad(**found, true);
-            };
             for (auto texture : asset.textures)
                 finishCancelled(getTextureAsset(texture));
-            finishCancelled(getVFShaderAsset(asset.shader));
+            finishCancelled(getPipelineAsset(asset.pipeline));
         }
-        if (asset.loadState == AssetLoadState::Loading)
-        {
-            auto material = std::make_shared<synmer::render::Material>(asset.id);
-            std::string error;
-            for (auto handle : asset.textures)
-            {
-                auto texture = WaitAsyncLoadTexture2D(handle);
-                if (texture)
-                    material->textures.push_back(std::move(*texture));
-                else if (error.empty())
-                    error = texture.error();
-            }
-            auto shader = WaitAsyncLoadVertFragShader(asset.shader);
-            if (shader)
-                material->shader = std::move(*shader);
-            else if (error.empty())
-                error = shader.error();
-            if (!error.empty())
-                asset.loadTask->result = std::unexpected("material " + std::to_string(asset.id) + ": " + error);
-            else
-            {
-                material->renderMode = asset.renderMode;
-                material->blendMode = asset.blendMode;
-                material->textureBindingInfos = asset.textureBindingInfos;
-                material->pushConstantInfos = asset.pushConstantInfos;
-                material->pushConstantData = asset.pushConstantData;
-                asset.loadTask->result = std::move(material);
-            }
-        }
+        else if (asset.loadState == AssetLoadState::Loading)
+            asset.loadTask->result = loadMaterial(asset, true);
         return waitAsyncLoad<MaterialAsset>(asset);
     }
 
@@ -539,51 +533,74 @@ namespace synmer::common
         workers.clear();
     }
 
-    Result<std::vector<MaterialAsset *>> AssetManager::expandLoadBatch(LoadBatch &batch)
+    Result<AssetManager::PendingLoads> AssetManager::expandLoadBatch(LoadBatch &batch)
     {
-        std::vector<MaterialAsset *> pendingMaterials;
+        PendingLoads pending;
         for (const auto &[type, handles] : batch)
             if (type < ASSET_TEXTURE || type >= ASSET_CNT_FLAG || type == ASSET_SCENE)
                 return std::unexpected("unsupported resource type in load batch");
-        auto materials = batch.find(ASSET_MATERIAL);
-        if (materials == batch.end())
-            return pendingMaterials;
-        const auto &handles = materials->second;
-        for (auto handle : handles)
+
+        if (auto materials = batch.find(ASSET_MATERIAL); materials != batch.end())
         {
-            auto found = getMaterialAsset(handle);
-            if (!found)
-                return std::unexpected(found.error());
-            auto *asset = *found;
-            if (!asset)
-                return std::unexpected("material " + std::to_string(handle) + ": asset not found");
-            if (asset->val)
-                continue;
-            pendingMaterials.push_back(asset);
-            batch[ASSET_TEXTURE].insert(asset->textures.begin(), asset->textures.end());
-            batch[ASSET_VF_SHADER].insert(asset->shader);
+            for (auto handle : materials->second)
+            {
+                auto found = getMaterialAsset(handle);
+                if (!found)
+                    return std::unexpected(found.error());
+                auto *asset = *found;
+                if (!asset)
+                    return std::unexpected("material " + std::to_string(handle) + ": asset not found");
+                if (asset->val)
+                    continue;
+                pending.materials.push_back(asset);
+                batch[ASSET_TEXTURE].insert(asset->textures.begin(), asset->textures.end());
+                batch[ASSET_PIPELINE].insert(asset->pipeline);
+            }
         }
-        return pendingMaterials;
+        if (auto pipelines = batch.find(ASSET_PIPELINE); pipelines != batch.end())
+        {
+            for (auto handle : pipelines->second)
+            {
+                auto found = getPipelineAsset(handle);
+                if (!found)
+                    return std::unexpected(found.error());
+                auto *asset = *found;
+                if (!asset)
+                    return std::unexpected("pipeline " + std::to_string(handle) + ": asset not found");
+                if (asset->val)
+                    continue;
+                pending.pipelines.push_back(asset);
+                batch[asset->GetShaderType()].insert(asset->shader);
+            }
+        }
+        return pending;
     }
 
-    void AssetManager::asyncLoadMaterial(MaterialAsset &asset)
+    Result<void> AssetManager::asyncLoadPipeline(PipelineAsset &asset)
     {
-        if (asset.loadState == AssetLoadState::Loading)
+        auto schedule = [&](auto found) -> Result<void>
         {
-            ++asset.loadReferences;
-            return;
-        }
-        if (asset.loadState == AssetLoadState::Cancelled)
-        {
-            asset.loadState = AssetLoadState::Loading;
-            asset.loadReferences = 1;
-            return;
-        }
-        auto task = std::make_shared<AssetLoadTask<synmer::render::Material>>();
-        task->Complete();
-        asset.loadTask = std::move(task);
-        asset.loadState = AssetLoadState::Loading;
-        asset.loadReferences = 1;
+            if (!found)
+                return std::unexpected(found.error());
+            const auto *dependency = *found;
+            // Use the shader FIFO so a worker can only wait for an already dispatched producer.
+            return asyncLoad(asset, [shader = dependency->val, task = dependency->loadTask, config = asset.GetConfig(),
+                                     id = asset.id](AssetUploadContext &) -> Result<std::unique_ptr<synmer::render::Pipeline>>
+            {
+                const auto context = "pipeline " + std::to_string(id) + ": ";
+                if (task)
+                {
+                    task->WaitForLoad();
+                    if (!task->result)
+                        return std::unexpected(context + task->result.error());
+                }
+                auto pipeline = synmer::render::Pipeline::Create(task ? *task->result : shader, config);
+                if (!pipeline)
+                    return std::unexpected(context + pipeline.error());
+                return pipeline;
+            }, asset.GetShaderType());
+        };
+        return asset.isCompute ? schedule(getComputeShaderAsset(asset.shader)) : schedule(getVFShaderAsset(asset.shader));
     }
 
     Result<void> AssetManager::cancelBatchEntry(AssetType type, AssetHandle handle, bool wait)
@@ -596,14 +613,18 @@ namespace synmer::common
             SYNMER_INDEPENDENT_ASSET_TYPES(SYNMER_CANCEL_ASSET)
 #undef SYNMER_CANCEL_ASSET
         case ASSET_MATERIAL:
+        case ASSET_PIPELINE:
         {
-            auto found = getMaterialAsset(handle);
-            if (!found)
-                return std::unexpected(found.error());
-            if (!*found)
-                return std::unexpected("material not found");
-            cancelAsyncLoad(**found, wait);
-            return {};
+            auto cancel = [wait](auto found) -> Result<void>
+            {
+                if (!found)
+                    return std::unexpected(found.error());
+                if (!*found)
+                    return std::unexpected("asset not found");
+                cancelAsyncLoad(**found, wait);
+                return {};
+            };
+            return type == ASSET_MATERIAL ? cancel(getMaterialAsset(handle)) : cancel(getPipelineAsset(handle));
         }
         default:
             return std::unexpected("unsupported resource type in load batch");
@@ -612,13 +633,13 @@ namespace synmer::common
 
     Result<void> AssetManager::AsyncBatchLoad(LoadBatch &batch)
     {
-        auto materials = expandLoadBatch(batch);
-        if (!materials)
-            return std::unexpected(materials.error());
+        auto pending = expandLoadBatch(batch);
+        if (!pending)
+            return std::unexpected(pending.error());
         std::vector<std::pair<AssetType, AssetHandle>> acquired;
         for (const auto &[type, handles] : batch)
         {
-            if (type == ASSET_MATERIAL)
+            if (type == ASSET_MATERIAL || type == ASSET_PIPELINE)
                 continue;
             for (auto handle : handles)
             {
@@ -641,8 +662,19 @@ namespace synmer::common
                 acquired.emplace_back(type, handle);
             }
         }
-        for (auto *material : *materials)
-            asyncLoadMaterial(*material);
+        for (auto *pipeline : pending->pipelines)
+        {
+            if (auto requested = asyncLoadPipeline(*pipeline); !requested)
+            {
+                for (const auto &[type, handle] : acquired)
+                    (void)cancelBatchEntry(type, handle, false);
+                return requested;
+            }
+            acquired.emplace_back(ASSET_PIPELINE, pipeline->id);
+        }
+        for (auto *material : pending->materials)
+            if (beginLoad(*material))
+                material->loadTask->Complete();
         return {};
     }
 
@@ -653,11 +685,8 @@ namespace synmer::common
     if (auto entries = batch.find(typeId); entries != batch.end())                           \
         for (auto handle : entries->second)                                                  \
             result.field.emplace(handle, WaitAsyncLoad##loader(handle));
-        SYNMER_INDEPENDENT_ASSET_TYPES(SYNMER_WAIT_ASSET)
+        SYNMER_BATCH_ASSET_TYPES(SYNMER_WAIT_ASSET)
 #undef SYNMER_WAIT_ASSET
-        if (auto entries = batch.find(ASSET_MATERIAL); entries != batch.end())
-            for (auto handle : entries->second)
-                result.materials.emplace(handle, WaitAsyncLoadMaterial(handle));
         return result;
     }
 

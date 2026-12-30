@@ -16,6 +16,8 @@ namespace synmer::render
     class DeferredLightingPass : public RenderPassBase
     {
     public:
+        static void SetPipelineDefaults(PipelineConfig &config, const RenderContext &context);
+
         DeferredLightingPass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets, LightManager *lightManager, SkyboxManager *skyboxManager, HDRColorManager *hdrColorManager, ShadowManager *shadowManager)
             : RenderPassBase(DEFERRED_LIGHTING_PASS, ctx, globalDescriptorSets), lightManager(lightManager), skyboxManager(skyboxManager),
               hdrColorManager(hdrColorManager), shadowManager(shadowManager),
@@ -29,9 +31,9 @@ namespace synmer::render
         {
             RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
             gbuffer = GBuffer::GetInstance();
-            auto lightingShaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_DEFERRED_LIGHTING_ID);
-            SYNMER_FATAL_IF(!lightingShaderResult, "{}", lightingShaderResult.error())
-            lightingShader = std::move(*lightingShaderResult);
+            auto pipelineResult = synmer::common::AssetManager::LoadPipelineUnique(synmer::common::BUILTIN_PIPELINE_DEFERRED_LIGHTING_ID);
+            SYNMER_FATAL_IF(!pipelineResult, "{}", pipelineResult.error())
+            renderPipeline = std::move(*pipelineResult);
             auto brdfLUTResult = synmer::common::AssetManager::LoadTexture2D(synmer::common::BUILTIN_TEXTURE_BRDF_LUT_ID);
             SYNMER_FATAL_IF(!brdfLUTResult, "{}", brdfLUTResult.error())
             brdfLUT = std::move(*brdfLUTResult);
@@ -40,7 +42,6 @@ namespace synmer::render
             defaultOcclusionTexture = std::move(*defaultOcclusionTextureResult);
             constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
             allocateDescriptorSet();
-            createGraphicsPipeline();
         }
 
         ~DeferredLightingPass() {}
@@ -61,7 +62,6 @@ namespace synmer::render
         ShadowManager *shadowManager;
         VkDescriptorSet lightingDescriptorSets[MAX_FRAMES_IN_FLIGHT];
         std::unique_ptr<Pipeline> renderPipeline;
-        std::shared_ptr<ShaderModuleSet> lightingShader;
         std::shared_ptr<Texture2D> brdfLUT;
         std::shared_ptr<Texture2D> defaultOcclusionTexture;
         VkSampler ssaoSampler;
@@ -74,7 +74,6 @@ namespace synmer::render
                                  ResourceNodeIDMap &currentResourceNodeID);
         void allocateDescriptorSet();
         void updateDescriptorSet(uint32_t currentFrame);
-        void createGraphicsPipeline();
         void onTransientResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame);
     };
 };

@@ -11,19 +11,20 @@ namespace synmer::render
 {
     struct MeshMaterial
     {
-        explicit MeshMaterial(const std::shared_ptr<Material> &material) : material(material)
+        explicit MeshMaterial(const std::shared_ptr<Material> &material, uint32_t textureSet = 1) : material(material)
         {
             if (!material->textures.empty())
             {
-                textures = material->shader->CreateDescriptorSet(1);
+                textures = material->pipeline->CreateDescriptorSet(textureSet);
                 material->UpdateDescriptorSet(textures);
             }
         }
 
         ~MeshMaterial() { VulkanResourceManager::FreeDescriptorSet(textures); }
 
+        const Pipeline *GetPipeline() const { return material->pipeline.get(); }
+
         std::shared_ptr<Material> material;
-        std::unique_ptr<Pipeline> pipeline;
         VkDescriptorSet textures = VK_NULL_HANDLE;
     };
 
@@ -36,13 +37,16 @@ namespace synmer::render
         std::span<const glm::ivec4> textureIndices{};
     };
 
-    // Each cached state owns one pipeline and its material bindings.
     struct ByMaterialAndMesh
     {
         bool operator()(const auto &a, const auto &b) const
         {
             if (a.state != b.state)
+            {
+                if (a.state->GetPipeline() != b.state->GetPipeline())
+                    return std::less<>{}(a.state->GetPipeline(), b.state->GetPipeline());
                 return std::less<>{}(a.state, b.state);
+            }
             return std::less<>{}(a.draw.mesh, b.draw.mesh);
         }
     };
@@ -60,9 +64,13 @@ namespace synmer::render
                 const auto &item = draws[i];
                 if (bound != item.state)
                 {
+                    const auto *pipeline = item.state->GetPipeline();
+                    if (!bound || bound->GetPipeline() != pipeline)
+                    {
+                        pipeline->Bind(commandBuffer);
+                        layout = pipeline->GetPipelineLayout();
+                    }
                     bound = item.state;
-                    bound->pipeline->Bind(commandBuffer);
-                    layout = bound->pipeline->GetPipelineLayout();
                     bindState(*bound);
                 }
                 draw(item);

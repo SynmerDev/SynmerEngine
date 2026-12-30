@@ -20,6 +20,23 @@
 
 namespace synmer::render
 {
+    enum PassType
+    {
+        CUSTOM_RENDERER,
+        GBUFFER_PASS,
+        SHADOW_PASS,
+        SSAO_PASS,
+        DEFERRED_LIGHTING_PASS,
+        SKYBOX_RENDERER,
+        ATMOSPHERE_PASS,
+        TRANSPARENT_PASS,
+        BLOOM_PASS,
+        TONE_MAPPING_PASS,
+        DECAL_PASS,
+        LAYERED_2D_RENDERER,
+        TAA_PASS
+    };
+
     struct AABB
     {
         glm::vec3 min{0.0f};

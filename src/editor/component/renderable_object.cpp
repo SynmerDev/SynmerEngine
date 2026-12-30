@@ -130,6 +130,10 @@ namespace synmer::editor
             {
                 ShowAssetIterationResult(synmer::common::AssetManager::IterateMaterialAsset([&](const synmer::common::MaterialAsset &asset)
                                                                                             {
+                    auto *pipeline = ShowAssetReadResult(synmer::common::AssetManager::GetPipelineAssetReadOnly(asset.pipeline));
+                    if (!pipeline || pipeline->skinned ||
+                        (pipeline->pass != synmer::render::GBUFFER_PASS && pipeline->pass != synmer::render::TRANSPARENT_PASS))
+                        return;
                     const synmer::common::AssetHandle assetHandle = asset.id;
                     const bool selected = assetHandle == materialHandle;
                     const std::string materialLabel = std::to_string(assetHandle) + "  " + asset.name;

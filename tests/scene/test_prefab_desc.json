@@ -7,11 +7,19 @@
     "fragPath": "./tests/shader/material_constant_frag.spv"
   },
   {
+    "type": 13,
+    "id": 1024,
+    "name": "MaterialConstantPipeline",
+    "path": "",
+    "pass": "gbuffer",
+    "shader": 1024
+  },
+  {
     "type": 4,
     "id": 1024,
     "name": "BallOrange",
     "path": "",
-    "shader": 1024,
+    "pipeline": 1024,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
@@ -44,7 +52,7 @@
     "id": 1025,
     "name": "FloorGray",
     "path": "",
-    "shader": 1024,
+    "pipeline": 1024,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [

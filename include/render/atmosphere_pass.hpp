@@ -11,6 +11,8 @@ namespace synmer::render
     class AtmospherePass : public RenderPassBase
     {
     public:
+        static void SetPipelineDefaults(PipelineConfig &config, const RenderContext &context);
+
         AtmospherePass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets,
                        SkyboxManager *skyboxManager, HDRColorManager *hdrColorManager);
         ~AtmospherePass() override = default;
@@ -26,7 +28,6 @@ namespace synmer::render
     private:
         SkyboxManager *skyboxManager;
         HDRColorManager *hdrColorManager;
-        std::shared_ptr<ShaderModuleSet> shader;
         std::unique_ptr<Pipeline> pipeline;
         VkDescriptorSet descriptorSets[MAX_FRAMES_IN_FLIGHT];
         synmer::ds::id32_t taskNodeID;
@@ -37,7 +38,6 @@ namespace synmer::render
                                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void createDescriptorSet();
-        void createGraphicsPipeline();
         void updateDescriptorSet(uint32_t currentFrame);
         void onTransientResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame);
     };

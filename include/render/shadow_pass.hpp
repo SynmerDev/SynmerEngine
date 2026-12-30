@@ -10,6 +10,8 @@ namespace synmer::render
     class ShadowPass : public RenderPassBase
     {
     public:
+        static void SetPipelineDefaults(PipelineConfig &config, const RenderContext &context);
+
         ShadowPass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets, ShadowManager *shadowManager)
             : RenderPassBase(SHADOW_PASS, ctx, globalDescriptorSets), shadowManager(shadowManager),
               shadowTaskNodeID(0) {}
@@ -28,6 +30,7 @@ namespace synmer::render
         struct PipelineState
         {
             std::unique_ptr<Pipeline> pipeline;
+            const Pipeline *GetPipeline() const { return pipeline.get(); }
         };
 
         struct DrawItem
@@ -46,7 +49,6 @@ namespace synmer::render
         void constructFrameGraph(FrameGraph &frameGraph,
                                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
-        void createGraphicsPipeline(PipelineState &state, bool isSkin);
     };
 }
 

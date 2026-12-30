@@ -23,14 +23,13 @@ namespace synmer::render
                        ResourceNodeIDMap &currentResourceNodeID)
     {
         RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
-        auto shaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_TAA_ID);
-        SYNMER_FATAL_IF(!shaderResult, "{}", shaderResult.error())
-        shader = std::move(*shaderResult);
+        auto pipelineResult = synmer::common::AssetManager::LoadPipelineUnique(synmer::common::BUILTIN_PIPELINE_TAA_ID);
+        SYNMER_FATAL_IF(!pipelineResult, "{}", pipelineResult.error())
+        pipeline = std::move(*pipelineResult);
         for (uint32_t frame = 0; frame < MAX_FRAMES_IN_FLIGHT; ++frame)
-            descriptorSets[frame] = shader->CreateDescriptorSet(1);
+            descriptorSets[frame] = pipeline->CreateDescriptorSet(1);
         createHistory();
         constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
-        createPipeline();
     }
 
     void TAAPass::createHistory()
@@ -121,17 +120,9 @@ namespace synmer::render
                                              { onTransientResourcesReady(graph, frame); });
     }
 
-    void TAAPass::createPipeline()
+    void TAAPass::SetPipelineDefaults(PipelineConfig &config, const RenderContext &)
     {
-        const VkFormat format = HDRColorManager::HDR_COLOR_FORMAT;
-        VkPipelineRenderingCreateInfo rendering{VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
-        rendering.colorAttachmentCount = 1;
-        rendering.pColorAttachmentFormats = &format;
-        VkPipelineDepthStencilStateCreateInfo depth{VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO};
-        VkGraphicsPipelineCreateInfo info{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO};
-        info.pNext = &rendering;
-        info.pDepthStencilState = &depth;
-        pipeline = std::make_unique<Pipeline>(shader, std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, info);
+        config.colorFormats = {HDRColorManager::HDR_COLOR_FORMAT};
     }
 
     void TAAPass::onTransientResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame)

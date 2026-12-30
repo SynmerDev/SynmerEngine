@@ -6,9 +6,6 @@
 
 namespace synmer::render
 {
-    static const std::vector<uint32_t> transparentVertexAttributeSizes = {
-        sizeof(Vertex::pos), sizeof(Vertex::normal), sizeof(Vertex::tangent), sizeof(Vertex::texCoord)};
-
     TransparentPass::TransparentPass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets,
                                      LightManager *lightManager, SkyboxManager *skyboxManager,
                                      ShadowManager *shadowManager, HDRColorManager *hdrColorManager)
@@ -101,59 +98,13 @@ namespace synmer::render
         hdrColorManager->UpdateResourceNode(hdrColorImageIndex, outputNodeID);
     }
 
-    MeshMaterial &TransparentPass::getMaterial(const std::shared_ptr<Material> &material)
+    void TransparentPass::SetPipelineDefaults(PipelineConfig &config, const RenderContext &context)
     {
-        auto [it, inserted] = materialStates.try_emplace(material.get(), material);
-        if (inserted)
-            createGraphicsPipeline(it->second);
-        return it->second;
-    }
-
-    void TransparentPass::createGraphicsPipeline(MeshMaterial &state)
-    {
-        VkPipelineRenderingCreateInfo renderingInfo{};
-        renderingInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-        renderingInfo.colorAttachmentCount = 1;
-        static constexpr VkFormat hdrFormat = HDRColorManager::HDR_COLOR_FORMAT;
-        renderingInfo.pColorAttachmentFormats = &hdrFormat;
-        renderingInfo.depthAttachmentFormat = context->depthFormat;
-
-        VkPipelineDepthStencilStateCreateInfo depthStencil{};
-        depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-        depthStencil.depthTestEnable = VK_TRUE;
-        depthStencil.depthWriteEnable = VK_FALSE;
-        depthStencil.depthCompareOp = VK_COMPARE_OP_LESS;
-
-        VkPipelineColorBlendAttachmentState blendAttachment{};
-        blendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
-                                         VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
-        blendAttachment.blendEnable = VK_TRUE;
-        blendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
-        blendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
-        blendAttachment.dstColorBlendFactor = state.material->blendMode == MaterialBlendMode::ADDITIVE
-                                                  ? VK_BLEND_FACTOR_ONE
-                                                  : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-        blendAttachment.srcColorBlendFactor =
-            state.material->blendMode == MaterialBlendMode::PREMULTIPLIED_ALPHA
-                ? VK_BLEND_FACTOR_ONE
-                : VK_BLEND_FACTOR_SRC_ALPHA;
-        blendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-        blendAttachment.dstAlphaBlendFactor = state.material->blendMode == MaterialBlendMode::ADDITIVE
-                                                  ? VK_BLEND_FACTOR_ONE
-                                                  : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-
-        VkPipelineColorBlendStateCreateInfo blendState{};
-        blendState.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-        blendState.attachmentCount = 1;
-        blendState.pAttachments = &blendAttachment;
-
-        VkGraphicsPipelineCreateInfo pipelineInfo{};
-        pipelineInfo.pNext = &renderingInfo;
-        pipelineInfo.pDepthStencilState = &depthStencil;
-        pipelineInfo.pColorBlendState = &blendState;
-        state.pipeline = std::make_unique<Pipeline>(
-            state.material->shader, transparentVertexAttributeSizes,
-            VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        config.SetMeshInput();
+        config.colorFormats = {HDRColorManager::HDR_COLOR_FORMAT};
+        config.depthFormat = context.depthFormat;
+        config.depthTest = true;
+        config.blendMode = BlendMode::ALPHA;
     }
 
     void TransparentPass::initEnvironmentDescriptorSets()
@@ -196,9 +147,10 @@ namespace synmer::render
         const auto &view = cameras->GetCameraInfo().view;
         for (auto [entity, object] : registry.view<synmer::component::RenderableObject>().each())
         {
-            if (object.material->renderMode != MaterialRenderMode::BLEND_MODE || !object.IsVisible(frustum))
+            if (object.material->pipeline->pass != TRANSPARENT_PASS || !object.IsVisible(frustum))
                 continue;
-            batch.Add({&getMaterial(object.material),
+            auto &state = materialStates.try_emplace(object.material.get(), object.material).first->second;
+            batch.Add({&state,
                        {object.mesh.get(), &object.modelMatrix, object.selectedLod, VK_NULL_HANDLE, object.textureIndices},
                        (view * object.modelMatrix[3]).z,
                        entity});
@@ -252,7 +204,7 @@ namespace synmer::render
             const glm::uvec4 forwardInfo{
                 lightManager->GetLightCnt(LightType::DIRECTIONAL_LIGHT),
                 context->width, context->height,
-                state.material->blendMode == MaterialBlendMode::PREMULTIPLIED_ALPHA ? 1u : 0u};
+                state.material->pipeline->blendMode == BlendMode::PREMULTIPLIED_ALPHA ? 1u : 0u};
             submitter.Push(112, forwardInfo);
         };
         submitter.Submit(batch, bind, [&](const DrawItem &item)

@@ -14,6 +14,8 @@ namespace synmer::render
     class TransparentPass : public RenderPassBase
     {
     public:
+        static void SetPipelineDefaults(PipelineConfig &config, const RenderContext &context);
+
         TransparentPass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets,
                         LightManager *lightManager, SkyboxManager *skyboxManager,
                         ShadowManager *shadowManager, HDRColorManager *hdrColorManager);
@@ -57,8 +59,6 @@ namespace synmer::render
         void constructFrameGraph(FrameGraph &frameGraph,
                                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
-        MeshMaterial &getMaterial(const std::shared_ptr<Material> &material);
-        void createGraphicsPipeline(MeshMaterial &state);
         void initEnvironmentDescriptorSets();
     };
 }

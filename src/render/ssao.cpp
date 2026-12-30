@@ -77,35 +77,14 @@ namespace synmer::render
     {
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
         {
-            ssaoDescriptorSets[i] = ssaoShader->CreateDescriptorSet(1);
-            ssaoBlurDescriptorSets[i] = ssaoBlurShader->CreateDescriptorSet(1);
+            ssaoDescriptorSets[i] = renderPipeline->CreateDescriptorSet(1);
+            ssaoBlurDescriptorSets[i] = blurPipeline->CreateDescriptorSet(1);
         }
     }
 
-    void SSAOPass::createGraphicsPipeline()
+    void SSAOPass::SetPipelineDefaults(PipelineConfig &config, const RenderContext &)
     {
-        VkPipelineRenderingCreateInfo pipelineRenderingCreateInfo{};
-        pipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-        pipelineRenderingCreateInfo.pNext = nullptr;
-        pipelineRenderingCreateInfo.colorAttachmentCount = 1;
-        static constexpr VkFormat ssaoFormat = SSAO_FORMAT;
-        pipelineRenderingCreateInfo.pColorAttachmentFormats = &ssaoFormat;
-        pipelineRenderingCreateInfo.depthAttachmentFormat = VK_FORMAT_UNDEFINED;
-
-        VkPipelineDepthStencilStateCreateInfo depthStencil{};
-        depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-        depthStencil.depthTestEnable = VK_FALSE;
-        depthStencil.depthWriteEnable = VK_FALSE;
-        depthStencil.depthBoundsTestEnable = VK_FALSE;
-        depthStencil.stencilTestEnable = VK_FALSE;
-
-        VkGraphicsPipelineCreateInfo pipelineInfo{};
-        pipelineInfo.pNext = &pipelineRenderingCreateInfo;
-        pipelineInfo.pDepthStencilState = &depthStencil;
-
-        std::vector<uint32_t> vertexAttributeSizes;
-        renderPipeline = std::make_unique<Pipeline>(ssaoShader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
-        blurPipeline = std::make_unique<Pipeline>(ssaoBlurShader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        config.colorFormats = {SSAO_FORMAT};
     }
 
     void SSAOPass::Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex)

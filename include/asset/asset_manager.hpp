@@ -77,6 +77,7 @@ namespace synmer::common
         static Result<std::unique_ptr<synmer::render::Mesh>> LoadMeshUnique(const AssetHandle hdl);
         static Result<std::unique_ptr<synmer::render::ShaderModuleSet>> LoadVertFragShaderUnique(const AssetHandle hdl);
         static Result<std::unique_ptr<synmer::render::ShaderModuleSet>> LoadComputeShaderUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<synmer::render::Pipeline>> LoadPipelineUnique(const AssetHandle hdl);
         static Result<std::unique_ptr<synmer::render::Material>> LoadMaterialUnique(const AssetHandle hdl);
         static Result<std::unique_ptr<synmer::anim::Skeleton>> LoadSkeletonUnique(const AssetHandle hdl);
         static Result<std::unique_ptr<synmer::anim::Animation>> LoadAnimationUnique(const AssetHandle hdl);
@@ -143,40 +144,75 @@ namespace synmer::common
         LoadJob takeLoadJob();
         void runWorker();
         void stopWorkers();
-        static Result<std::vector<MaterialAsset *>> expandLoadBatch(LoadBatch &batch);
-        static void asyncLoadMaterial(MaterialAsset &asset);
+        struct PendingLoads
+        {
+            std::vector<PipelineAsset *> pipelines;
+            std::vector<MaterialAsset *> materials;
+        };
+        static Result<PendingLoads> expandLoadBatch(LoadBatch &batch);
+        static Result<void> asyncLoadPipeline(PipelineAsset &asset);
         static Result<void> cancelBatchEntry(AssetType type, AssetHandle handle, bool wait);
 
         template <typename A, typename Load>
         static Result<decltype(A::val)> loadFromCacheOrUpdate(A &asset, Load &&load);
 
-        template <typename A, typename Load>
-        static Result<void> asyncLoad(A &asset, Load load)
+        template <typename A>
+        static bool beginLoad(A &asset)
         {
             if (asset.val)
-                return {};
+                return false;
             if (asset.loadState == AssetLoadState::Loading)
             {
                 ++asset.loadReferences;
-                return {};
+                return false;
             }
-            if (asset.loadState == AssetLoadState::Cancelled)
-            {
-                asset.loadState = AssetLoadState::Loading;
-                asset.loadReferences = 1;
-                return {};
-            }
-            using Task = typename decltype(asset.loadTask)::element_type;
-            auto task = std::make_shared<Task>();
-            asset.loadTask = task;
+            const bool reuse = asset.loadState == AssetLoadState::Cancelled;
             asset.loadState = AssetLoadState::Loading;
             asset.loadReferences = 1;
-            instance->enqueueLoad(A::type, {task, [task = task.get(), load = std::move(load)](AssetUploadContext &upload) mutable
-                                            { task->result = load(upload); }});
+            if (reuse)
+                return false;
+            asset.loadTask = std::make_shared<typename decltype(asset.loadTask)::element_type>();
+            return true;
+        }
+
+        template <typename A, typename Load>
+        static Result<void> asyncLoad(A &asset, Load load, AssetType queue = A::type)
+        {
+            if (beginLoad(asset))
+                instance->enqueueLoad(queue, {asset.loadTask, [task = asset.loadTask.get(), load = std::move(load)](AssetUploadContext &upload) mutable
+                                              { task->result = load(upload); }});
             return {};
         }
 
+        static Result<std::shared_ptr<synmer::render::Pipeline>> waitAsyncLoad(PipelineAsset &asset);
         static Result<std::shared_ptr<synmer::render::Material>> waitAsyncLoad(MaterialAsset &asset);
+
+        template <typename A>
+        static Result<void> cancelDependentLoad(Result<A *> found, bool wait)
+        {
+            if (!found)
+                return std::unexpected(found.error());
+            auto *asset = *found;
+            if (!asset)
+                return std::unexpected("asset not found");
+            if (asset->loadState != AssetLoadState::Loading)
+            {
+                if (wait && asset->loadState == AssetLoadState::Cancelled)
+                    (void)waitAsyncLoad(*asset);
+                return {};
+            }
+            LoadBatch batch{{A::type, {asset->id}}};
+            if (auto result = expandLoadBatch(batch); !result)
+                return std::unexpected(result.error());
+            return CancelAsyncBatchLoad(batch, wait);
+        }
+
+        template <typename A>
+        static void finishCancelled(Result<A *> found)
+        {
+            if (found && *found && (*found)->loadState == AssetLoadState::Cancelled)
+                (void)waitAsyncLoad(**found);
+        }
 
         template <typename A>
         static Result<decltype(A::val)> waitAsyncLoad(A &asset)
@@ -196,7 +232,8 @@ namespace synmer::common
             asset.loadReferences = 0;
             if (loaded)
             {
-                asset.val = std::move(*loaded);
+                // Pipeline jobs may still be reading a completed shader task.
+                asset.val = *loaded;
                 asset.loadTask.reset();
                 asset.loadState = AssetLoadState::Loaded;
                 return asset.val;
@@ -259,6 +296,7 @@ namespace synmer::common
             return checkPath(asset->id, asset->path);
         }
 
+        Result<void> checkAsset(const PipelineAsset *pipeline) const;
         Result<void> checkAsset(const MaterialAsset *material) const;
         Result<void> checkAsset(const VFShaderAsset *shader) const;
         Result<void> checkAsset(const NavAgentConfigAsset *agentConfig) const;

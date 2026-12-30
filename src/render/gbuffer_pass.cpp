@@ -4,7 +4,6 @@
 #include <component/skeleton_animator.hpp>
 #include <entt/entity/registry.hpp>
 #include <algorithm>
-#include <array>
 
 namespace synmer::render
 {
@@ -49,55 +48,14 @@ namespace synmer::render
             currentResourceNodeID[gbuffer->GetResourceID(i)] = gbuffer->GetResourceNodeID(i);
     }
 
-    static const std::vector<uint32_t> noskinVertexAttributeSizes = {sizeof(synmer::render::Vertex::pos), sizeof(synmer::render::Vertex::normal),
-                                                                     sizeof(synmer::render::Vertex::tangent), sizeof(synmer::render::Vertex::texCoord)};
-    static const std::vector<uint32_t> skinVertexAttributeSizes = {
-        sizeof(synmer::render::SkinVertex::pos),
-        sizeof(synmer::render::SkinVertex::normal),
-        sizeof(synmer::render::SkinVertex::tangent),
-        sizeof(synmer::render::SkinVertex::texCoord),
-        sizeof(synmer::render::SkinVertex::weights),
-        sizeof(synmer::render::SkinVertex::jointIDs),
-    };
-
-    GBufferPass::MaterialState &GBufferPass::getMaterial(const std::shared_ptr<Material> &material, bool isSkin)
+    void GBufferPass::SetPipelineDefaults(PipelineConfig &config, const RenderContext &context)
     {
-        auto &cache = isSkin ? skinMaterials : materials;
-        auto [it, inserted] = cache.try_emplace(material.get(), material);
-        auto &state = it->second;
-        if (!inserted)
-            return state;
-
-        VkPipelineRenderingCreateInfo pipelineRenderingCreateInfo{};
-        pipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-        pipelineRenderingCreateInfo.pNext = nullptr;
-        std::array<VkFormat, GBUFFER_CNT + 1> colorFormats;
-        std::copy_n(gbufferFormats, GBUFFER_CNT, colorFormats.begin());
-        colorFormats[GBUFFER_CNT] = HDRColorManager::HDR_COLOR_FORMAT;
-        pipelineRenderingCreateInfo.colorAttachmentCount = static_cast<uint32_t>(colorFormats.size());
-        pipelineRenderingCreateInfo.pColorAttachmentFormats = colorFormats.data();
-        pipelineRenderingCreateInfo.depthAttachmentFormat = context->depthFormat;
-
-        VkPipelineDepthStencilStateCreateInfo depthStencil{};
-        depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-        depthStencil.depthTestEnable = VK_TRUE;
-        depthStencil.depthWriteEnable = VK_TRUE;
-        depthStencil.depthCompareOp = VK_COMPARE_OP_LESS;
-        depthStencil.depthBoundsTestEnable = VK_FALSE;
-        depthStencil.minDepthBounds = 0.0f; // Optional
-        depthStencil.maxDepthBounds = 1.0f; // Optional
-        depthStencil.stencilTestEnable = VK_FALSE;
-        depthStencil.front = {}; // Optional
-        depthStencil.back = {};  // Optional
-
-        VkGraphicsPipelineCreateInfo pipelineInfo{};
-        pipelineInfo.pNext = &pipelineRenderingCreateInfo;
-        pipelineInfo.pDepthStencilState = &depthStencil;
-
-        state.pipeline = std::make_unique<Pipeline>(
-            material->shader, isSkin ? skinVertexAttributeSizes : noskinVertexAttributeSizes,
-            VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
-        return state;
+        config.SetMeshInput();
+        config.colorFormats.assign(gbufferFormats, gbufferFormats + GBUFFER_CNT);
+        config.colorFormats.push_back(HDRColorManager::HDR_COLOR_FORMAT);
+        config.depthFormat = context.depthFormat;
+        config.depthTest = true;
+        config.depthWrite = true;
     }
 
     namespace
@@ -138,7 +96,7 @@ namespace synmer::render
         uint32_t modelCount = 1; // Slot zero marks invalid history.
         const auto collect = [&]<typename Component>(entt::entity entity, Component &object, MeshDraw draw)
         {
-            auto &state = getMaterial(object.material, draw.skeleton != VK_NULL_HANDLE);
+            auto &state = materials.try_emplace(object.material.get(), object.material).first->second;
             uint32_t previous = 0;
             if (taaEnabled && state.motion)
             {
@@ -153,7 +111,7 @@ namespace synmer::render
 
         for (auto [entity, object] : registry.view<synmer::component::RenderableObject>().each())
         {
-            if (object.material->renderMode != MaterialRenderMode::BLEND_MODE && object.IsVisible(frustum))
+            if (object.material->pipeline->pass == GBUFFER_PASS && object.IsVisible(frustum))
                 collect(entity, object, {object.mesh.get(), &object.modelMatrix, object.selectedLod, VK_NULL_HANDLE, object.textureIndices});
         }
 

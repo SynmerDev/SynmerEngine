@@ -267,6 +267,9 @@ namespace synmer::component
     private:
         synmer::common::Result<void> validateResolvedAssets()
         {
+            const auto &pipeline = material.Get()->pipeline;
+            if (pipeline->pass != synmer::render::GBUFFER_PASS || !pipeline->skinned)
+                return std::unexpected("material: SkeletonAnimator requires a skinned GBuffer pipeline");
             const int jointCount = skeleton.Get()->skeleton.num_joints();
             if (jointCount == 0)
                 return std::unexpected("skeleton: no joints");

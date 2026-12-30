@@ -13,6 +13,8 @@ namespace synmer::render
     class SkyboxRenderer : public RenderPassBase
     {
     public:
+        static void SetPipelineDefaults(PipelineConfig &config, const RenderContext &context);
+
         SkyboxRenderer(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets, SkyboxManager *skyboxManager, HDRColorManager *hdrColorManager)
             : RenderPassBase(SKYBOX_RENDERER, ctx, globalDescriptorSets), skyboxManager(skyboxManager), hdrColorManager(hdrColorManager) {}
 
@@ -24,7 +26,6 @@ namespace synmer::render
             RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
             initResources();
             createDescriptorSet();
-            createGraphicsPipeline();
             constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
         }
 
@@ -32,7 +33,6 @@ namespace synmer::render
 
     private:
         VkDescriptorSet skyBoxDescriptorSets[MAX_FRAMES_IN_FLIGHT];
-        std::unique_ptr<Pipeline> renderPipeline;
         std::unique_ptr<Mesh> skyboxMesh;
         std::shared_ptr<Material> skyboxMaterial;
         SkyboxManager *skyboxManager;
@@ -44,7 +44,6 @@ namespace synmer::render
                                  ResourceNodeIDMap &currentResourceNodeID);
         void initResources();
         void createDescriptorSet();
-        void createGraphicsPipeline();
     };
 }
 

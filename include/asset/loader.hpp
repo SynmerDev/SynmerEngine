@@ -10,6 +10,7 @@ namespace synmer::common
     Result<std::unique_ptr<synmer::render::Mesh>> loadMesh(const AssetHandle hdl, const std::filesystem::path &path, AssetUploadContext *upload = nullptr);
     Result<std::unique_ptr<synmer::render::ShaderModuleSet>> loadVertFragShader(const std::filesystem::path &vpth, const std::filesystem::path &fpth);
     Result<std::unique_ptr<synmer::render::ShaderModuleSet>> loadComputeShader(const std::filesystem::path &pth);
+    Result<std::unique_ptr<synmer::render::Material>> loadMaterial(const MaterialAsset &asset, bool waitAsync = false);
     Result<std::unique_ptr<synmer::anim::Skeleton>> loadSkeleton(const SkeletonAsset &asset, const std::filesystem::path &fullPath);
     Result<std::unique_ptr<synmer::anim::Animation>> loadAnimation(const AnimationAsset &asset, const std::filesystem::path &fullPath);
     Result<std::unique_ptr<Font>> loadFont(const FontAsset &asset, const std::filesystem::path &fullPath, AssetUploadContext *upload = nullptr);

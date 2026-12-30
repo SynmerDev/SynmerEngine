@@ -18,11 +18,19 @@
     "fragPath": "./tests/shader/material_constant_frag.spv"
   },
   {
+    "type": 13,
+    "id": 1024,
+    "name": "MaterialConstantPipeline",
+    "path": "",
+    "pass": "gbuffer",
+    "shader": 1024
+  },
+  {
     "type": 4,
     "id": 1024,
     "name": "RedMetalMaterial",
     "path": "",
-    "shader": 1024,
+    "pipeline": 1024,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
@@ -37,7 +45,7 @@
     "id": 1025,
     "name": "BlueRoughMaterial",
     "path": "",
-    "shader": 1024,
+    "pipeline": 1024,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
@@ -52,7 +60,7 @@
     "id": 1026,
     "name": "GoldMaterial",
     "path": "",
-    "shader": 1024,
+    "pipeline": 1024,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
@@ -67,7 +75,7 @@
     "id": 1027,
     "name": "GreenMatteMaterial",
     "path": "",
-    "shader": 1024,
+    "pipeline": 1024,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
@@ -85,13 +93,20 @@
     "fragPath": "./tests/shader/transparent_pbr_constant_frag.spv"
   },
   {
+    "type": 13,
+    "id": 1025,
+    "name": "TransparentPBRConstantPipeline",
+    "path": "",
+    "pass": "transparent",
+    "shader": 1025,
+    "blendMode": "alpha"
+  },
+  {
     "type": 4,
     "id": 1028,
     "name": "CyanTransparentPBRMaterial",
     "path": "",
-    "shader": 1025,
-    "renderMode": "blend",
-    "blendMode": "alpha",
+    "pipeline": 1025,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
@@ -105,9 +120,7 @@
     "id": 1029,
     "name": "WarningIconDecalMaterial",
     "path": "",
-    "shader": 15,
-    "renderMode": "opaque",
-    "blendMode": "alpha",
+    "pipeline": 15,
     "textures": [1024, 1],
     "bindingInfos": [
       { "binding": 0, "offset": 0, "cnt": 1 },
@@ -123,7 +136,7 @@
     "id": 1030,
     "name": "OrangeEmissiveMaterial",
     "path": "",
-    "shader": 1024,
+    "pipeline": 1024,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [

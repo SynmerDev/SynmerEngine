@@ -10,6 +10,8 @@ namespace synmer::render
     class DecalPass : public RenderPassBase
     {
     public:
+        static void SetPipelineDefaults(PipelineConfig &config, const RenderContext &context);
+
         DecalPass(RenderContext *ctx, VkDescriptorSet *sets)
             : RenderPassBase(DECAL_PASS, ctx, sets) {}
         ~DecalPass() override;
@@ -23,25 +25,17 @@ namespace synmer::render
                     uint32_t currentFrame, uint32_t imageIndex) override;
 
     private:
-        struct MaterialState
-        {
-            ~MaterialState();
-            std::shared_ptr<Material> material;
-            std::unique_ptr<Pipeline> pipeline;
-            VkDescriptorSet textures = VK_NULL_HANDLE;
-        };
         GBuffer *gbuffer = nullptr;
         VkDescriptorSet depthDescriptorSets[MAX_FRAMES_IN_FLIGHT]{};
         struct DrawItem
         {
-            MaterialState *state;
+            MeshMaterial *state;
             const glm::mat4 *worldToDecal;
             VkRect2D scissor;
             uint64_t order;
         };
-        std::unordered_map<Material *, MaterialState> materials;
+        std::unordered_map<Material *, MeshMaterial> materials;
         DrawBatch<DrawItem> batch;
-        MaterialState &getMaterial(const std::shared_ptr<Material> &material);
         void updateDepthDescriptor(uint32_t frame);
         void onTransientResourcesReady(FrameGraph &, uint32_t frame);
         VkRect2D projectionScissor(const glm::mat4 &modelViewProjection) const;

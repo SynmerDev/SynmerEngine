@@ -5,21 +5,6 @@
 
 namespace synmer::render
 {
-    static const std::vector<uint32_t> shadowVertexAttributeSizes = {
-        sizeof(synmer::render::Vertex::pos),
-        sizeof(synmer::render::Vertex::normal),
-        sizeof(synmer::render::Vertex::tangent),
-        sizeof(synmer::render::Vertex::texCoord)};
-
-    static const std::vector<uint32_t> shadowSkinVertexAttributeSizes = {
-        sizeof(synmer::render::SkinVertex::pos),
-        sizeof(synmer::render::SkinVertex::normal),
-        sizeof(synmer::render::SkinVertex::tangent),
-        sizeof(synmer::render::SkinVertex::texCoord),
-        sizeof(synmer::render::SkinVertex::weights),
-        sizeof(synmer::render::SkinVertex::jointIDs),
-    };
-
     void ShadowPass::Init(int subpassID,
                           FrameGraph &frameGraph,
                           std::map<std::string, synmer::ds::id32_t> &blackboard,
@@ -27,8 +12,12 @@ namespace synmer::render
     {
         RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
 
-        createGraphicsPipeline(rigid, false);
-        createGraphicsPipeline(skinned, true);
+        auto rigidResult = synmer::common::AssetManager::LoadPipelineUnique(synmer::common::BUILTIN_PIPELINE_SHADOW_ID);
+        SYNMER_FATAL_IF(!rigidResult, "{}", rigidResult.error())
+        rigid.pipeline = std::move(*rigidResult);
+        auto skinnedResult = synmer::common::AssetManager::LoadPipelineUnique(synmer::common::BUILTIN_PIPELINE_SHADOW_SKIN_ID);
+        SYNMER_FATAL_IF(!skinnedResult, "{}", skinnedResult.error())
+        skinned.pipeline = std::move(*skinnedResult);
         constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
     }
 
@@ -73,51 +62,14 @@ namespace synmer::render
         currentResourceNodeID[pointShadowMapResourceID] = pointShadowMapResourceNodeID;
     }
 
-    void ShadowPass::createGraphicsPipeline(PipelineState &state, bool isSkin)
+    void ShadowPass::SetPipelineDefaults(PipelineConfig &config, const RenderContext &context)
     {
-        VkPipelineRenderingCreateInfo pipelineRenderingCreateInfo{};
-        pipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-        pipelineRenderingCreateInfo.pNext = nullptr;
-        pipelineRenderingCreateInfo.colorAttachmentCount = 0;
-        pipelineRenderingCreateInfo.pColorAttachmentFormats = nullptr;
-        pipelineRenderingCreateInfo.depthAttachmentFormat = context->depthFormat;
-
-        VkPipelineDepthStencilStateCreateInfo depthStencil{};
-        depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-        depthStencil.depthTestEnable = VK_TRUE;
-        depthStencil.depthWriteEnable = VK_TRUE;
-        depthStencil.depthCompareOp = VK_COMPARE_OP_LESS;
-        depthStencil.depthBoundsTestEnable = VK_FALSE;
-        depthStencil.stencilTestEnable = VK_FALSE;
-
-        VkPipelineRasterizationStateCreateInfo rasterizer{};
-        rasterizer.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-        rasterizer.cullMode = VK_CULL_MODE_BACK_BIT;
-        rasterizer.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-        rasterizer.depthBiasEnable = VK_TRUE;
-        rasterizer.depthBiasConstantFactor = 0.0f;
-        rasterizer.depthBiasClamp = 0.0f;
-        rasterizer.depthBiasSlopeFactor = 0.05f;
-
-        const VkDynamicState dynamicStates[] = {
-            VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_FRONT_FACE};
-        VkPipelineDynamicStateCreateInfo dynamicState{};
-        dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-        dynamicState.dynamicStateCount = 3;
-        dynamicState.pDynamicStates = dynamicStates;
-
-        VkGraphicsPipelineCreateInfo pipelineInfo{};
-        pipelineInfo.pNext = &pipelineRenderingCreateInfo;
-        pipelineInfo.pDepthStencilState = &depthStencil;
-        pipelineInfo.pRasterizationState = &rasterizer;
-        pipelineInfo.pDynamicState = &dynamicState;
-
-        auto shader = synmer::common::AssetManager::LoadVertFragShader(
-            isSkin ? synmer::common::BUILTIN_VFSHADER_SHADOW_SKIN_ID : synmer::common::BUILTIN_VFSHADER_SHADOW_ID);
-        SYNMER_FATAL_IF(!shader, "{}", shader.error())
-        state.pipeline = std::make_unique<Pipeline>(
-            std::move(*shader), isSkin ? shadowSkinVertexAttributeSizes : shadowVertexAttributeSizes,
-            VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        config.SetMeshInput();
+        config.depthFormat = context.depthFormat;
+        config.depthTest = true;
+        config.depthWrite = true;
+        config.depthBiasSlopeFactor = 0.05f;
+        config.dynamicFrontFace = true;
     }
 
     void ShadowPass::Prepare(entt::registry &registry, uint32_t currentFrame)
@@ -133,7 +85,7 @@ namespace synmer::render
 
         for (auto [entity, object] : registry.view<synmer::component::RenderableObject>().each())
         {
-            if (!object.castsShadow || object.material->renderMode == MaterialRenderMode::BLEND_MODE)
+            if (!object.castsShadow || object.material->pipeline->pass == TRANSPARENT_PASS)
                 continue;
             batch.Add({&rigid, {object.mesh.get(), &object.modelMatrix, object.selectedLod}, object.mesh->bounds.TransformBounds(object.modelMatrix)});
         }

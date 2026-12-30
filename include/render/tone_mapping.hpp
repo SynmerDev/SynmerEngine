@@ -13,6 +13,8 @@ namespace synmer::render
     class ToneMappingPass : public RenderPassBase
     {
     public:
+        static void SetPipelineDefaults(PipelineConfig &config, const RenderContext &context);
+
         ToneMappingPass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets, HDRColorManager *hdrColorManager, const nlohmann::json &configJSON)
             : RenderPassBase(TONE_MAPPING_PASS, ctx, globalDescriptorSets), hdrColorManager(hdrColorManager), constants(configJSON) {}
 
@@ -22,12 +24,11 @@ namespace synmer::render
                   ResourceNodeIDMap &currentResourceNodeID) override
         {
             RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
-            auto toneMappingShaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_TONE_MAPPING_ID);
-            SYNMER_FATAL_IF(!toneMappingShaderResult, "{}", toneMappingShaderResult.error())
-            toneMappingShader = std::move(*toneMappingShaderResult);
+            auto pipelineResult = synmer::common::AssetManager::LoadPipelineUnique(synmer::common::BUILTIN_PIPELINE_TONE_MAPPING_ID);
+            SYNMER_FATAL_IF(!pipelineResult, "{}", pipelineResult.error())
+            renderPipeline = std::move(*pipelineResult);
             constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
             allocateDescriptorSet();
-            createGraphicsPipeline();
         }
 
         void Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex) override;
@@ -36,7 +37,6 @@ namespace synmer::render
     private:
         VkDescriptorSet toneMappingDescriptorSets[MAX_FRAMES_IN_FLIGHT];
         std::unique_ptr<Pipeline> renderPipeline;
-        std::shared_ptr<ShaderModuleSet> toneMappingShader;
         HDRColorManager *hdrColorManager;
         synmer::ds::id32_t toneMappingTaskNodeID;
         uint32_t inputHDRColorImageIndex;
@@ -46,7 +46,6 @@ namespace synmer::render
                                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void allocateDescriptorSet();
-        void createGraphicsPipeline();
         void onTransientResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame);
     };
 }

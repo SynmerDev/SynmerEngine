@@ -22,9 +22,9 @@ namespace synmer::render
             dirtyFlags[i] = false;
         }
 
-        auto lightCullingShaderResult = synmer::common::AssetManager::LoadComputeShader(synmer::common::BUILTIN_COMPUTE_SHADER_LIGHTCULL_ID);
-        SYNMER_FATAL_IF(!lightCullingShaderResult, "{}", lightCullingShaderResult.error())
-        lightCullingTask = std::make_unique<Pipeline>(std::move(*lightCullingShaderResult));
+        auto pipelineResult = synmer::common::AssetManager::LoadPipelineUnique(synmer::common::BUILTIN_PIPELINE_LIGHTCULL_ID);
+        SYNMER_FATAL_IF(!pipelineResult, "{}", pipelineResult.error())
+        lightCullingTask = std::move(*pipelineResult);
 
         for (int i = 0; i < (int)LightType::LIGHT_TYPE_CNT; ++i)
             for (int j = 0; j < MAX_FRAMES_IN_FLIGHT; ++j)

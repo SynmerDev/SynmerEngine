@@ -364,7 +364,7 @@ synmer::common::Result<void> processMaterial(const tinygltf::Model &model, const
                         {"id", ++maxMaterialID},
                         {"name", gltfName + std::string("_Mat_") + std::to_string(maxMaterialID)},
                         {"path", ""},
-                        {"shader", 3},
+                        {"pipeline", 3},
                         {"textures", texArr},
                         {"bindingInfos", nlohmann::json::array({{{"binding", 0},
                                                                  {"offset", 0},

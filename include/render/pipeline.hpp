@@ -3,18 +3,58 @@
 
 #include <render/shader.hpp>
 #include <glm/vec3.hpp>
+#include <string_view>
 
 namespace synmer::render
 {
+    enum class BlendMode
+    {
+        DISABLED,
+        ALPHA,
+        PREMULTIPLIED_ALPHA,
+        ADDITIVE,
+        ALPHA_RGB,
+        ADDITIVE_RGB
+    };
+
+    PassType ParsePipelinePass(std::string_view name);
+    const char *GetPipelinePassName(PassType pass);
+
+    struct PipelineConfig
+    {
+        bool isCompute = false;
+        PassType pass = CUSTOM_RENDERER;
+        bool skinned = false;
+        uint32_t vertexStride = 0;
+        std::vector<uint32_t> attributeOffsets;
+        VkVertexInputRate vertexInputRate = VK_VERTEX_INPUT_RATE_VERTEX;
+        VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+        VkCullModeFlags cullMode = VK_CULL_MODE_BACK_BIT;
+        bool dynamicFrontFace = false;
+        float depthBiasSlopeFactor = 0.0f;
+        std::vector<VkFormat> colorFormats;
+        VkFormat depthFormat = VK_FORMAT_UNDEFINED;
+        bool depthTest = false;
+        bool depthWrite = false;
+        VkCompareOp depthCompareOp = VK_COMPARE_OP_LESS;
+        BlendMode blendMode = BlendMode::DISABLED;
+
+        static PipelineConfig ForPass(PassType pass, bool skinned);
+        void SetMeshInput();
+    };
+
     class Pipeline
     {
     public:
-        Pipeline(std::shared_ptr<ShaderModuleSet> shaderSet,
-                 const std::vector<uint32_t> &vertexAttributeSizes,
-                 VkVertexInputRate vertexInputRate,
-                 VkGraphicsPipelineCreateInfo pipelineInfo);
+        const bool isCompute;
+        const PassType pass;
+        const bool skinned;
+        const BlendMode blendMode;
 
-        explicit Pipeline(std::shared_ptr<ShaderModuleSet> shaderSet);
+        static synmer::common::Result<std::unique_ptr<Pipeline>> Create(
+            std::shared_ptr<ShaderModuleSet> shader, const PipelineConfig &config);
+
+        const ShaderModuleSet &GetShader() const { return *shader; }
 
         Pipeline(const Pipeline &) = delete;
         Pipeline &operator=(const Pipeline &) = delete;
@@ -41,7 +81,7 @@ namespace synmer::render
 
         void Bind(VkCommandBuffer commandBuffer) const
         {
-            vkCmdBindPipeline(commandBuffer, bindPoint, pipeline);
+            vkCmdBindPipeline(commandBuffer, isCompute ? VK_PIPELINE_BIND_POINT_COMPUTE : VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
         }
 
         void Dispatch(VkCommandBuffer commandBuffer, const std::vector<VkDescriptorSet> &descriptorSets, glm::ivec3 dim3) const
@@ -53,8 +93,11 @@ namespace synmer::render
                       const void *constants, glm::ivec3 dim3) const;
 
     private:
+        Pipeline(std::shared_ptr<ShaderModuleSet> shader, const PipelineConfig &config)
+            : isCompute(config.isCompute), pass(config.pass), skinned(config.skinned), blendMode(config.blendMode),
+              shader(std::move(shader)) {}
+
         std::shared_ptr<ShaderModuleSet> shader;
-        VkPipelineBindPoint bindPoint;
         VkPipeline pipeline = VK_NULL_HANDLE;
     };
 }

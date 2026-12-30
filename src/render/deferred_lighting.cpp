@@ -103,7 +103,7 @@ namespace synmer::render
     void DeferredLightingPass::allocateDescriptorSet()
     {
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
-            lightingDescriptorSets[i] = lightingShader->CreateDescriptorSet(1);
+            lightingDescriptorSets[i] = renderPipeline->CreateDescriptorSet(1);
     }
 
     void DeferredLightingPass::updateDescriptorSet(uint32_t currentFrame)
@@ -144,45 +144,10 @@ namespace synmer::render
         vkUpdateDescriptorSets(globalLogicalDevice, GBUFFER_SURFACE_CNT + extraTextureCnt, descriptorWrites, 0, nullptr);
     }
 
-    void DeferredLightingPass::createGraphicsPipeline()
+    void DeferredLightingPass::SetPipelineDefaults(PipelineConfig &config, const RenderContext &)
     {
-        VkPipelineRenderingCreateInfo pipelineRenderingCreateInfo{};
-        pipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-        pipelineRenderingCreateInfo.pNext = nullptr;
-        pipelineRenderingCreateInfo.colorAttachmentCount = 1;
-        static constexpr VkFormat hdrFormat = HDRColorManager::HDR_COLOR_FORMAT;
-        pipelineRenderingCreateInfo.pColorAttachmentFormats = &hdrFormat;
-        pipelineRenderingCreateInfo.depthAttachmentFormat = context->depthFormat;
-
-        VkPipelineDepthStencilStateCreateInfo depthStencil{};
-        depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-        depthStencil.depthTestEnable = VK_FALSE;
-        depthStencil.depthWriteEnable = VK_FALSE;
-        depthStencil.depthBoundsTestEnable = VK_FALSE;
-        depthStencil.stencilTestEnable = VK_FALSE;
-
-        VkPipelineColorBlendAttachmentState blendAttachment{};
-        blendAttachment.blendEnable = VK_TRUE;
-        blendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
-        blendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
-        blendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
-        blendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
-        blendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-        blendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
-        blendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT;
-
-        VkPipelineColorBlendStateCreateInfo colorBlending{};
-        colorBlending.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-        colorBlending.attachmentCount = 1;
-        colorBlending.pAttachments = &blendAttachment;
-
-        VkGraphicsPipelineCreateInfo pipelineInfo{};
-        pipelineInfo.pColorBlendState = &colorBlending;
-        pipelineInfo.pNext = &pipelineRenderingCreateInfo;
-        pipelineInfo.pDepthStencilState = &depthStencil;
-
-        std::vector<uint32_t> vertexAttributeSizes;
-        renderPipeline = std::make_unique<Pipeline>(lightingShader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        config.colorFormats = {HDRColorManager::HDR_COLOR_FORMAT};
+        config.blendMode = BlendMode::ADDITIVE_RGB;
     }
 
     void DeferredLightingPass::Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex)
@@ -203,7 +168,6 @@ namespace synmer::render
         renderingInfo.layerCount = 1;
         renderingInfo.colorAttachmentCount = 1;
         renderingInfo.pColorAttachments = &colorAttachmentInfo;
-        renderingInfo.pDepthAttachment = nullptr; //&depthAttachmentInfo;
 
         vkCmdBeginRendering(commandBuffer, &renderingInfo);
         renderPipeline->Bind(commandBuffer);

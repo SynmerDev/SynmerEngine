@@ -35,32 +35,12 @@ namespace synmer::render
     void BloomPass::allocateDescriptorSet()
     {
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
-            bloomDescriptorSets[i] = bloomShader->CreateDescriptorSet(0);
+            bloomDescriptorSets[i] = renderPipeline->CreateDescriptorSet(0);
     }
 
-    void BloomPass::createGraphicsPipeline()
+    void BloomPass::SetPipelineDefaults(PipelineConfig &config, const RenderContext &)
     {
-        VkPipelineRenderingCreateInfo pipelineRenderingCreateInfo{};
-        pipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-        pipelineRenderingCreateInfo.pNext = nullptr;
-        pipelineRenderingCreateInfo.colorAttachmentCount = 1;
-        static constexpr VkFormat hdrFormat = HDRColorManager::HDR_COLOR_FORMAT;
-        pipelineRenderingCreateInfo.pColorAttachmentFormats = &hdrFormat;
-        pipelineRenderingCreateInfo.depthAttachmentFormat = VK_FORMAT_UNDEFINED;
-
-        VkPipelineDepthStencilStateCreateInfo depthStencil{};
-        depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-        depthStencil.depthTestEnable = VK_FALSE;
-        depthStencil.depthWriteEnable = VK_FALSE;
-        depthStencil.depthBoundsTestEnable = VK_FALSE;
-        depthStencil.stencilTestEnable = VK_FALSE;
-
-        VkGraphicsPipelineCreateInfo pipelineInfo{};
-        pipelineInfo.pNext = &pipelineRenderingCreateInfo;
-        pipelineInfo.pDepthStencilState = &depthStencil;
-
-        std::vector<uint32_t> vertexAttributeSizes;
-        renderPipeline = std::make_unique<Pipeline>(bloomShader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        config.colorFormats = {HDRColorManager::HDR_COLOR_FORMAT};
     }
 
     void BloomPass::Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex)

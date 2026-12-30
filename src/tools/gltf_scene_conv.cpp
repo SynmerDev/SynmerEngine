@@ -41,6 +41,7 @@ namespace
     constexpr int ASSET_VF_SHADER = 2;
     constexpr int ASSET_MATERIAL = 4;
     constexpr int ASSET_SCENE = 7;
+    constexpr int ASSET_PIPELINE = 13;
 
     constexpr uint32_t SHADER_BASE_COLOR_TEXTURE = 1u << 0;
     constexpr uint32_t SHADER_METALLIC_ROUGHNESS_TEXTURE = 1u << 1;
@@ -85,7 +86,7 @@ namespace
         AssetIds ids;
         std::map<std::pair<int, synmer::tools::TexturePurpose>, uint64_t> textureAssets;
         std::map<int, uint64_t> materialAssets;
-        std::map<uint32_t, uint64_t> shaderAssets;
+        std::map<uint32_t, uint64_t> pipelineAssets;
         std::map<std::tuple<int, int, int>, PrimitiveAsset> primitiveAssets;
         fs::path commonVertexSourcePaths[2];
         fs::path commonVertexBinaryPaths[2];
@@ -103,7 +104,7 @@ namespace
                       std::vector<glm::vec4> &tangents);
         bool ExportMaterial(int materialIndex, uint64_t &out);
         bool ExportTexture(int textureIndex, synmer::tools::TexturePurpose purpose, uint64_t &out);
-        bool ExportShader(int materialIndex, uint64_t &out);
+        bool ExportPipeline(int materialIndex, uint64_t &out);
         bool ExportScenes();
         bool WriteScene(size_t sceneIndex);
         json MakeObject(uint32_t id, const std::string &name, uint32_t parent,
@@ -942,7 +943,7 @@ bool Converter::ExportTexture(int textureIndex, synmer::tools::TexturePurpose pu
     return true;
 }
 
-bool Converter::ExportShader(int materialIndex, uint64_t &out)
+bool Converter::ExportPipeline(int materialIndex, uint64_t &out)
 {
     const tinygltf::Material defaultMaterial;
     const tinygltf::Material &material =
@@ -950,8 +951,8 @@ bool Converter::ExportShader(int materialIndex, uint64_t &out)
     const bool transparent = material.alphaMode == "BLEND";
     const uint32_t featureMask = ShaderFeatureMask(material) |
                                  (transparent ? SHADER_TRANSPARENT : 0u);
-    auto existing = shaderAssets.find(featureMask);
-    if (existing != shaderAssets.end())
+    auto existing = pipelineAssets.find(featureMask);
+    if (existing != pipelineAssets.end())
     {
         out = existing->second;
         return true;
@@ -986,7 +987,13 @@ bool Converter::ExportShader(int materialIndex, uint64_t &out)
                       {"fragPath", assetPath(fragSpvPath)},
                       {"sourcePath", assetPath(commonVertexSourcePath)},
                       {"fragSourcePath", assetPath(fragPath)}});
-    shaderAssets[featureMask] = out;
+    assets.push_back({{"type", ASSET_PIPELINE},
+                      {"id", out},
+                      {"name", shaderName + "_pipeline"},
+                      {"path", ""},
+                      {"pass", transparent ? "transparent" : "gbuffer"},
+                      {"shader", out}});
+    pipelineAssets[featureMask] = out;
     SYNMER_LOG_INFO("Generated shader variant {} (mask 0x{:X})", shaderName, featureMask)
     return true;
 }
@@ -1005,8 +1012,8 @@ bool Converter::ExportMaterial(int materialIndex, uint64_t &out)
     const tinygltf::Material &material =
         materialIndex >= 0 ? model.materials[materialIndex] : defaultMaterial;
 
-    uint64_t shader = 0;
-    if (!ExportShader(materialIndex, shader))
+    uint64_t pipeline = 0;
+    if (!ExportPipeline(materialIndex, pipeline))
         return false;
 
     json textures = json::array();
@@ -1037,8 +1044,6 @@ bool Converter::ExportMaterial(int materialIndex, uint64_t &out)
     for (size_t i = 0; i < std::min<size_t>(3, material.emissiveFactor.size()); ++i)
         emissive[i] = material.emissiveFactor[i];
     const double alphaCutoff = material.alphaMode == "MASK" ? material.alphaCutoff : 0.0;
-    const std::string renderMode = material.alphaMode == "MASK" ? "cutoff" : material.alphaMode == "BLEND" ? "blend"
-                                                                                                           : "opaque";
 
     out = ids.material++;
     const std::string materialName =
@@ -1052,9 +1057,7 @@ bool Converter::ExportMaterial(int materialIndex, uint64_t &out)
                       {"id", out},
                       {"name", materialName},
                       {"path", ""},
-                      {"shader", shader},
-                      {"renderMode", renderMode},
-                      {"blendMode", "alpha"},
+                      {"pipeline", pipeline},
                       {"textures", textures},
                       {"bindingInfos", bindings},
                       {"pushConstantInfos",
@@ -1315,7 +1318,7 @@ bool Converter::Run()
         return false;
     SYNMER_LOG_INFO("Conversion complete: {} mesh primitives, {} materials, {} textures, {} shader variants, {} scenes",
                     primitiveAssets.size(), materialAssets.size(), textureAssets.size(),
-                    shaderAssets.size(), model.scenes.size())
+                    pipelineAssets.size(), model.scenes.size())
     SYNMER_LOG_INFO("Asset description: {}", assetPath.string())
     return true;
 }

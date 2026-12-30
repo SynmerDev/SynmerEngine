@@ -18,12 +18,11 @@ namespace synmer::render
                               ResourceNodeIDMap &currentResourceNodeID)
     {
         RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
-        auto shaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_ATMOSPHERE_ID);
-        SYNMER_FATAL_IF(!shaderResult, "{}", shaderResult.error())
-        shader = std::move(*shaderResult);
+        auto pipelineResult = synmer::common::AssetManager::LoadPipelineUnique(synmer::common::BUILTIN_PIPELINE_ATMOSPHERE_ID);
+        SYNMER_FATAL_IF(!pipelineResult, "{}", pipelineResult.error())
+        pipeline = std::move(*pipelineResult);
         constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
         createDescriptorSet();
-        createGraphicsPipeline();
     }
 
     void AtmospherePass::constructFrameGraph(FrameGraph &frameGraph,
@@ -73,7 +72,7 @@ namespace synmer::render
 
         for (uint32_t currentFrame = 0; currentFrame < MAX_FRAMES_IN_FLIGHT; ++currentFrame)
         {
-            descriptorSets[currentFrame] = shader->CreateDescriptorSet(1);
+            descriptorSets[currentFrame] = pipeline->CreateDescriptorSet(1);
             VkWriteDescriptorSet writes[3];
             ConstructDescriptorSetWrite(writes[0], descriptorSets[currentFrame], 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &atmosphereBuffer);
             ConstructDescriptorSetWrite(writes[1], descriptorSets[currentFrame], 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &imageInfos[0]);
@@ -82,26 +81,9 @@ namespace synmer::render
         }
     }
 
-    void AtmospherePass::createGraphicsPipeline()
+    void AtmospherePass::SetPipelineDefaults(PipelineConfig &config, const RenderContext &)
     {
-        VkPipelineRenderingCreateInfo renderingCreateInfo{};
-        renderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-        renderingCreateInfo.colorAttachmentCount = 1;
-        static constexpr VkFormat hdrFormat = HDRColorManager::HDR_COLOR_FORMAT;
-        renderingCreateInfo.pColorAttachmentFormats = &hdrFormat;
-        renderingCreateInfo.depthAttachmentFormat = VK_FORMAT_UNDEFINED;
-
-        VkPipelineDepthStencilStateCreateInfo depthStencil{};
-        depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-        depthStencil.depthTestEnable = VK_FALSE;
-        depthStencil.depthWriteEnable = VK_FALSE;
-        depthStencil.stencilTestEnable = VK_FALSE;
-
-        VkGraphicsPipelineCreateInfo pipelineInfo{};
-        pipelineInfo.pNext = &renderingCreateInfo;
-        pipelineInfo.pDepthStencilState = &depthStencil;
-        pipeline = std::make_unique<Pipeline>(
-            shader, std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        config.colorFormats = {HDRColorManager::HDR_COLOR_FORMAT};
     }
 
     void AtmospherePass::Render(TaskNode &, FrameGraph &, VkCommandBuffer commandBuffer,

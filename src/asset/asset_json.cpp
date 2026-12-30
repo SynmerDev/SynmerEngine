@@ -99,21 +99,47 @@ namespace synmer::common
                 return std::unexpected("navmesh assets require .navmesh");
             return synmer::navmesh::NavMeshBuildSettings::ValidateJSON(json["settings"]);
         }
+        case ASSET_PIPELINE:
+        {
+            using namespace synmer::render;
+            auto valid = Object(json).Require({"shader"}).Unsigneds({"shader"}).Booleans({"isCompute"}).Result();
+            if (!valid)
+                return valid;
+            if (json.value("isCompute", false))
+            {
+                if (json.contains("pass"))
+                    return std::unexpected("compute pipeline cannot specify a render pass");
+                return {};
+            }
+            valid = Object(json).Require({"pass"}).Strings({"pass", "blendMode", "cullMode"})
+                        .Booleans({"skinned", "depthTest", "depthWrite"}).Result();
+            if (!valid)
+                return valid;
+            if (ParsePipelinePass(json["pass"].get_ref<const std::string &>()) == CUSTOM_RENDERER)
+                return std::unexpected("unknown pipeline pass: " + json["pass"].get<std::string>());
+            if (json.contains("blendMode"))
+            {
+                const auto &mode = json["blendMode"];
+                if (mode != "alpha" && mode != "premultipliedAlpha" && mode != "additive")
+                    return std::unexpected("blendMode must be alpha, premultipliedAlpha or additive");
+            }
+            if (json.contains("cullMode"))
+            {
+                const auto &mode = json["cullMode"];
+                if (mode != "none" && mode != "front" && mode != "back")
+                    return std::unexpected("cullMode must be none, front or back");
+            }
+            return {};
+        }
         case ASSET_MATERIAL:
             break;
         default:
             return {};
         }
 
-        auto material = Object(json).Require({"shader", "textures", "bindingInfos"}).Unsigneds({"shader"}).Strings({"renderMode", "blendMode"}).Result();
+        auto material = Object(json).Require({"pipeline", "textures", "bindingInfos"}).Unsigneds({"pipeline"}).Result();
         if (!material)
             return material;
-        const auto renderMode = json.value("renderMode", "opaque");
-        if (renderMode != "opaque" && renderMode != "cutoff" && renderMode != "blend")
-            return std::unexpected("renderMode must be opaque, cutoff or blend");
-        const auto blendMode = json.value("blendMode", "alpha");
-        if (blendMode != "alpha" && blendMode != "premultipliedAlpha" && blendMode != "additive")
-            return std::unexpected("blendMode must be alpha, premultipliedAlpha or additive");
 
         const auto &textures = json["textures"];
         if (!textures.is_array())

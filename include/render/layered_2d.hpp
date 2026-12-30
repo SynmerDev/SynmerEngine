@@ -95,13 +95,14 @@ namespace synmer::render
         }
 
         std::shared_ptr<Material> material;
-        std::unique_ptr<Pipeline> pipeline;
         VkDescriptorSet commonDescriptorSet = VK_NULL_HANDLE;
     };
 
     class Layered2DRenderer : public RenderPassBase
     {
     public:
+        static void SetPipelineDefaults(PipelineConfig &config, const RenderContext &context);
+
         Layered2DRenderer(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets,
                           QuadManager *quadManager)
             : RenderPassBase(LAYERED_2D_RENDERER, ctx, globalDescriptorSets),
@@ -144,7 +145,8 @@ namespace synmer::render
         {
             ~FontState()
             {
-                for (auto set : descriptorSets) VulkanResourceManager::FreeDescriptorSet(set);
+                for (auto set : descriptorSets)
+                    VulkanResourceManager::FreeDescriptorSet(set);
             }
             std::shared_ptr<synmer::common::Font> font;
             VkDescriptorSet descriptorSets[MAX_FRAMES_IN_FLIGHT]{};
@@ -174,7 +176,6 @@ namespace synmer::render
         std::vector<ImageTextureSlot> imageTextures;
         std::vector<uint32_t> freeImageTextureSlots;
         std::unordered_map<Texture2D *, uint32_t> imageTextureIndices;
-        std::shared_ptr<ShaderModuleSet> textShader;
         std::shared_ptr<Material> defaultMaterial;
         std::unordered_map<synmer::common::Font *, std::unique_ptr<FontState>> fontStates;
         QuadIDVertexBufferPool quadIDPool;
@@ -187,7 +188,6 @@ namespace synmer::render
                                  ResourceNodeIDMap &currentResourceNodeID);
         void createDescriptorSets();
         const Layered2DMaterialState &getOrCreateMaterialState(const std::shared_ptr<Material> &material);
-        void createGraphicsPipeline(Layered2DMaterialState &state);
         FontState &getOrCreateFontState(const std::shared_ptr<synmer::common::Font> &font);
         void syncDynamicAtlas(FontState &state, VkCommandBuffer commandBuffer, uint32_t currentFrame);
         void syncImageTextures(uint32_t currentFrame);

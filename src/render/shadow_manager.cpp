@@ -193,17 +193,15 @@ namespace synmer::render
 
     void ShadowManager::createDescriptorSets()
     {
-        auto shadowShaderResult = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_SHADOW_ID);
-        SYNMER_FATAL_IF(!shadowShaderResult, "{}", shadowShaderResult.error())
-        std::shared_ptr<ShaderModuleSet> shadowShader = std::move(*shadowShaderResult);
-        auto lightingShaderResult = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_DEFERRED_LIGHTING_ID);
-        SYNMER_FATAL_IF(!lightingShaderResult, "{}", lightingShaderResult.error())
-        std::shared_ptr<ShaderModuleSet> lightingShader = std::move(*lightingShaderResult);
+        auto shadowShader = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_SHADOW_ID);
+        SYNMER_FATAL_IF(!shadowShader, "{}", shadowShader.error())
+        auto lightingShader = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_DEFERRED_LIGHTING_ID);
+        SYNMER_FATAL_IF(!lightingShader, "{}", lightingShader.error())
 
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
         {
-            shadowPassDescriptorSets[i] = shadowShader->CreateDescriptorSet(0);
-            deferredLightingDescriptorSets[i] = lightingShader->CreateDescriptorSet(2);
+            shadowPassDescriptorSets[i] = (*shadowShader)->CreateDescriptorSet(0);
+            deferredLightingDescriptorSets[i] = (*lightingShader)->CreateDescriptorSet(2);
 
             VkDescriptorBufferInfo bufferInfos[3] = {
                 directionalShadowInfoBuffers[i]->GetDescriptorBufferInfo(),

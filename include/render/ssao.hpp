@@ -12,6 +12,8 @@ namespace synmer::render
     class SSAOPass : public RenderPassBase
     {
     public:
+        static void SetPipelineDefaults(PipelineConfig &config, const RenderContext &context);
+
         static constexpr VkFormat SSAO_FORMAT = VK_FORMAT_R8_UNORM;
 
         SSAOPass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets, const nlohmann::json &configJSON)
@@ -58,15 +60,14 @@ namespace synmer::render
         {
             RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
             gbuffer = GBuffer::GetInstance();
-            auto ssaoShaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_SSAO_ID);
-            SYNMER_FATAL_IF(!ssaoShaderResult, "{}", ssaoShaderResult.error())
-            ssaoShader = std::move(*ssaoShaderResult);
-            auto ssaoBlurShaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_SSAO_BLUR_ID);
-            SYNMER_FATAL_IF(!ssaoBlurShaderResult, "{}", ssaoBlurShaderResult.error())
-            ssaoBlurShader = std::move(*ssaoBlurShaderResult);
+            auto pipelineResult = synmer::common::AssetManager::LoadPipelineUnique(synmer::common::BUILTIN_PIPELINE_SSAO_ID);
+            SYNMER_FATAL_IF(!pipelineResult, "{}", pipelineResult.error())
+            renderPipeline = std::move(*pipelineResult);
+            auto blurResult = synmer::common::AssetManager::LoadPipelineUnique(synmer::common::BUILTIN_PIPELINE_SSAO_BLUR_ID);
+            SYNMER_FATAL_IF(!blurResult, "{}", blurResult.error())
+            blurPipeline = std::move(*blurResult);
             constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
             allocateDescriptorSet();
-            createGraphicsPipeline();
         }
 
         void Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex) override;
@@ -88,8 +89,6 @@ namespace synmer::render
         VkDescriptorSet ssaoBlurDescriptorSets[MAX_FRAMES_IN_FLIGHT];
         std::unique_ptr<Pipeline> renderPipeline;
         std::unique_ptr<Pipeline> blurPipeline;
-        std::shared_ptr<ShaderModuleSet> ssaoShader;
-        std::shared_ptr<ShaderModuleSet> ssaoBlurShader;
         GBuffer *gbuffer;
         VkImageCreateInfo imageCreateInfo;
         VkSampler sampler;
@@ -105,7 +104,6 @@ namespace synmer::render
                                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void allocateDescriptorSet();
-        void createGraphicsPipeline();
         void onSSAORawResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame);
         void onSSAOBlurResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame);
         void renderFullscreen(VkCommandBuffer commandBuffer, uint32_t currentFrame, VkImageView outputImageView,

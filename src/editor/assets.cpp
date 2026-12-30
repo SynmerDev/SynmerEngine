@@ -91,30 +91,27 @@ namespace synmer::editor
         return synmer::common::AssetTypeToName[static_cast<int>(type)].c_str();
     }
 
-    static const char *RenderModeName(synmer::render::MaterialRenderMode mode)
+    static void showPipelineSettings(const synmer::common::PipelineAsset &asset)
     {
-        switch (mode)
+        ImGui::Text("Shader: %llu", static_cast<unsigned long long>(asset.shader));
+        if (asset.isCompute)
         {
-        case synmer::render::MaterialRenderMode::CUTOFF_MODE:
-            return "Cutoff";
-        case synmer::render::MaterialRenderMode::BLEND_MODE:
-            return "Blend";
-        default:
-            return "Opaque";
+            ImGui::TextUnformatted("Compute pipeline");
+            return;
         }
-    }
-
-    static const char *BlendModeName(synmer::render::MaterialBlendMode mode)
-    {
-        switch (mode)
+        ImGui::Text("Pass: %s", synmer::render::GetPipelinePassName(asset.pass));
+        const auto config = asset.GetConfig();
+        if (asset.pass == synmer::render::GBUFFER_PASS || asset.pass == synmer::render::SHADOW_PASS)
+            ImGui::Text("Skinned: %s", config.skinned ? "Yes" : "No");
+        ImGui::Text("Cull Mode: %s", config.cullMode == VK_CULL_MODE_NONE ? "None" : config.cullMode == VK_CULL_MODE_FRONT_BIT ? "Front"
+                                                                                                                               : "Back");
+        if (config.depthFormat != VK_FORMAT_UNDEFINED)
         {
-        case synmer::render::MaterialBlendMode::PREMULTIPLIED_ALPHA:
-            return "Premultiplied Alpha";
-        case synmer::render::MaterialBlendMode::ADDITIVE:
-            return "Additive";
-        default:
-            return "Alpha";
+            ImGui::Text("Depth Test: %s", config.depthTest ? "Yes" : "No");
+            ImGui::Text("Depth Write: %s", config.depthWrite ? "Yes" : "No");
         }
+        constexpr const char *blendNames[] = {"Disabled", "Alpha", "Premultiplied alpha", "Additive", "Alpha (RGB)", "Additive (RGB)"};
+        ImGui::Text("Blend Mode: %s", blendNames[static_cast<size_t>(config.blendMode)]);
     }
 
     static std::string TextureDisplayName(synmer::common::AssetHandle handle)
@@ -235,6 +232,8 @@ namespace synmer::editor
                        { return synmer::common::AssetManager::IterateTextureAsset(op); });
         showAssetGroup("Materials", synmer::common::ASSET_MATERIAL, [](auto &&op)
                        { return synmer::common::AssetManager::IterateMaterialAsset(op); });
+        showAssetGroup("Pipelines", synmer::common::ASSET_PIPELINE, [](auto &&op)
+                       { return synmer::common::AssetManager::IteratePipelineAsset(op); });
         showAssetGroup("VF Shaders", synmer::common::ASSET_VF_SHADER, [](auto &&op)
                        { return synmer::common::AssetManager::IterateVFShaderAsset(op); });
         showAssetGroup("Compute Shaders", synmer::common::ASSET_COMPUTE_SHADER, [](auto &&op)
@@ -391,9 +390,13 @@ namespace synmer::editor
         ImGui::Text("Material: %s", asset->name.c_str());
         ImGui::Text("ID: %llu", static_cast<unsigned long long>(asset->id));
         ImGui::Text("Path: %s", synmer::common::PathToUTF8(asset->path).c_str());
-        ImGui::Text("Shader: %llu", static_cast<unsigned long long>(asset->shader));
-        ImGui::Text("Render Mode: %s", RenderModeName(asset->renderMode));
-        ImGui::Text("Blend Mode: %s", BlendModeName(asset->blendMode));
+        ImGui::Text("Pipeline: %llu", static_cast<unsigned long long>(asset->pipeline));
+        if (auto *pipeline = ShowAssetReadResult(synmer::common::AssetManager::GetPipelineAssetReadOnly(asset->pipeline)))
+        {
+            ImGui::SameLine();
+            if (ImGui::SmallButton(pipeline->name.c_str()))
+                selectAsset(synmer::common::ASSET_PIPELINE, pipeline->id);
+        }
 
         if (ImGui::TreeNodeEx("Textures", ImGuiTreeNodeFlags_DefaultOpen))
         {
@@ -502,6 +505,10 @@ namespace synmer::editor
 
         switch (entry.type)
         {
+        case synmer::common::ASSET_PIPELINE:
+            if (auto *asset = ShowAssetReadResult(synmer::common::AssetManager::GetPipelineAssetReadOnly(entry.id)))
+                showPipelineSettings(*asset);
+            break;
         case synmer::common::ASSET_VF_SHADER:
             if (auto *asset = ShowAssetReadResult(synmer::common::AssetManager::GetVFShaderAssetReadOnly(entry.id)))
                 ImGui::Text("Fragment Path: %s", synmer::common::PathToUTF8(asset->fragPath).c_str());

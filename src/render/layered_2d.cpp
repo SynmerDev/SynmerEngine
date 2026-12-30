@@ -145,72 +145,22 @@ namespace synmer::render
 
         auto state = std::make_unique<Layered2DMaterialState>();
         state->material = material;
-        if (!material->textures.empty() && material->shader->descriptorSetInfoMap.contains(1))
+        if (!material->textures.empty() && material->pipeline->GetShader().descriptorSetInfoMap.contains(1))
         {
-            state->commonDescriptorSet = material->shader->CreateDescriptorSet(1);
+            state->commonDescriptorSet = material->pipeline->CreateDescriptorSet(1);
             material->UpdateDescriptorSet(state->commonDescriptorSet);
         }
-        createGraphicsPipeline(*state);
         return *materialStates.emplace(material.get(), std::move(state)).first->second;
     }
 
-    void Layered2DRenderer::createGraphicsPipeline(Layered2DMaterialState &state)
+    void Layered2DRenderer::SetPipelineDefaults(PipelineConfig &config, const RenderContext &context)
     {
-        VkPipelineRenderingCreateInfo renderingInfo{};
-        renderingInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-        renderingInfo.colorAttachmentCount = 1;
-        renderingInfo.pColorAttachmentFormats = &context->colorFormat;
-        renderingInfo.depthAttachmentFormat = VK_FORMAT_UNDEFINED;
-
-        VkPipelineDepthStencilStateCreateInfo depthStencil{};
-        depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-        depthStencil.depthTestEnable = VK_FALSE;
-        depthStencil.depthWriteEnable = VK_FALSE;
-
-        VkPipelineColorBlendAttachmentState blendAttachment{};
-        blendAttachment.blendEnable = VK_TRUE;
-        blendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
-        blendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
-        blendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
-                                         VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
-        if (state.material->blendMode == MaterialBlendMode::ADDITIVE)
-        {
-            blendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-            blendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
-            blendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-            blendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-        }
-        else if (state.material->blendMode == MaterialBlendMode::PREMULTIPLIED_ALPHA)
-        {
-            blendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
-            blendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-            blendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-            blendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-        }
-        else
-        {
-            blendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-            blendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-            blendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-            blendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-        }
-
-        VkPipelineColorBlendStateCreateInfo blendState{};
-        blendState.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-        blendState.attachmentCount = 1;
-        blendState.pAttachments = &blendAttachment;
-
-        VkGraphicsPipelineCreateInfo pipelineInfo{};
-        VkPipelineRasterizationStateCreateInfo rasterization{};
-        rasterization.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-        rasterization.cullMode = VK_CULL_MODE_NONE;
-
-        pipelineInfo.pRasterizationState = &rasterization;
-        pipelineInfo.pNext = &renderingInfo;
-        pipelineInfo.pDepthStencilState = &depthStencil;
-        pipelineInfo.pColorBlendState = &blendState;
-        state.pipeline = std::make_unique<Pipeline>(
-            state.material->shader, std::vector<uint32_t>{sizeof(QuadID)}, VK_VERTEX_INPUT_RATE_INSTANCE, pipelineInfo);
+        config.vertexStride = sizeof(QuadID);
+        config.attributeOffsets = {0};
+        config.vertexInputRate = VK_VERTEX_INPUT_RATE_INSTANCE;
+        config.colorFormats = {context.colorFormat};
+        config.cullMode = VK_CULL_MODE_NONE;
+        config.blendMode = BlendMode::ALPHA;
     }
 
     Layered2DRenderer::~Layered2DRenderer()
@@ -303,18 +253,12 @@ namespace synmer::render
                                  ResourceNodeIDMap &currentResourceNodeID)
     {
         RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
-        auto textShaderResult = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_TEXT_ID);
-        SYNMER_FATAL_IF(!textShaderResult, "{}", textShaderResult.error())
-        textShader = std::move(*textShaderResult);
-        defaultMaterial = std::make_shared<Material>(0);
-        defaultMaterial->shader = textShader;
-        defaultMaterial->renderMode = MaterialRenderMode::BLEND_MODE;
-
-        imageMaterial = std::make_shared<Material>(0);
-        auto imageShaderResult = synmer::common::AssetManager::LoadVertFragShader(synmer::common::BUILTIN_VFSHADER_UI_IMAGE_ID);
-        SYNMER_FATAL_IF(!imageShaderResult, "{}", imageShaderResult.error())
-        imageMaterial->shader = std::move(*imageShaderResult);
-        imageMaterial->renderMode = MaterialRenderMode::BLEND_MODE;
+        auto text = synmer::common::AssetManager::LoadMaterial(synmer::common::BUILTIN_MATERIAL_TEXT_ID);
+        SYNMER_FATAL_IF(!text, "{}", text.error())
+        defaultMaterial = std::move(*text);
+        auto image = synmer::common::AssetManager::LoadMaterial(synmer::common::BUILTIN_MATERIAL_UI_IMAGE_ID);
+        SYNMER_FATAL_IF(!image, "{}", image.error())
+        imageMaterial = std::move(*image);
         uint32_t white = 0xffffffff;
         whiteTexture = std::make_shared<Texture2D>(0, &white, 1, 1,
                                                    VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT,
@@ -343,7 +287,7 @@ namespace synmer::render
                 VK_FORMAT_R8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT,
                 VK_FILTER_LINEAR, VK_FILTER_LINEAR,
                 VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, false);
-            state->descriptorSets[frame] = textShader->CreateDescriptorSet(0);
+            state->descriptorSets[frame] = defaultMaterial->pipeline->CreateDescriptorSet(0);
             VkDescriptorBufferInfo quadBufferInfo = quadManager->GetDescriptorBufferInfo(frame);
 
             VkDescriptorImageInfo staticAtlasInfo{
@@ -433,7 +377,7 @@ namespace synmer::render
         {
             VkDescriptorBufferInfo quadBufferInfo = quadManager->GetDescriptorBufferInfo(frame);
 
-            imageDescriptorSets[frame] = imageMaterial->shader->CreateDescriptorSet(0);
+            imageDescriptorSets[frame] = imageMaterial->pipeline->CreateDescriptorSet(0);
             VkWriteDescriptorSet imageBufferWrite{};
             ConstructDescriptorSetWrite(imageBufferWrite, imageDescriptorSets[frame], 0,
                                         VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, &quadBufferInfo);
@@ -487,14 +431,17 @@ namespace synmer::render
             const Layered2DMaterialState &state = *draw->materialState;
             if (boundMaterialState != &state)
             {
-                state.pipeline->Bind(commandBuffer);
-                pipelineLayout = state.pipeline->GetPipelineLayout();
+                if (!boundMaterialState || boundMaterialState->material->pipeline != state.material->pipeline)
+                {
+                    state.material->pipeline->Bind(commandBuffer);
+                    pipelineLayout = state.material->pipeline->GetPipelineLayout();
+                    boundRendererSet = VK_NULL_HANDLE;
+                }
                 if (state.commonDescriptorSet != VK_NULL_HANDLE)
                     vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
                                             pipelineLayout, 1, 1, &state.commonDescriptorSet, 0, nullptr);
                 state.material->SetPushConstants(commandBuffer, pipelineLayout);
                 boundMaterialState = &state;
-                boundRendererSet = VK_NULL_HANDLE;
             }
             const VkDescriptorSet rendererSet = draw->fontState
                                                     ? draw->fontState->descriptorSets[currentFrame]

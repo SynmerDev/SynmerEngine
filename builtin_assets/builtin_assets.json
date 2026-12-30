@@ -168,13 +168,173 @@
     "path": "builtin_assets/shader/atmosphere_lut.spv"
   },
   {
+    "type": 13,
+    "id": 1,
+    "name": "DefaultPipeline",
+    "path": "",
+    "pass": "gbuffer",
+    "shader": 1
+  },
+  {
+    "type": 13,
+    "id": 2,
+    "name": "SkyboxPipeline",
+    "path": "",
+    "pass": "skybox",
+    "shader": 2
+  },
+  {
+    "type": 13,
+    "id": 3,
+    "name": "DefaultMultiPipeline",
+    "path": "",
+    "pass": "gbuffer",
+    "shader": 3
+  },
+  {
+    "type": 13,
+    "id": 4,
+    "name": "DefaultSkinPipeline",
+    "path": "",
+    "pass": "gbuffer",
+    "shader": 4,
+    "skinned": true
+  },
+  {
+    "type": 13,
+    "id": 5,
+    "name": "DeferredLightingPipeline",
+    "path": "",
+    "pass": "deferredLighting",
+    "shader": 5
+  },
+  {
+    "type": 13,
+    "id": 6,
+    "name": "TextPipeline",
+    "path": "",
+    "pass": "layered2D",
+    "shader": 6
+  },
+  {
+    "type": 13,
+    "id": 7,
+    "name": "ShadowPipeline",
+    "path": "",
+    "pass": "shadow",
+    "shader": 7
+  },
+  {
+    "type": 13,
+    "id": 8,
+    "name": "ShadowSkinPipeline",
+    "path": "",
+    "pass": "shadow",
+    "shader": 8,
+    "skinned": true
+  },
+  {
+    "type": 13,
+    "id": 9,
+    "name": "ToneMappingPipeline",
+    "path": "",
+    "pass": "toneMapping",
+    "shader": 9
+  },
+  {
+    "type": 13,
+    "id": 10,
+    "name": "BloomPipeline",
+    "path": "",
+    "pass": "bloom",
+    "shader": 10
+  },
+  {
+    "type": 13,
+    "id": 11,
+    "name": "SSAOPipeline",
+    "path": "",
+    "pass": "ssao",
+    "shader": 11
+  },
+  {
+    "type": 13,
+    "id": 12,
+    "name": "SSAOBlurPipeline",
+    "path": "",
+    "pass": "ssao",
+    "shader": 12
+  },
+  {
+    "type": 13,
+    "id": 13,
+    "name": "AtmospherePostPipeline",
+    "path": "",
+    "pass": "atmosphere",
+    "shader": 13
+  },
+  {
+    "type": 13,
+    "id": 14,
+    "name": "UIImagePipeline",
+    "path": "",
+    "pass": "layered2D",
+    "shader": 14
+  },
+  {
+    "type": 13,
+    "id": 15,
+    "name": "DecalPipeline",
+    "path": "",
+    "pass": "decal",
+    "shader": 15
+  },
+  {
+    "type": 13,
+    "id": 16,
+    "name": "TAAPipeline",
+    "path": "",
+    "pass": "taa",
+    "shader": 16
+  },
+  {
+    "type": 13,
+    "id": 17,
+    "name": "SkyLUTGeneratorPipeline",
+    "path": "",
+    "isCompute": true,
+    "shader": 1
+  },
+  {
+    "type": 13,
+    "id": 18,
+    "name": "LightCullerPipeline",
+    "path": "",
+    "isCompute": true,
+    "shader": 2
+  },
+  {
+    "type": 13,
+    "id": 19,
+    "name": "IBLLUTGeneratorPipeline",
+    "path": "",
+    "isCompute": true,
+    "shader": 3
+  },
+  {
+    "type": 13,
+    "id": 20,
+    "name": "AtmosphereLUTGeneratorPipeline",
+    "path": "",
+    "isCompute": true,
+    "shader": 4
+  },
+  {
     "type": 4,
     "id": 1,
     "name": "DefaultMaterial",
     "path": "",
-    "shader": 1,
-    "renderMode": "opaque",
-    "blendMode": "alpha",
+    "pipeline": 1,
     "textures": [1],
     "bindingInfos": [{ "binding": 0, "offset": 0, "cnt": 1 }],
     "pushConstantInfos": []
@@ -184,9 +344,27 @@
     "id": 2,
     "name": "SkyboxMaterial",
     "path": "",
-    "shader": 2,
-    "renderMode": "opaque",
-    "blendMode": "alpha",
+    "pipeline": 2,
+    "textures": [],
+    "bindingInfos": [],
+    "pushConstantInfos": []
+  },
+  {
+    "type": 4,
+    "id": 3,
+    "name": "TextMaterial",
+    "path": "",
+    "pipeline": 6,
+    "textures": [],
+    "bindingInfos": [],
+    "pushConstantInfos": []
+  },
+  {
+    "type": 4,
+    "id": 4,
+    "name": "UIImageMaterial",
+    "path": "",
+    "pipeline": 14,
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": []

@@ -13,6 +13,8 @@ namespace synmer::render
     class GBufferPass : public RenderPassBase
     {
     public:
+        static void SetPipelineDefaults(PipelineConfig &config, const RenderContext &context);
+
         GBufferPass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets, HDRColorManager *hdrColorManager)
             : RenderPassBase(GBUFFER_PASS, ctx, globalDescriptorSets), hdrColorManager(hdrColorManager) {}
 
@@ -38,7 +40,6 @@ namespace synmer::render
         {
             batch.Clear();
             materials.clear();
-            skinMaterials.clear();
         }
 
         static void BindMotionHistory(entt::registry &registry);
@@ -53,7 +54,7 @@ namespace synmer::render
         struct MaterialState : MeshMaterial
         {
             explicit MaterialState(const std::shared_ptr<Material> &material)
-                : MeshMaterial(material), motion(material->shader->descriptorSetInfoMap.contains(3)) {}
+                : MeshMaterial(material), motion(material->pipeline->GetShader().descriptorSetInfoMap.contains(3)) {}
             bool motion;
         };
 
@@ -66,7 +67,6 @@ namespace synmer::render
 
         DrawBatch<DrawItem> batch;
         std::unordered_map<Material *, MaterialState> materials;
-        std::unordered_map<Material *, MaterialState> skinMaterials;
         GBuffer *gbuffer;
         synmer::ds::id32_t gbufferTaskNodeID;
 
@@ -82,7 +82,6 @@ namespace synmer::render
         void constructFrameGraph(FrameGraph &frameGraph,
                                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
-        MaterialState &getMaterial(const std::shared_ptr<Material> &material, bool isSkin);
         void onTransientResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame);
     };
 }

@@ -5,11 +5,6 @@
 
 namespace synmer::render
 {
-    DecalPass::MaterialState::~MaterialState()
-    {
-        VulkanResourceManager::FreeDescriptorSet(textures);
-    }
-
     DecalPass::~DecalPass()
     {
         for (auto set : depthDescriptorSets)
@@ -18,7 +13,9 @@ namespace synmer::render
 
     synmer::common::Result<void> DecalPass::ValidateMaterial(const Material &material)
     {
-        const auto &shader = *material.shader;
+        if (material.pipeline->pass != DECAL_PASS)
+            return std::unexpected("decal material requires a decal pipeline");
+        const auto &shader = material.pipeline->GetShader();
         const auto constants = shader.pushConstantRangeMap.begin();
         if (shader.pushConstantRangeMap.size() != 1 || constants->second.offset != 0 || constants->second.size != 96)
             return std::unexpected("decal material requires a 96-byte decal push constant block");
@@ -89,42 +86,11 @@ namespace synmer::render
         materials.clear();
     }
 
-    DecalPass::MaterialState &DecalPass::getMaterial(const std::shared_ptr<Material> &material)
+    void DecalPass::SetPipelineDefaults(PipelineConfig &config, const RenderContext &)
     {
-        auto [it, inserted] = materials.try_emplace(material.get());
-        auto &state = it->second;
-        if (!inserted)
-            return state;
-        state.material = material;
-        state.textures = material->shader->CreateDescriptorSet(2);
-        material->UpdateDescriptorSet(state.textures);
-        const VkFormat formats[] = {gbufferFormats[0], gbufferFormats[2]};
-        VkPipelineRenderingCreateInfo rendering{VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
-        rendering.colorAttachmentCount = 2;
-        rendering.pColorAttachmentFormats = formats;
-        VkPipelineColorBlendAttachmentState attachments[2]{};
-        for (auto &attachment : attachments)
-        {
-            attachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT;
-            attachment.blendEnable = VK_TRUE;
-            attachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-            attachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-            attachment.colorBlendOp = VK_BLEND_OP_ADD;
-            attachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
-            attachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-            attachment.alphaBlendOp = VK_BLEND_OP_ADD;
-        }
-        VkPipelineColorBlendStateCreateInfo blend{VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO};
-        blend.attachmentCount = 2;
-        blend.pAttachments = attachments;
-        VkPipelineRasterizationStateCreateInfo raster{VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO};
-        raster.cullMode = VK_CULL_MODE_NONE;
-        VkGraphicsPipelineCreateInfo pipeline{};
-        pipeline.pNext = &rendering;
-        pipeline.pColorBlendState = &blend;
-        pipeline.pRasterizationState = &raster;
-        state.pipeline = std::make_unique<Pipeline>(material->shader, std::vector<uint32_t>{}, VK_VERTEX_INPUT_RATE_VERTEX, pipeline);
-        return state;
+        config.colorFormats = {gbufferFormats[0], gbufferFormats[2]};
+        config.cullMode = VK_CULL_MODE_NONE;
+        config.blendMode = BlendMode::ALPHA_RGB;
     }
 
     void DecalPass::updateDepthDescriptor(uint32_t frame)
@@ -171,7 +137,11 @@ namespace synmer::render
                 continue;
             const VkRect2D scissor = projectionScissor(viewProjection * decal.model);
             if (scissor.extent.width && scissor.extent.height)
-                batch.Add({&getMaterial(decal.GetMaterial()), &decal.worldToDecal, scissor, decal.order});
+            {
+                const auto &material = decal.GetMaterial();
+                auto &state = materials.try_emplace(material.get(), material, 2).first->second;
+                batch.Add({&state, &decal.worldToDecal, scissor, decal.order});
+            }
         }
         batch.Sort([](const DrawItem &a, const DrawItem &b)
                    { return a.order < b.order; });
@@ -199,9 +169,9 @@ namespace synmer::render
         const VkViewport viewport{0, 0, static_cast<float>(context->width), static_cast<float>(context->height), 0, 1};
         vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
         DrawSubmitter submitter(commandBuffer);
-        auto bind = [&](MaterialState &state)
+        auto bind = [&](MeshMaterial &state)
         {
-            const VkPipelineLayout layout = state.pipeline->GetPipelineLayout();
+            const VkPipelineLayout layout = state.material->pipeline->GetPipelineLayout();
             const VkDescriptorSet sets[] = {globalDescriptorSets[frame], depthDescriptorSets[frame], state.textures};
             vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 3, sets, 0, nullptr);
             submitter.Push(64, glm::vec4(1.0f));

@@ -162,13 +162,15 @@ namespace synmer::component
         {
             if (!mat)
                 return std::unexpected("RenderableObject requires a material");
-            if (mat->renderMode == synmer::render::MaterialRenderMode::BLEND_MODE)
+            if (mat->pipeline->pass == synmer::render::TRANSPARENT_PASS)
             {
                 if (!synmer::render::Renderer::GetTransparentPass())
                     return std::unexpected("blend material " + std::to_string(mat->handle) + " requires the transparent pass");
             }
-            else
+            else if (mat->pipeline->pass == synmer::render::GBUFFER_PASS && !mat->pipeline->skinned)
                 synmer::render::Renderer::GetGBufferPass();
+            else
+                return std::unexpected("RenderableObject requires a rigid GBuffer or transparent pipeline");
             material = mat;
             return {};
         }

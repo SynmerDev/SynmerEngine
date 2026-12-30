@@ -13,6 +13,8 @@ namespace synmer::render
     class BloomPass : public RenderPassBase
     {
     public:
+        static void SetPipelineDefaults(PipelineConfig &config, const RenderContext &context);
+
         BloomPass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets, HDRColorManager *hdrColorManager, const nlohmann::json &configJSON)
             : RenderPassBase(BLOOM_PASS, ctx, globalDescriptorSets),
               hdrColorManager(hdrColorManager),
@@ -25,12 +27,11 @@ namespace synmer::render
                   ResourceNodeIDMap &currentResourceNodeID) override
         {
             RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
-            auto bloomShaderResult = synmer::common::AssetManager::LoadVertFragShaderUnique(synmer::common::BUILTIN_VFSHADER_BLOOM_ID);
-            SYNMER_FATAL_IF(!bloomShaderResult, "{}", bloomShaderResult.error())
-            bloomShader = std::move(*bloomShaderResult);
+            auto pipelineResult = synmer::common::AssetManager::LoadPipelineUnique(synmer::common::BUILTIN_PIPELINE_BLOOM_ID);
+            SYNMER_FATAL_IF(!pipelineResult, "{}", pipelineResult.error())
+            renderPipeline = std::move(*pipelineResult);
             constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
             allocateDescriptorSet();
-            createGraphicsPipeline();
         }
 
         void Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex) override;
@@ -39,7 +40,6 @@ namespace synmer::render
     private:
         VkDescriptorSet bloomDescriptorSets[MAX_FRAMES_IN_FLIGHT];
         std::unique_ptr<Pipeline> renderPipeline;
-        std::shared_ptr<ShaderModuleSet> bloomShader;
         HDRColorManager *hdrColorManager;
         synmer::ds::id32_t bloomTaskNodeID;
         uint32_t inputHDRColorImageIndex;
@@ -50,7 +50,6 @@ namespace synmer::render
                                  std::map<std::string, synmer::ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);
         void allocateDescriptorSet();
-        void createGraphicsPipeline();
         void onTransientResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame);
     };
 }

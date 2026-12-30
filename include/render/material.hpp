@@ -1,26 +1,12 @@
 #ifndef MATERIAL_H
 #define MATERIAL_H
 
-#include <render/shader.hpp>
+#include <render/pipeline.hpp>
 #include <render/texture.hpp>
 #include <render/push_constant.hpp>
 
 namespace synmer::render
 {
-    enum class MaterialRenderMode
-    {
-        OPAQUE_MODE,
-        CUTOFF_MODE,
-        BLEND_MODE
-    };
-
-    enum class MaterialBlendMode
-    {
-        ALPHA,
-        PREMULTIPLIED_ALPHA,
-        ADDITIVE
-    };
-
     struct TextureBindingInfo
     {
         uint32_t binding;
@@ -35,18 +21,10 @@ namespace synmer::render
     class Material
     {
     public:
-        Material()
-            : renderMode(MaterialRenderMode::OPAQUE_MODE), blendMode(MaterialBlendMode::ALPHA) {}
-
-        Material(synmer::common::AssetHandle hdl)
-            : handle(hdl), renderMode(MaterialRenderMode::OPAQUE_MODE), blendMode(MaterialBlendMode::ALPHA) {}
-
-        ~Material() {}
+        explicit Material(synmer::common::AssetHandle hdl = 0) : handle(hdl) {}
 
         synmer::common::AssetHandle handle;
-        MaterialRenderMode renderMode;
-        MaterialBlendMode blendMode;
-        std::shared_ptr<ShaderModuleSet> shader;
+        std::shared_ptr<Pipeline> pipeline;
         std::vector<std::shared_ptr<Texture2D>> textures;
         std::shared_ptr<std::vector<TextureBindingInfo>> textureBindingInfos;
         std::shared_ptr<std::vector<PushConstantInfo>> pushConstantInfos;

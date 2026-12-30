@@ -40,34 +40,14 @@ namespace synmer::render
         hdrColorManager->UpdateResourceNode(hdrColorImageIndex, skyOutColorResourceNodeID);
     }
 
-    void SkyboxRenderer::createGraphicsPipeline()
+    void SkyboxRenderer::SetPipelineDefaults(PipelineConfig &config, const RenderContext &context)
     {
-        VkPipelineRenderingCreateInfo pipelineRenderingCreateInfo{};
-        pipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-        pipelineRenderingCreateInfo.pNext = nullptr;
-        pipelineRenderingCreateInfo.colorAttachmentCount = 1;
-        static constexpr VkFormat hdrFormat = HDRColorManager::HDR_COLOR_FORMAT;
-        pipelineRenderingCreateInfo.pColorAttachmentFormats = &hdrFormat;
-        pipelineRenderingCreateInfo.depthAttachmentFormat = context->depthFormat;
-
-        VkPipelineDepthStencilStateCreateInfo depthStencil{};
-        depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-        depthStencil.depthTestEnable = VK_TRUE;
-        depthStencil.depthWriteEnable = VK_FALSE;
-        depthStencil.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
-        depthStencil.depthBoundsTestEnable = VK_FALSE;
-        depthStencil.minDepthBounds = 0.0f; // Optional
-        depthStencil.maxDepthBounds = 1.0f; // Optional
-        depthStencil.stencilTestEnable = VK_FALSE;
-        depthStencil.front = {}; // Optional
-        depthStencil.back = {};  // Optional
-
-        VkGraphicsPipelineCreateInfo pipelineInfo{};
-        pipelineInfo.pNext = &pipelineRenderingCreateInfo;
-        pipelineInfo.pDepthStencilState = &depthStencil;
-
-        std::vector<uint32_t> vertexAttributeSizes = {sizeof(glm::vec3)};
-        renderPipeline = std::make_unique<Pipeline>(skyboxMaterial->shader, vertexAttributeSizes, VK_VERTEX_INPUT_RATE_VERTEX, pipelineInfo);
+        config.vertexStride = sizeof(glm::vec3);
+        config.attributeOffsets = {0};
+        config.colorFormats = {HDRColorManager::HDR_COLOR_FORMAT};
+        config.depthFormat = context.depthFormat;
+        config.depthTest = true;
+        config.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
     }
 
     const std::vector<glm::vec3> skyboxVertices = {
@@ -132,7 +112,7 @@ namespace synmer::render
     {
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
         {
-            skyBoxDescriptorSets[i] = skyboxMaterial->shader->CreateDescriptorSet(1);
+            skyBoxDescriptorSets[i] = skyboxMaterial->pipeline->CreateDescriptorSet(1);
             skyboxMaterial->UpdateDescriptorSet(skyBoxDescriptorSets[i]);
         }
 
@@ -193,8 +173,8 @@ namespace synmer::render
         renderingInfo.pDepthAttachment = &depthAttachmentInfo;
 
         vkCmdBeginRendering(commandBuffer, &renderingInfo);
-        renderPipeline->Bind(commandBuffer);
-        const VkPipelineLayout layout = renderPipeline->GetPipelineLayout();
+        skyboxMaterial->pipeline->Bind(commandBuffer);
+        const VkPipelineLayout layout = skyboxMaterial->pipeline->GetPipelineLayout();
 
         VkViewport viewport{};
         viewport.x = 0.0f;

@@ -263,7 +263,7 @@ namespace synmer::common
         Result<void> result;
         if (!(result = checkResults(loaded.textures)) || !(result = checkResults(loaded.meshes)) ||
             !(result = checkResults(loaded.vertFragShaders)) || !(result = checkResults(loaded.computeShaders)) ||
-            !(result = checkResults(loaded.materials)) || !(result = checkResults(loaded.skeletons)) ||
+            !(result = checkResults(loaded.pipelines)) || !(result = checkResults(loaded.materials)) || !(result = checkResults(loaded.skeletons)) ||
             !(result = checkResults(loaded.animations)) || !(result = checkResults(loaded.fonts)) ||
             !(result = checkResults(loaded.navMeshes)) ||
             !(result = checkResults(loaded.physicsShapes)) ||

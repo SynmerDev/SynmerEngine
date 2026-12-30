@@ -1,6 +1,6 @@
 ## 总述
 
-`FrameGraph` 根据各个 Pass 声明的输入和输出管理资源与同步。`ShaderModuleSet` 通过 SPIRV-Reflect 获取着色器的资源布局。各个 Pass 和管理器创建 `Pipeline`，并在录制命令时绑定实际资源。
+`FrameGraph` 根据各个 Pass 声明的输入和输出管理资源与同步。`ShaderModuleSet` 通过 SPIRV-Reflect 获取着色器的资源布局。各个 Pass 提供管线默认参数，`AssetManager` 按资源句柄加载 `Pipeline`，调用方可选择共享或独占实例。Pass 和管理器在录制命令时绑定实际资源。
 
 ### 使用 Vulkan 特性
 
@@ -26,10 +26,45 @@ https://github.com/KhronosGroup/SPIRV-Cross/issues/2171#issuecomment-1607198720
 
 `ShaderModuleSet::Create` 根据 SPIR-V 反射结果创建描述符集布局和 `VkPipelineLayout`。`synmer::render::Pipeline` 持有着色器集合的共享引用，独占一个 `VkPipeline`。使用同一着色器集合的管线通过 `GetPipelineLayout()` 取得相同的布局。
 
-- 图形管线使用 `Pipeline(shader, vertexAttributeSizes, vertexInputRate, pipelineInfo)`。Pass 通过 `VkGraphicsPipelineCreateInfo` 指定附件格式和深度、混合等状态。管线在配置副本上补全默认状态。调用 `Bind(commandBuffer)` 后，由 Pass 或 `DrawSubmitter` 绑定描述符集、提交推送常量并绘制。
-- 计算管线使用 `Pipeline(shader)`。调用 `Dispatch(commandBuffer, descriptorSets, dim3)` 时，管线自动绑定自身和从 set 0 开始的描述符集，再按 `dim3` 指定的工作组数量执行。需要推送常量时使用 `Dispatch(commandBuffer, descriptorSets, constants, dim3)`，数据须匹配着色器的推送常量块。对图形管线调用 `Dispatch`，或向未声明推送常量块的计算着色器传入非空常量指针，都会触发致命错误。
+#### 管线与材质资源
 
-`Material` 保存着色器、纹理、绑定信息和推送常量数据。例如 `GBufferPass` 按材质分别缓存普通网格和蒙皮网格的管线与材质绑定。`SkyboxManager` 通过 `Pipeline::CreateDescriptorSet(0)` 分配 LUT 计算所需的描述符集。
+`PipelineAsset` 的资源类型为 `13`，`shader` 引用着色器资源，`path` 可为空。`isCompute` 默认为 `false`，表示图形管线。图形管线必须指定 `pass` 来选择渲染通道的默认参数，并引用顶点/片元着色器资源（类型 `2`）。`MaterialAsset` 的 `pipeline` 只能引用图形管线。
+
+计算管线设置 `"isCompute": true`，引用计算着色器资源（类型 `3`），不能指定 `pass`。`PipelineAsset::GetConfig()` 为其返回 `isCompute` 为 `true` 的配置，跳过图形通道的默认参数和状态覆盖。
+
+以下两种材质共用一条关闭剔除的管线，分别在 set 1 的 binding 0 绑定纹理。纹理 1024 和 1025 由项目提供。
+
+```json
+[
+  { "type": 13, "id": 1024, "name": "TwoSided", "path": "", "pass": "gbuffer", "shader": 1, "cullMode": "none" },
+  { "type": 4, "id": 1024, "name": "ClothA", "path": "", "pipeline": 1024,
+    "textures": [1024], "bindingInfos": [{ "binding": 0, "offset": 0, "cnt": 1 }] },
+  { "type": 4, "id": 1025, "name": "ClothB", "path": "", "pipeline": 1024,
+    "textures": [1025], "bindingInfos": [{ "binding": 0, "offset": 0, "cnt": 1 }] }
+]
+```
+
+加载图形管线需要已初始化的渲染上下文。`PipelineAsset::GetConfig()` 先设置 `pass` 和 `skinned`，再调用对应通道的 `SetPipelineDefaults(PipelineConfig &, const RenderContext &)`，最后应用资源中显式指定的覆盖项。默认参数包括附件格式、顶点布局、深度和混合状态。视口与裁剪矩形在绘制时动态设置。
+
+| 字段 | 适用通道 | 取值和含义 |
+| --- | --- | --- |
+| `skinned` | `gbuffer`、`shadow` | 默认 `false`，使用 `Vertex`。设为 `true` 时使用 `SkinVertex`，须搭配蒙皮顶点着色器。 |
+| `depthTest`、`depthWrite` | `gbuffer`、`shadow` | 两项均默认开启，比较操作为 `LESS`。 |
+| `blendMode` | `transparent`、`layered2D` | 默认 `alpha`，也可指定 `premultipliedAlpha` 或 `additive`。 |
+| `cullMode` | 所有图形通道 | `none`、`front` 或 `back`。`decal` 和 `layered2D` 默认关闭剔除，其他通道默认剔除背面。 |
+
+其余图形通道的名称为 `ssao`、`deferredLighting`、`skybox`、`atmosphere`、`bloom`、`toneMapping` 和 `taa`。同一个通道可以有多条管线，例如 SSAO 和模糊管线共享通道默认参数，分别引用各自的着色器。内置配置见 [builtin_assets.json](../builtin_assets/builtin_assets.json)。
+
+内置资源与项目资源使用相同的加载接口。两种加载方式都按着色器句柄共享 `ShaderModuleSet`。
+
+- `AssetManager::LoadPipeline(handle)` 返回 `Result<std::shared_ptr<Pipeline>>`，同一句柄复用缓存中的管线。
+- `AssetManager::LoadPipelineUnique(handle)` 返回 `Result<std::unique_ptr<Pipeline>>`，每次创建独立管线，不读取或更新管线实例缓存。Bloom、阴影等 Pass 以及光源剔除、天空查找表生成任务各自持有专用管线。
+
+`Material` 共享管线，分别保存纹理、绑定信息和推送常量。`LoadMaterialUnique` 返回独占的材质对象，仍共享其依赖。普通网格使用 `gbuffer` 或 `transparent` 管线，骨骼动画器使用蒙皮 `gbuffer` 管线。glTF 的 MASK 材质通过片元着色器和裁剪阈值实现透明度裁剪。
+
+`Pipeline::Create(shader, config)` 也可直接创建独占管线，供编辑器按网格步长等运行时信息配置。顶点输入按反射得到的 location 索引 `attributeOffsets`，步长取自 `vertexStride`。调用 `Bind(commandBuffer)` 后，Pass 或 `DrawSubmitter` 绑定描述符集、提交推送常量并绘制。
+
+计算管线调用 `Dispatch(commandBuffer, descriptorSets, dim3)` 时自动绑定自身和从 set 0 开始的描述符集，再按 `dim3` 指定的工作组数量执行。需要推送常量时使用 `Dispatch(commandBuffer, descriptorSets, constants, dim3)`，数据须匹配着色器的推送常量块。对图形管线调用 `Dispatch`，或向未声明推送常量块的计算着色器传入非空常量指针，都会触发致命错误。
 
 ## Frame Graph 备忘
 
@@ -103,14 +138,14 @@ https://github.com/KhronosGroup/Vulkan-ValidationLayers/issues/7193#issuecomment
 
 | 通道 | 收集与提交规则 |
 | --- | --- |
-| GBuffer | 收集不透明和裁剪材质的 `RenderableObject` 以及 `SkeletonAnimator`。静态网格按相机视锥剔除，蒙皮网格的绑定姿态包围盒不足以覆盖动画姿态，直接加入批次。按材质管线状态和网格排序。 |
+| GBuffer | 收集不透明和裁剪材质的 `RenderableObject` 以及 `SkeletonAnimator`。静态网格按相机视锥剔除，蒙皮网格的绑定姿态包围盒不足以覆盖动画姿态，直接加入批次。依次按管线、材质状态和网格排序。 |
 | Shadow | 收集开启投影的非混合物体和骨骼动画器。复用 GBuffer 上传的骨骼数据，保留相机视锥外的投影物体。批次排序一次，各级联、聚光灯和点光源各面分别筛选可见下标。 |
 | Transparent | 收集可见的混合材质物体，按模型原点的视空间 Z 从远到近排序，同深度按实体 ID 排序。 |
 | Decal | 筛选有材质、变换可逆且投影区域可见的贴花，按创建顺序混合。 |
 
 `DrawView<DrawItem>` 引用一个批次。`Filter` 按批次顺序重建下标，`Sort` 只调整视图内的顺序。批次清空或重新排序后须重新筛选视图。阴影通道每次录制一层，逐层复用同一个视图的存储。
 
-通道的 `Render` 设置附件、视口等状态，再调用 `DrawSubmitter::Submit` 录制批次或视图。提交器在相邻绘制的管线或材质状态变化时重新绑定，网格和索引类型决定顶点与索引缓冲的切换。材质管线和描述符集由通道按需创建并缓存。
+通道的 `Render` 设置附件、视口等状态，再调用 `DrawSubmitter::Submit` 录制批次或视图。相邻绘制共享管线时，提交器复用管线绑定。切换材质时重新绑定材质资源并提交推送常量。各通道按需缓存材质描述符集，网格和索引类型决定顶点与索引缓冲的切换。
 
 单独移除 `RenderableObject`、`SkeletonAnimator` 或替换已有网格时，会等待 GPU 完成资源使用。按帧处理实体销毁请求时，整批实体在第一次释放这两类组件前共用一次等待。
 

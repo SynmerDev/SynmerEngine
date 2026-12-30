@@ -95,15 +95,15 @@ namespace synmer::render
             VK_FILTER_LINEAR, VK_FILTER_LINEAR,
             VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, false);
 
-        auto atmosphereLUTShaderResult = synmer::common::AssetManager::LoadComputeShaderUnique(synmer::common::BUILTIN_COMPUTE_SHADER_ATMOSPHERE_LUT_ID);
-        SYNMER_FATAL_IF(!atmosphereLUTShaderResult, "{}", atmosphereLUTShaderResult.error())
-        atmosphereLUTGenerationPipeline = std::make_unique<Pipeline>(std::move(*atmosphereLUTShaderResult));
-        auto skyLUTShaderResult = synmer::common::AssetManager::LoadComputeShaderUnique(synmer::common::BUILTIN_COMPUTE_SHADER_SKYLUT_ID);
-        SYNMER_FATAL_IF(!skyLUTShaderResult, "{}", skyLUTShaderResult.error())
-        skyLUTGenerationPipeline = std::make_unique<Pipeline>(std::move(*skyLUTShaderResult));
-        auto iblLUTShaderResult = synmer::common::AssetManager::LoadComputeShaderUnique(synmer::common::BUILTIN_COMPUTE_SHADER_IBL_LUT_ID);
-        SYNMER_FATAL_IF(!iblLUTShaderResult, "{}", iblLUTShaderResult.error())
-        iblLUTGenerationPipeline = std::make_unique<Pipeline>(std::move(*iblLUTShaderResult));
+        auto atmosphereLUTResult = synmer::common::AssetManager::LoadPipelineUnique(synmer::common::BUILTIN_PIPELINE_ATMOSPHERE_LUT_ID);
+        SYNMER_FATAL_IF(!atmosphereLUTResult, "{}", atmosphereLUTResult.error())
+        atmosphereLUTGenerationPipeline = std::move(*atmosphereLUTResult);
+        auto skyLUTResult = synmer::common::AssetManager::LoadPipelineUnique(synmer::common::BUILTIN_PIPELINE_SKYLUT_ID);
+        SYNMER_FATAL_IF(!skyLUTResult, "{}", skyLUTResult.error())
+        skyLUTGenerationPipeline = std::move(*skyLUTResult);
+        auto iblLUTResult = synmer::common::AssetManager::LoadPipelineUnique(synmer::common::BUILTIN_PIPELINE_IBL_LUT_ID);
+        SYNMER_FATAL_IF(!iblLUTResult, "{}", iblLUTResult.error())
+        iblLUTGenerationPipeline = std::move(*iblLUTResult);
 
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
         {
